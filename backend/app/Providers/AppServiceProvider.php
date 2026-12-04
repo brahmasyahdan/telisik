@@ -2,23 +2,55 @@
 
 namespace App\Providers;
 
+use App\Models\User;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Foundation\DevCommands;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
 {
-    /**
-     * Register any application services.
-     */
     public function register(): void
     {
         //
     }
 
-    /**
-     * Bootstrap any application services.
-     */
     public function boot(): void
     {
-        //
+        Model::shouldBeStrict(! $this->app->isProduction());
+
+        Gate::define('admin', fn (User $user) => $user->isAdmin());
+
+        RateLimiter::for('api', function (Request $request) {
+            return Limit::perMinute(120)->by($request->user()?->id ?: $request->ip());
+        });
+
+        RateLimiter::for('auth', function (Request $request) {
+            return [
+                Limit::perMinute(10)->by($request->ip()),
+                Limit::perMinute(5)->by(mb_strtolower((string) $request->input('email')).'|'.$request->ip()),
+            ];
+        });
+
+        $this->registerDevCommands();
+    }
+
+    /**
+     * Proses yang dijalankan oleh `composer run dev` / `php artisan dev`.
+     */
+    private function registerDevCommands(): void
+    {
+        if (! $this->app->runningInConsole() || ! class_exists(DevCommands::class)) {
+            return;
+        }
+
+        DevCommands::artisan('schedule:work', 'scheduler');
+
+        if (is_dir(base_path('../frontend'))) {
+            DevCommands::register('npm --prefix ../frontend run dev', 'frontend');
+        }
     }
 }

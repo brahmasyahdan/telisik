@@ -23,7 +23,6 @@ import { Link, useRouter } from '@/src/i18n/routing';
 import { TokenContext } from '@/utils/TokenProvider';
 import UserAvatar from '@/components/UserAvatar';
 import { LocaleCodeType } from '@/types/locale';
-import Config from '@/config/config';
 
 type NabbarMenuMessages = {
   projects: string;
@@ -57,23 +56,6 @@ export default function HeaderNavbarMenu({ messages, locale }: Props) {
     },
   ];
 
-  if (Config.isDemoSite) {
-    commonLinks.push(
-      {
-        uid: 'docs',
-        href: 'https://kimatata.github.io/unittcms/docs/getstarted/selfhost',
-        label: messages.docs,
-        isExternal: true,
-      },
-      {
-        uid: 'roadmap',
-        href: 'https://kimatata.github.io/unittcms/docs/roadmap/',
-        label: messages.roadmap,
-        isExternal: true,
-      }
-    );
-  }
-
   const router = useRouter();
   const pathname = usePathname();
   async function changeLocale(nextLocale: string) {
@@ -94,7 +76,7 @@ export default function HeaderNavbarMenu({ messages, locale }: Props) {
         <NavbarBrand as="li" className="gap-3 max-w-fit">
           <Link className="flex justify-start items-center gap-1" href="/" locale={locale}>
             <Image src="/favicon/icon-192.png" width={32} height={32} alt="Logo" />
-            <p className="font-bold text-inherit ms-1">UnitTCMS</p>
+            <p className="font-bold text-inherit ms-1">Telisik</p>
           </Link>
         </NavbarBrand>
         {commonLinks.map((link) =>
@@ -130,7 +112,7 @@ export default function HeaderNavbarMenu({ messages, locale }: Props) {
       </NavbarContent>
 
       <NavbarContent className="basis-1 pl-4" justify="end">
-        <NextUiLink isExternal href="https://github.com/kimatata/unittcms" aria-label="Github">
+        <NextUiLink isExternal href="https://github.com/brahmasyahdan/telisik" aria-label="Github">
           <GithubIcon className="text-default-500" />
         </NextUiLink>
         <ThemeSwitch />
@@ -189,8 +171,8 @@ export default function HeaderNavbarMenu({ messages, locale }: Props) {
                 startContent={
                   <UserAvatar
                     size={16}
-                    username={context.token?.user?.username}
-                    avatarPath={context.token?.user?.avatarPath}
+                    username={context.token?.user?.name}
+                    avatarUrl={context.token?.user?.avatar_url}
                   />
                 }
                 onPress={() => {
@@ -211,15 +193,10 @@ export default function HeaderNavbarMenu({ messages, locale }: Props) {
                 key="signout"
                 title={messages.signOut}
                 startContent={<ArrowRightFromLine size={16} />}
-                onPress={() => {
-                  context.setToken({
-                    access_token: '',
-                    expires_at: 0,
-                    user: null,
-                  });
-                  context.removeTokenFromLocalStorage();
-                  router.push(`/account/signin`, { locale: locale });
+                onPress={async () => {
                   setIsMenuOpen(false);
+                  await context.signOut();
+                  router.push(`/account/signin`, { locale: locale });
                 }}
               />
             </Listbox>

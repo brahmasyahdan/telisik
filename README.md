@@ -3,19 +3,21 @@
 Telisik adalah Test Case Management System (TCMS) self-hosted untuk mengelola test case, test run,
 bug, dan sesi exploratory testing, dengan integrasi Jira Cloud.
 
-> **Status:** M0 (persiapan repository). Backend Laravel masih berupa kerangka kosong dan frontend
-> masih memanggil API lama UnitTCMS. Instruksi setup di bawah adalah target setelah M1 selesai.
+> **Status:** M1 selesai (setup lokal, auth Sanctum, API client frontend). Lihat
+> [docs/ANALISIS.md](docs/ANALISIS.md) untuk rancangan lengkap dan daftar milestone.
 
 ## Struktur repository
 
 ```
 telisik/
-├── backend/      Laravel 13 (API-only, PostgreSQL) — backend baru Telisik
+├── backend/      Laravel 13 (API-only, PostgreSQL) — REST API /api/v1
 ├── frontend/     Next.js 14 + HeroUI — dimodifikasi dari frontend UnitTCMS
+├── docs/         Dokumen rancangan Telisik (analisis, ERD, daftar endpoint)
 ├── reference/    Kode lama UnitTCMS, HANYA referensi (dihapus di milestone M8)
 │   ├── unittcms-backend/   backend Node.js/Express lama (jangan dijalankan/di-deploy)
 │   ├── unittcms-docker/    Dockerfile, docker-compose, entrypoint lama (tidak dipakai)
 │   └── unittcms-docs/      situs dokumentasi Docusaurus lama (tidak dipakai)
+├── Makefile                perintah pengembangan (make help)
 ├── TELISIK-SPEC.md         spesifikasi proyek
 └── LICENSE                 GNU GPL v3
 ```
@@ -25,53 +27,110 @@ telisik/
 Pengembangan lokal berjalan langsung di host, tanpa Docker (Docker menyusul di milestone terpisah).
 
 - Ubuntu 24.04 / Pop!_OS
-- PHP 8.3+ dengan ekstensi `pdo_pgsql`, `mbstring`, `xml`, `curl`, `zip`, `bcmath`, `intl`
+- PHP 8.3+ dengan ekstensi `pdo_pgsql`, `mbstring`, `xml`, `curl`, `zip`, `bcmath`, `intl`, `gd`
 - Composer 2
 - Node.js 24+
 - PostgreSQL 16+
 
-## Setup lokal (target M1)
+Cek cepat:
+
+```bash
+php -v && composer -V && node -v && psql --version
+php -m | grep -E 'pdo_pgsql|intl|zip|bcmath'
+```
+
+## Setup lokal (langkah demi langkah)
 
 ### 1. Database PostgreSQL
 
+Buat user `telisik` serta database `telisik` (aplikasi) dan `telisik_test` (test):
+
 ```bash
-sudo -u postgres psql <<'SQL'
+make db
+# atau: sudo -u postgres psql < backend/database/sql/create-local-db.sql
+```
+
+Isi skrip:
+
+```sql
 CREATE USER telisik WITH PASSWORD 'telisik';
-CREATE DATABASE telisik OWNER telisik;
-CREATE DATABASE telisik_test OWNER telisik;
-SQL
+CREATE DATABASE telisik OWNER telisik ENCODING 'UTF8';
+CREATE DATABASE telisik_test OWNER telisik ENCODING 'UTF8';
 ```
 
-Ganti password `telisik` untuk lingkungan selain lokal.
+Ganti password `telisik` untuk lingkungan selain lokal (dan sesuaikan `DB_PASSWORD` di `backend/.env`).
 
-### 2. Backend
+> Bila PostgreSQL hanya mendengarkan di IPv6 (`::1`), pakai `DB_HOST=localhost` (default di
+> `.env.example`), bukan `127.0.0.1`.
+
+### 2. Install & konfigurasi
 
 ```bash
-cd backend
-composer install
-cp .env.example .env
-php artisan key:generate
-php artisan migrate --seed
-php artisan serve            # http://localhost:8000
+make setup
 ```
 
-Proses pendukung (terminal terpisah):
+Perintah ini menjalankan:
+
+- `backend`: `composer install`, salin `.env.example` → `.env`, `php artisan key:generate`,
+  `php artisan storage:link`, `php artisan migrate`
+- root: `npm install` (tooling lint/test)
+- `frontend`: `npm install`, salin `.env.example` → `.env.local`
+
+### 3. Jalankan semuanya
 
 ```bash
-php artisan queue:work       # queue driver database
-php artisan schedule:work    # scheduler
+make dev        # atau: cd backend && composer run dev
 ```
 
-### 3. Frontend
+`composer run dev` (Laravel `php artisan dev`) menjalankan sekaligus:
+
+| Proses | Perintah | Alamat |
+|--------|----------|--------|
+| API | `php artisan serve` | http://localhost:8000 |
+| Queue | `php artisan queue:listen` (driver database) | – |
+| Scheduler | `php artisan schedule:work` | – |
+| Frontend | `npm --prefix ../frontend run dev` | http://localhost:3000 |
+
+Bisa juga dijalankan terpisah: `make backend`, `make frontend`, `make queue`, `make scheduler`.
+Untuk server non-dev pakai `php artisan queue:work` (bukan `queue:listen`).
+
+User **pertama** yang mendaftar di http://localhost:3000/id/account/signup otomatis menjadi Admin.
+Registrasi mandiri bisa dimatikan dengan `TELISIK_ALLOW_REGISTRATION=false`.
+
+### 4. Test & lint
 
 ```bash
-cd frontend
-npm install
-cp .env.example .env.local   # NEXT_PUBLIC_API_URL=http://localhost:8000/api/v1
-npm run dev                  # http://localhost:3000
+make test       # Pest (backend, database telisik_test) + Vitest + typecheck (frontend)
+make lint       # Pint + ESLint + Prettier
 ```
 
-Script untuk menjalankan semuanya sekaligus akan ditambahkan di M1.
+### 5. Dokumentasi API
+
+```bash
+make docs       # php artisan scribe:generate
+```
+
+Buka http://localhost:8000/docs (OpenAPI: http://localhost:8000/docs.openapi).
+
+## Konfigurasi
+
+### Backend (`backend/.env`)
+
+| Variabel | Default | Keterangan |
+|----------|---------|------------|
+| `APP_URL` | `http://localhost:8000` | URL API |
+| `FRONTEND_URL` | `http://localhost:3000` | Origin CORS & link balik |
+| `DB_*` | `pgsql` / `localhost` / `telisik` | PostgreSQL |
+| `QUEUE_CONNECTION`, `CACHE_STORE`, `SESSION_DRIVER` | `database` | Ganti ke `redis` nanti tanpa ubah kode |
+| `FILESYSTEM_DISK`, `ATTACHMENTS_DISK` | `local` | `s3` untuk storage S3-compatible (`AWS_*`, `AWS_ENDPOINT`) |
+| `SANCTUM_TOKEN_EXPIRATION` | `10080` | Masa berlaku token login (menit) |
+| `TELISIK_ALLOW_REGISTRATION` | `true` | Registrasi mandiri |
+
+### Frontend (`frontend/.env.local`)
+
+| Variabel | Default | Keterangan |
+|----------|---------|------------|
+| `NEXT_PUBLIC_API_URL` | `http://localhost:8000/api/v1` | Base URL API |
 
 ## Lisensi
 
@@ -88,6 +147,7 @@ Catatan modifikasi:
 | Tanggal    | Perubahan |
 |------------|-----------|
 | 2026-12-04 | Fork dari UnitTCMS commit `85513a2`. Backend Node.js lama, Dockerfile/docker-compose, dan situs docs dipindah ke `reference/`. Backend baru Laravel dibuat di `backend/`. |
+| 2026-12-04 | Lapisan API frontend diganti API client terpusat (`frontend/lib/api`) untuk backend Laravel + Sanctum. Bahasa dikurangi menjadi Indonesia (default) dan Inggris. Branding menjadi Telisik, SSO OIDC dan mode demo dihapus, port dev frontend menjadi 3000. |
 
 ### Referensi fitur
 

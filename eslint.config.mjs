@@ -9,11 +9,11 @@ import eslintPluginNext from '@next/eslint-plugin-next';
 
 export default tseslint.config(
   {
-    name: 'unittcms/ignore-globally',
-    ignores: ['**/node_modules/', '**/.next/', '**/docs/', '**/coverage/', '**/dist/'],
+    name: 'telisik/ignore-globally',
+    ignores: ['**/node_modules/', '**/.next/', '**/coverage/', '**/dist/', 'backend/', 'reference/'],
   },
   {
-    name: 'unittcms/load-plugins',
+    name: 'telisik/load-plugins',
     languageOptions: {
       sourceType: 'module',
       globals: {
@@ -38,7 +38,7 @@ export default tseslint.config(
   },
   // Following settings ar on/off rules
   {
-    name: 'unittcms/global-tuning',
+    name: 'telisik/global-tuning',
     extends: [eslint.configs.recommended],
     rules: {
       'import/order': 'error',
@@ -46,7 +46,7 @@ export default tseslint.config(
     },
   },
   {
-    name: 'unittcms/for-typescript',
+    name: 'telisik/for-typescript',
     files: ['**/*.ts', '**/*.tsx'],
     extends: [
       tseslint.configs.strict,
@@ -60,7 +60,7 @@ export default tseslint.config(
     },
   },
   {
-    name: 'unittcms/for-nextjs',
+    name: 'telisik/for-nextjs',
     files: ['frontend/**/*.{ts,tsx,js,jsx}'],
     rules: {
       ...eslintPluginNext.configs.recommended.rules,

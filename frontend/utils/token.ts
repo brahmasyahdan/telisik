@@ -1,163 +1,78 @@
-import { logError } from '@/utils/errorHandler';
 import { ProjectRoleType, TokenType } from '@/types/user';
-import { roles, memberRoles } from '@/config/selection';
-import Config from '@/config/config';
-const apiServer = Config.apiServer;
+import type { ApiResource, AuthTokenResponse } from '@/types/api';
+import type { MemberRoleUid } from '@/types/base';
+import { api } from '@/lib/api/client';
+import { logError } from '@/utils/errorHandler';
+
+/** Ubah respons login/register API menjadi sesi yang disimpan di localStorage. */
+function sessionFromAuthResponse(res: AuthTokenResponse): TokenType {
+  return {
+    access_token: res.token,
+    expires_at: res.expires_at ? Date.parse(res.expires_at) : Number.MAX_SAFE_INTEGER,
+    user: res.user,
+  };
+}
 
 function tokenExists(token: TokenType) {
-  if (token && token.user && token.user.username) {
-    return true;
-  } else {
-    return false;
-  }
+  return Boolean(token && token.access_token && token.user && token.user.name);
 }
 
 function isTokenValid(token: TokenType) {
-  if (Date.now() < token.expires_at) {
-    return true;
-  } else {
-    return false;
-  }
+  return Date.now() < token.expires_at;
 }
 
 function isSignedIn(token: TokenType): boolean {
-  if (tokenExists(token) && isTokenValid(token)) {
-    return true;
-  } else {
-    return false;
-  }
+  return tokenExists(token) && isTokenValid(token);
 }
 
 function isAdmin(token: TokenType) {
-  if (tokenExists(token) && isTokenValid(token)) {
-    const adminRoleIndex = roles.findIndex((entry) => entry.uid === 'administrator');
-    if (token.user && token.user.role === adminRoleIndex) {
-      return true;
-    }
-  }
-
-  return false;
+  return isSignedIn(token) && token.user?.is_admin === true;
 }
 
-async function fetchMyRoles(jwt: string) {
-  const fetchOptions = {
-    method: 'GET',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${jwt}`,
-    },
-  };
-
-  const url = `${apiServer}/members/check`;
-
+/** Peran user di semua project: `GET /me/project-roles`. */
+async function fetchMyRoles(): Promise<ProjectRoleType[]> {
   try {
-    const response = await fetch(url, fetchOptions);
-    if (!response.ok) {
-      throw new Error(`HTTP error! Status: ${response.status}`);
-    }
-    const data = await response.json();
-    return data;
+    const res = await api.get<ApiResource<ProjectRoleType[]>>('me/project-roles');
+    return res.data;
   } catch (error: unknown) {
-    logError('Error fetching data:', error);
+    logError('Error fetching project roles', error);
+    return [];
   }
+}
+
+const roleRank: Record<MemberRoleUid, number> = {
+  reporter: 1,
+  developer: 2,
+  manager: 3,
+};
+
+function findRole(projectRoles: ProjectRoleType[], projectId: number) {
+  if (!projectRoles) return undefined;
+  return projectRoles.find((role) => role.project_id === projectId);
+}
+
+/** Owner dianggap setara (atau lebih tinggi dari) Manager. */
+function hasProjectRole(projectRoles: ProjectRoleType[], projectId: number, minimum: MemberRoleUid) {
+  const found = findRole(projectRoles, projectId);
+  if (!found) return false;
+  if (found.is_owner) return true;
+  return found.role !== null && roleRank[found.role] >= roleRank[minimum];
 }
 
 function isProjectOnwer(projectRoles: ProjectRoleType[], projectId: number) {
-  if (!projectRoles) {
-    return false;
-  }
-
-  const found = projectRoles.find((role) => {
-    return role.projectId === projectId;
-  });
-
-  if (!found) {
-    return false;
-  }
-
-  if (found.isOwner === true) {
-    return true;
-  }
-
-  return false;
+  return findRole(projectRoles, projectId)?.is_owner === true;
 }
 
 function isProjectManager(projectRoles: ProjectRoleType[], projectId: number) {
-  if (!projectRoles) {
-    return false;
-  }
-
-  const found = projectRoles.find((role) => {
-    return role.projectId === projectId;
-  });
-
-  if (!found) {
-    return false;
-  }
-
-  if (found.isOwner === true) {
-    return true;
-  }
-
-  const managerRoleIndex = memberRoles.findIndex((entry) => entry.uid === 'manager');
-  if (found.role === managerRoleIndex) {
-    return true;
-  }
-
-  return false;
+  return hasProjectRole(projectRoles, projectId, 'manager');
 }
 
 function isProjectDeveloper(projectRoles: ProjectRoleType[], projectId: number) {
-  if (!projectRoles) {
-    return false;
-  }
-
-  const found = projectRoles.find((role) => {
-    return role.projectId === projectId;
-  });
-
-  if (!found) {
-    return false;
-  }
-
-  if (found.isOwner === true) {
-    return true;
-  }
-
-  const managerRoleIndex = memberRoles.findIndex((entry) => entry.uid === 'manager');
-  const developerRoleIndex = memberRoles.findIndex((entry) => entry.uid === 'developer');
-  if (found.role === managerRoleIndex || found.role === developerRoleIndex) {
-    return true;
-  }
-
-  return false;
+  return hasProjectRole(projectRoles, projectId, 'developer');
 }
 
 function isProjectReporter(projectRoles: ProjectRoleType[], projectId: number) {
-  if (!projectRoles) {
-    return false;
-  }
-
-  const found = projectRoles.find((role) => {
-    return role.projectId === projectId;
-  });
-
-  if (!found) {
-    return false;
-  }
-
-  if (found.isOwner === true) {
-    return true;
-  }
-
-  const managerRoleIndex = memberRoles.findIndex((entry) => entry.uid === 'manager');
-  const developerRoleIndex = memberRoles.findIndex((entry) => entry.uid === 'developer');
-  const reporterRoleIndex = memberRoles.findIndex((entry) => entry.uid === 'reporter');
-  if (found.role === managerRoleIndex || found.role === developerRoleIndex || found.role === reporterRoleIndex) {
-    return true;
-  }
-
-  return false;
+  return hasProjectRole(projectRoles, projectId, 'reporter');
 }
 
 // private paths are '/account', '/admin', '/projects/*'
@@ -191,6 +106,7 @@ function checkSignInPage(token: TokenType, pathname: string) {
 }
 
 export {
+  sessionFromAuthResponse,
   isSignedIn,
   isAdmin,
   isProjectOnwer,

@@ -3,7 +3,8 @@ import { useState, useContext, useRef } from 'react';
 import { Button, Input, Card, CardHeader, CardBody, addToast, CardFooter, Select, SelectItem } from '@heroui/react';
 import { Globe } from 'lucide-react';
 import { TokenContext } from '@/utils/TokenProvider';
-import { updateUsername, updatePassword, uploadAvatar, deleteAvatar, updateLocale } from '@/utils/usersControl';
+import { updateProfile, updatePassword, uploadAvatar, deleteAvatar } from '@/lib/api/me';
+import { isApiError } from '@/lib/api/client';
 import { LocaleCodeType } from '@/types/locale';
 import { logError } from '@/utils/errorHandler';
 import UserAvatar from '@/components/UserAvatar';
@@ -75,23 +76,14 @@ export default function ProfileSettingsPage({ messages, locale: defaultLocale }:
 
     setIsUpdatingUsername(true);
     try {
-      const result = await updateUsername(context.token.access_token, username);
-      if (result && result.user) {
-        // refresh username
-        const newToken = { ...context.token };
-        if (newToken.user) {
-          newToken.user.username = result.user.username;
-        }
-        context.setToken(newToken);
-        context.storeTokenToLocalStorage(newToken);
-
-        addToast({
-          title: 'Success',
-          color: 'success',
-          description: messages.usernameUpdated,
-        });
-        setUsername('');
-      }
+      const user = await updateProfile({ name: username.trim() });
+      context.updateUser(user);
+      addToast({
+        title: 'Success',
+        color: 'success',
+        description: messages.usernameUpdated,
+      });
+      setUsername('');
     } catch (error) {
       logError('Error updating username:', error);
       addToast({
@@ -134,7 +126,7 @@ export default function ProfileSettingsPage({ messages, locale: defaultLocale }:
 
     setIsUpdatingPassword(true);
     try {
-      await updatePassword(context.token.access_token, currentPassword, newPassword);
+      await updatePassword({ current_password: currentPassword, password: newPassword });
       addToast({
         title: 'Success',
         color: 'success',
@@ -145,8 +137,7 @@ export default function ProfileSettingsPage({ messages, locale: defaultLocale }:
       setConfirmPassword('');
     } catch (error) {
       logError('Error updating password:', error);
-      const errorMessage = error instanceof Error ? error.message : messages.updateError;
-      if (errorMessage.includes('incorrect')) {
+      if (isApiError(error) && error.fieldError('current_password')) {
         addToast({
           title: 'Error',
           color: 'danger',
@@ -176,25 +167,16 @@ export default function ProfileSettingsPage({ messages, locale: defaultLocale }:
 
     setIsUpdatingLocale(true);
     try {
-      const result = await updateLocale(context.token.access_token, locale);
-      if (result && result.user) {
-        // refresh locale
-        const newToken = { ...context.token };
-        if (newToken.user) {
-          newToken.user.locale = result.user.locale;
-        }
-        context.setToken(newToken);
-        context.storeTokenToLocalStorage(newToken);
-
-        addToast({
-          title: 'Success',
-          color: 'success',
-          description: messages.localeUpdated,
-        });
-        const nextLocale = result.user.locale ?? locale;
-        setLocale(nextLocale);
-        changeLocale(nextLocale);
-      }
+      const user = await updateProfile({ locale });
+      context.updateUser(user);
+      addToast({
+        title: 'Success',
+        color: 'success',
+        description: messages.localeUpdated,
+      });
+      const nextLocale = user.locale ?? locale;
+      setLocale(nextLocale);
+      changeLocale(nextLocale);
     } catch (error) {
       logError('Error updating locale:', error);
       addToast({
@@ -237,20 +219,13 @@ export default function ProfileSettingsPage({ messages, locale: defaultLocale }:
 
     setIsUploadingAvatar(true);
     try {
-      const result = await uploadAvatar(context.token.access_token, file);
-      if (result && result.user) {
-        const newToken = { ...context.token };
-        if (newToken.user) {
-          newToken.user = result.user;
-        }
-        context.setToken(newToken);
-        context.storeTokenToLocalStorage(newToken);
-        addToast({
-          title: 'Success',
-          color: 'success',
-          description: messages.avatarUpdated,
-        });
-      }
+      const user = await uploadAvatar(file);
+      context.updateUser(user);
+      addToast({
+        title: 'Success',
+        color: 'success',
+        description: messages.avatarUpdated,
+      });
     } catch (error) {
       logError('Error uploading avatar:', error);
       addToast({
@@ -270,20 +245,13 @@ export default function ProfileSettingsPage({ messages, locale: defaultLocale }:
   const handleAvatarRemove = async () => {
     setIsUploadingAvatar(true);
     try {
-      const result = await deleteAvatar(context.token.access_token);
-      if (result && result.user) {
-        const newToken = { ...context.token };
-        if (newToken.user) {
-          newToken.user = result.user;
-        }
-        context.setToken(newToken);
-        context.storeTokenToLocalStorage(newToken);
-        addToast({
-          title: 'Success',
-          color: 'success',
-          description: messages.avatarRemoved,
-        });
-      }
+      const user = await deleteAvatar();
+      context.updateUser(user);
+      addToast({
+        title: 'Success',
+        color: 'success',
+        description: messages.avatarRemoved,
+      });
     } catch (error) {
       logError('Error removing avatar:', error);
       addToast({
@@ -316,7 +284,7 @@ export default function ProfileSettingsPage({ messages, locale: defaultLocale }:
                 size="sm"
                 autoComplete="username"
                 label={messages.newUsername}
-                placeholder={context.token?.user?.username || ''}
+                placeholder={context.token?.user?.name || ''}
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
               />
@@ -349,7 +317,7 @@ export default function ProfileSettingsPage({ messages, locale: defaultLocale }:
                 type="text"
                 name="username"
                 autoComplete="username"
-                value={context.token?.user?.username || ''}
+                value={context.token?.user?.name || ''}
                 style={{ display: 'none' }}
                 tabIndex={-1}
                 readOnly
@@ -445,8 +413,8 @@ export default function ProfileSettingsPage({ messages, locale: defaultLocale }:
               <div className="flex items-center gap-4">
                 <UserAvatar
                   size={96}
-                  username={context.token?.user?.username}
-                  avatarPath={context.token?.user?.avatarPath}
+                  username={context.token?.user?.name}
+                  avatarUrl={context.token?.user?.avatar_url}
                 />
                 <div className="text-sm text-gray-500">{messages.maxFileSize5mb}</div>
               </div>
@@ -463,7 +431,7 @@ export default function ProfileSettingsPage({ messages, locale: defaultLocale }:
           </form>
         </CardBody>
         <CardFooter className="flex justify-end">
-          {context.token?.user?.avatarPath && (
+          {context.token?.user?.avatar_url && (
             <Button
               size="sm"
               color="danger"

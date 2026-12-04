@@ -2,30 +2,24 @@ import '@/styles/globals.css';
 import clsx from 'clsx';
 import { getTranslations } from 'next-intl/server';
 import { useTranslations } from 'next-intl';
-import { headers } from 'next/headers';
 import Header from './Header';
 import { Providers } from './providers';
 import { LocaleCodeType } from '@/types/locale';
 import { fontSans } from '@/config/fonts';
 
 export async function generateMetadata({ params: { locale } }: { params: { locale: LocaleCodeType } }) {
-  const headersList = headers();
-  const host = headersList.get('host');
-  const isOfficialDomain = host === 'unittcms.org' ? true : false;
   const t = await getTranslations({ locale, namespace: 'Header' });
 
   return {
-    title: `${t('title')} | UnitTCMS`,
+    title: `${t('title')} | Telisik`,
     description: t('description'),
     icons: {
       icon: '/favicon/favicon.ico',
       shortcut: '/favicon/favicon-16x16.png',
       apple: '/favicon/apple-touch-icon.png',
     },
-    alternates: {
-      canonical: `https://www.unittcms.org/${locale}`,
-    },
-    robots: isOfficialDomain ? { index: true, follow: true } : { index: false, follow: true },
+    // Aplikasi internal: jangan diindeks mesin pencari (halaman bug publik mengatur sendiri).
+    robots: { index: false, follow: false },
   };
 }
 

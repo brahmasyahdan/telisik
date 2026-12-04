@@ -1,5 +1,5 @@
 'use client';
-import { createContext, useState, useEffect, useCallback } from 'react';
+import { createContext, useState, useEffect, useCallback, useRef } from 'react';
 import { addToast } from '@heroui/react';
 import {
   isSignedIn as tokenIsSinedIn,
@@ -12,10 +12,18 @@ import {
   fetchMyRoles,
 } from './token';
 import { logError } from './errorHandler';
-import { ProjectRoleType, TokenContextType, TokenType } from '@/types/user';
+import { ProjectRoleType, TokenContextType, TokenType, UserType } from '@/types/user';
 import { TokenProps } from '@/types/user';
 import { useRouter, usePathname } from '@/src/i18n/routing';
-const LOCAL_STORAGE_KEY = 'unittcms-auth-token';
+import { onUnauthorized, setApiLocale, setAuthToken } from '@/lib/api/client';
+import { logout as apiLogout } from '@/lib/api/auth';
+const LOCAL_STORAGE_KEY = 'telisik-auth-token';
+
+const emptyToken: TokenType = {
+  access_token: '',
+  expires_at: 0,
+  user: null,
+};
 
 function storeTokenToLocalStorage(token: TokenType) {
   localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(token));
@@ -25,12 +33,8 @@ function removeTokenFromLocalStorage() {
   localStorage.removeItem(LOCAL_STORAGE_KEY);
 }
 
-const defaultContext = {
-  token: {
-    access_token: '',
-    expires_at: 0,
-    user: null,
-  },
+const defaultContext: TokenContextType = {
+  token: emptyToken,
   isSignedIn: () => false,
   isAdmin: () => false,
   isProjectOwner: () => {
@@ -49,6 +53,8 @@ const defaultContext = {
   setToken: () => {},
   storeTokenToLocalStorage,
   removeTokenFromLocalStorage,
+  updateUser: () => {},
+  signOut: async () => {},
 };
 const TokenContext = createContext<TokenContextType>(defaultContext);
 
@@ -57,12 +63,55 @@ const TokenProvider = ({ toastMessages, locale, children }: TokenProps) => {
   const pathname = usePathname();
 
   const [hasRestoreFinished, setHasRestoreFinished] = useState(false);
-  const [token, setToken] = useState<TokenType>({
-    access_token: '',
-    expires_at: 0,
-    user: null,
-  });
+  const [token, setTokenState] = useState<TokenType>(emptyToken);
   const [projectRoles, setProjectRoles] = useState<ProjectRoleType[]>([]);
+
+  // Token disinkronkan ke API client secara sinkron agar request berikutnya langsung memakainya.
+  const setToken = useCallback((next: TokenType) => {
+    setAuthToken(next?.access_token || null);
+    setTokenState(next);
+  }, []);
+
+  const updateUser = useCallback((user: UserType) => {
+    setTokenState((prev) => {
+      const next = { ...prev, user };
+      storeTokenToLocalStorage(next);
+      return next;
+    });
+  }, []);
+
+  const clearSession = useCallback(() => {
+    setToken(emptyToken);
+    setProjectRoles([]);
+    removeTokenFromLocalStorage();
+  }, [setToken]);
+
+  const signOut = useCallback(async () => {
+    try {
+      await apiLogout();
+    } catch (error: unknown) {
+      logError('Error signing out', error);
+    }
+    clearSession();
+  }, [clearSession]);
+
+  // 401 dari API: sesi kedaluwarsa/dicabut -> hapus sesi dan arahkan ke login.
+  const toastRef = useRef(toastMessages);
+  toastRef.current = toastMessages;
+  useEffect(() => {
+    onUnauthorized(() => {
+      clearSession();
+      if (toastRef.current) {
+        addToast({ title: 'Error', description: toastRef.current.sessionExpired, color: 'danger' });
+      }
+      router.push('/account/signin', { locale: locale });
+    });
+    return () => onUnauthorized(null);
+  }, [clearSession, router, locale]);
+
+  useEffect(() => {
+    setApiLocale(locale ?? null);
+  }, [locale]);
 
   const isSignedIn = () => {
     return tokenIsSinedIn(token);
@@ -93,12 +142,7 @@ const TokenProvider = ({ toastMessages, locale, children }: TokenProps) => {
       return;
     }
 
-    try {
-      const data = await fetchMyRoles(token.access_token);
-      setProjectRoles(data);
-    } catch (error: unknown) {
-      logError('Error fetching project roles', error);
-    }
+    setProjectRoles(await fetchMyRoles());
   }, [hasRestoreFinished, token?.access_token]);
 
   const tokenContext = {
@@ -114,20 +158,22 @@ const TokenProvider = ({ toastMessages, locale, children }: TokenProps) => {
     refreshProjectRoles,
     storeTokenToLocalStorage,
     removeTokenFromLocalStorage,
+    updateUser,
+    signOut,
   };
 
-  const restoreTokenFromLocalStorage = () => {
+  // Pulihkan sesi dari localStorage sekali saat mount.
+  useEffect(() => {
     const tokenString = localStorage.getItem(LOCAL_STORAGE_KEY);
     if (tokenString) {
-      const restoredToken = JSON.parse(tokenString);
-      setToken(restoredToken);
+      try {
+        setToken(JSON.parse(tokenString) as TokenType);
+      } catch {
+        removeTokenFromLocalStorage();
+      }
     }
     setHasRestoreFinished(true);
-  };
-
-  useEffect(() => {
-    restoreTokenFromLocalStorage();
-  }, []);
+  }, [setToken]);
 
   useEffect(() => {
     if (!hasRestoreFinished) {

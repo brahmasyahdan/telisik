@@ -56,11 +56,11 @@ export default function MembersTable({ members, isDisabled, onChangeRole, onDele
 
     switch (columnKey) {
       case 'avatar':
-        return <UserAvatar size={24} username={member.User.username} avatarPath={member.User.avatarPath} />;
+        return <UserAvatar size={24} username={member.User.name} avatarUrl={member.User.avatar_url} />;
       case 'email':
         return member.User.email;
       case 'username':
-        return member.User.username;
+        return member.User.name;
       case 'role':
         return (
           <Dropdown>

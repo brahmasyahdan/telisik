@@ -56,11 +56,11 @@ export default function AccountPage({ messages, locale }: Props) {
                 <div className="flex gap-6">
                   <UserAvatar
                     size={48}
-                    username={context.token?.user?.username}
-                    avatarPath={context.token?.user?.avatarPath}
+                    username={context.token?.user?.name}
+                    avatarUrl={context.token?.user?.avatar_url}
                   />
                   <div className="flex flex-col">
-                    <p className="text-xl font-bold">{context.token?.user?.username}</p>
+                    <p className="text-xl font-bold">{context.token?.user?.name}</p>
                     <p className="text-lg text-default-500">{context.token?.user?.email}</p>
                   </div>
                 </div>

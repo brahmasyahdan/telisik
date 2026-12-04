@@ -32,7 +32,7 @@ describe('run case attachment control', () => {
 
       expect(result).toEqual(attachments);
       const [url, options] = fetchMock.mock.calls[0];
-      expect(url).toBe('/api/runcaseattachments?runCaseId=5');
+      expect(url).toBe('http://localhost:8000/api/v1/runcaseattachments?runCaseId=5');
       expect(options.method).toBe('GET');
       expect(options.headers.Authorization).toBe(`Bearer ${jwt}`);
     });
@@ -57,7 +57,7 @@ describe('run case attachment control', () => {
 
       expect(result).toEqual(created);
       const [url, options] = fetchMock.mock.calls[0];
-      expect(url).toBe('/api/runcaseattachments?runCaseId=5');
+      expect(url).toBe('http://localhost:8000/api/v1/runcaseattachments?runCaseId=5');
       expect(options.method).toBe('POST');
       expect(options.headers.Authorization).toBe(`Bearer ${jwt}`);
       // the browser has to set the multipart boundary itself
@@ -80,7 +80,7 @@ describe('run case attachment control', () => {
       await deleteRunCaseAttachment(jwt, 5, 11);
 
       const [url, options] = fetchMock.mock.calls[0];
-      expect(url).toBe('/api/runcaseattachments/11?runCaseId=5');
+      expect(url).toBe('http://localhost:8000/api/v1/runcaseattachments/11?runCaseId=5');
       expect(options.method).toBe('DELETE');
       expect(options.headers.Authorization).toBe(`Bearer ${jwt}`);
     });

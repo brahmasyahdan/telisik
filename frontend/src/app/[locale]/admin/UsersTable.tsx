@@ -16,12 +16,13 @@ import {
 import { ChevronDown, MoreVertical } from 'lucide-react';
 import { UserType, AdminMessages } from '@/types/user';
 import { roles } from '@/config/selection';
+import type { GlobalRoleType } from '@/types/base';
 import UserAvatar from '@/components/UserAvatar';
 
 type Props = {
   users: UserType[];
   myself: UserType | null;
-  onChangeRole: (userEdit: UserType, role: number) => void;
+  onChangeRole: (userEdit: UserType, isAdmin: boolean) => void;
   openResetDialog: (user: UserType) => void;
   messages: AdminMessages;
 };
@@ -31,8 +32,8 @@ export default function UsersTable({ users, myself, onChangeRole, openResetDialo
     { name: messages.avatar, uid: 'avatar', sortable: false },
     { name: messages.id, uid: 'id', sortable: true },
     { name: messages.email, uid: 'email', sortable: true },
-    { name: messages.username, uid: 'username', sortable: true },
-    { name: messages.role, uid: 'role', sortable: true },
+    { name: messages.username, uid: 'name', sortable: true },
+    { name: messages.role, uid: 'is_admin', sortable: true },
     { name: '', uid: 'actions', sortable: false },
   ];
 
@@ -43,8 +44,8 @@ export default function UsersTable({ users, myself, onChangeRole, openResetDialo
 
   const sortedItems = useMemo(() => {
     return [...users].sort((a: UserType, b: UserType) => {
-      const first = a[sortDescriptor.column as keyof UserType] as number;
-      const second = b[sortDescriptor.column as keyof UserType] as number;
+      const first = String(a[sortDescriptor.column as keyof UserType] ?? '');
+      const second = String(b[sortDescriptor.column as keyof UserType] ?? '');
       const cmp = first < second ? -1 : first > second ? 1 : 0;
 
       return sortDescriptor.direction === 'descending' ? -cmp : cmp;
@@ -64,14 +65,15 @@ export default function UsersTable({ users, myself, onChangeRole, openResetDialo
 
     switch (columnKey) {
       case 'avatar':
-        return <UserAvatar size={24} username={user.username} avatarPath={user.avatarPath} />;
+        return <UserAvatar size={24} username={user.name} avatarUrl={user.avatar_url} />;
       case 'id':
         return <span>{cellValue}</span>;
       case 'email':
         return cellValue;
       case 'name':
         return cellValue;
-      case 'role':
+      case 'is_admin': {
+        const roleUid: GlobalRoleType['uid'] = user.is_admin ? 'administrator' : 'user';
         return (
           <Dropdown>
             <DropdownTrigger>
@@ -81,18 +83,19 @@ export default function UsersTable({ users, myself, onChangeRole, openResetDialo
                 variant="light"
                 endContent={<ChevronDown size={16} />}
               >
-                <span className="w-20">{messages[roles[cellValue as number].uid]}</span>
+                <span className="w-20">{messages[roleUid]}</span>
               </Button>
             </DropdownTrigger>
             <DropdownMenu aria-label="global role actions">
-              {roles.map((role, index) => (
-                <DropdownItem key={index} onPress={() => onChangeRole(user, index)}>
+              {roles.map((role) => (
+                <DropdownItem key={role.uid} onPress={() => onChangeRole(user, role.uid === 'administrator')}>
                   {messages[role.uid]}
                 </DropdownItem>
               ))}
             </DropdownMenu>
           </Dropdown>
         );
+      }
 
       case 'actions':
         return (
@@ -113,13 +116,13 @@ export default function UsersTable({ users, myself, onChangeRole, openResetDialo
         );
 
       default:
-        return cellValue;
+        return cellValue as React.ReactNode;
     }
   };
 
   const classNames = useMemo(
     () => ({
-      wrapper: ['max-w-3xl'],
+      wrapper: ['max-w-3xl', 'overflow-x-auto'],
       th: ['bg-transparent', 'text-default-500', 'border-b', 'border-divider'],
       td: [
         // changing the rows border radius

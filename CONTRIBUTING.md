@@ -1,32 +1,30 @@
-# Contributing
+# Kontribusi ke Telisik
 
-Thank you for your interest in contributing to this project! We're excited to have you help improve and expand it.
+Repo ini adalah fork mandiri dari UnitTCMS dan **tidak** terhubung ke repo asli.
+Jangan membuat pull request ke `kimatata/unittcms`.
 
-Here are a few simple guidelines to get started:
+## Alur kerja
 
-## Submitting Issues
+1. Buat branch dari `main` (mis. `feat/m5-bug-management`).
+2. Commit memakai [Conventional Commits](https://www.conventionalcommits.org/):
+   `feat:`, `fix:`, `chore:`, `docs:`, `test:`, `refactor:`.
+3. Pastikan semua pemeriksaan lulus sebelum push:
 
-Feel free to open an issue if you find a bug, have a question, or want to suggest a feature. Please provide as much detail as possible.
+   ```bash
+   make lint
+   make test
+   ```
 
-## Pull Requests
+4. Buka pull request ke `main` di `brahmasyahdan/telisik`.
 
-The `main` branch is a snapshot of the latest production version. All development must be done in dedicated branches and will be merged to `develop` branch.
+## Aturan lisensi
 
-### Steps
+- Frontend berasal dari UnitTCMS (GPLv3): pertahankan LICENSE dan copyright notice.
+- TestPlanIt (AGPL-3.0) **hanya** referensi konsep fitur. Dilarang menyalin, mem-port, atau
+  menerjemahkan kode, skema database, komponen, teks UI, maupun aset dari repo TestPlanIt.
 
-1. We recommend opening an issue first if you plan to work on a new feature or significant change, so we can discuss it.
-1. Fork the unittcms repository
-1. Create a new branch out of the `develop` branch.
-1. When submitting a pull request, please ensure that your changes are well-tested and documented where necessary.
-1. It is no problem to have multiple commits while working on the PR. We'll let GitHub squash it automatically before the merge.
+## Gaya kode
 
-### Additional Guidelines
-
-- Please keep pull requests focused and small. Large or multiple PRs at once may take longer to review.
-- For UI changes, please include screenshots or a short video demonstrating the changes.
-- Where applicable, please include tests (e.g. Vitest or Playwright) to help verify the behavior.
-- Make sure your changes pass all CI checks (formatting, tests, etc.).
-
-## Thanks
-
-Thank you for your contributions! Every issue reported and pull request submitted helps make this project better.
+- Backend: Laravel Pint (`vendor/bin/pint`), test dengan Pest.
+- Frontend: ESLint + Prettier, test dengan Vitest. Komponen baru memakai HeroUI dan
+  semua teks UI lewat `messages/id.json` dan `messages/en.json`.

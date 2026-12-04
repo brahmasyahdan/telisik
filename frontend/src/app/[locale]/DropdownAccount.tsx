@@ -17,13 +17,8 @@ export default function DropdownAccount({ messages, locale, onItemPress }: Props
   const router = useRouter();
   const context = useContext(TokenContext);
 
-  const signOut = () => {
-    context.setToken({
-      access_token: '',
-      expires_at: 0,
-      user: null,
-    });
-    context.removeTokenFromLocalStorage();
+  const signOut = async () => {
+    await context.signOut();
     router.push(`/account/signin`, { locale: locale });
   };
 
@@ -31,9 +26,7 @@ export default function DropdownAccount({ messages, locale, onItemPress }: Props
     {
       uid: 'account',
       title: messages.account,
-      icon: (
-        <UserAvatar size={16} username={context.token?.user?.username} avatarPath={context.token?.user?.avatarPath} />
-      ),
+      icon: <UserAvatar size={16} username={context.token?.user?.name} avatarUrl={context.token?.user?.avatar_url} />,
       onPress: () => {
         router.push('/account', { locale: locale });
         onItemPress();
@@ -87,15 +80,11 @@ export default function DropdownAccount({ messages, locale, onItemPress }: Props
           size="sm"
           variant="light"
           startContent={
-            <UserAvatar
-              size={16}
-              username={context.token?.user?.username}
-              avatarPath={context.token?.user?.avatarPath}
-            />
+            <UserAvatar size={16} username={context.token?.user?.name} avatarUrl={context.token?.user?.avatar_url} />
           }
           endContent={<ChevronDown size={16} />}
         >
-          {context.isSignedIn() ? context.token?.user?.username : messages.signIn}
+          {context.isSignedIn() ? context.token?.user?.name : messages.signIn}
         </Button>
       </DropdownTrigger>
       {context.isSignedIn() ? (

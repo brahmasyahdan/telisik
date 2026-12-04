@@ -2,6 +2,5 @@
 
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return view('welcome');
-});
+// Telisik adalah API-only. Root mengarah ke frontend.
+Route::get('/', fn () => redirect()->away(config('telisik.frontend_url')));

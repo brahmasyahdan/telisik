@@ -1,15 +1,10 @@
 import { LocaleCodeType } from './locale';
 import { ToastMessages } from './toast';
+import type { MemberRoleUid } from './base';
+import type { ApiUser } from './api';
 
-export type UserType = {
-  id: number | null;
-  email: string;
-  password: string;
-  username: string;
-  role: number;
-  avatarPath: string | null;
-  locale: LocaleCodeType | null;
-};
+/** User sebagaimana dikirim API (`UserResource`). */
+export type UserType = ApiUser;
 
 export type TokenProps = {
   toastMessages?: ToastMessages;
@@ -17,18 +12,16 @@ export type TokenProps = {
   children?: React.ReactNode;
 };
 
+/** Sesi login yang disimpan di localStorage. */
 export type TokenType = {
   access_token: string;
+  /** epoch ms */
   expires_at: number;
   user: UserType | null;
 };
 
 export type TokenContextType = {
-  token: {
-    access_token: string;
-    expires_at: number;
-    user: UserType | null;
-  };
+  token: TokenType;
   isSignedIn: () => boolean;
   isAdmin: () => boolean;
   isProjectOwner: (projectId: number) => boolean;
@@ -39,22 +32,23 @@ export type TokenContextType = {
   setToken: (token: TokenType) => void;
   storeTokenToLocalStorage: (token: TokenType) => void;
   removeTokenFromLocalStorage: () => void;
+  /** Perbarui data user di sesi (mis. setelah ubah profil/avatar). */
+  updateUser: (user: UserType) => void;
+  /** Cabut token di server lalu hapus sesi lokal. */
+  signOut: () => Promise<void>;
 };
 
+/** `GET /me/project-roles` */
 export type ProjectRoleType = {
-  projectId: number;
-  isOwner: boolean;
-  isMember: boolean;
-  role: number;
+  project_id: number;
+  is_owner: boolean;
+  role: MemberRoleUid | null;
 };
 
 export type AuthMessages = {
   title: string;
   linkTitle: string;
   submitTitle: string;
-  signInAsGuest: string;
-  signInWithSso: string;
-  or: string;
   email: string;
   username: string;
   password: string;
@@ -67,7 +61,6 @@ export type AuthMessages = {
   emailNotExist: string;
   signupError: string;
   signinError: string;
-  demoPageWarning: string;
 };
 
 export type AdminMessages = {

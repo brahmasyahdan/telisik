@@ -19,7 +19,7 @@ export default function MainTitle({ locale }: Props) {
           class: 'lg:text-7xl md:text-7xl sm:text-7xl text-7xl',
         })}
       >
-        UnitTCMS
+        Telisik
       </h1>
       <br />
       <br />
@@ -41,7 +41,7 @@ export default function MainTitle({ locale }: Props) {
           showAnchorIcon
           as={NextUiLink}
           isExternal
-          href="https://kimatata.github.io/unittcms/docs/getstarted/selfhost"
+          href="https://github.com/brahmasyahdan/telisik#readme"
           aria-label="docs"
           color="primary"
           variant="bordered"
@@ -55,7 +55,7 @@ export default function MainTitle({ locale }: Props) {
           showAnchorIcon
           as={NextUiLink}
           isExternal
-          href="https://github.com/kimatata/unittcms"
+          href="https://github.com/brahmasyahdan/telisik"
           aria-label="Github"
           color="primary"
           variant="bordered"

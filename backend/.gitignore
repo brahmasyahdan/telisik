@@ -25,3 +25,8 @@ _ide_helper.php
 Homestead.json
 Homestead.yaml
 Thumbs.db
+
+# Dokumentasi API hasil generate (php artisan scribe:generate)
+/.scribe
+/resources/views/scribe
+/public/vendor/scribe

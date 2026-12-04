@@ -7,40 +7,15 @@ import DeleteConfirmDialog from '@/components/DeleteConfirmDialog';
 import { UserType, AdminMessages } from '@/types/user';
 import { TokenContext } from '@/utils/TokenProvider';
 import { useRouter } from '@/src/i18n/routing';
-import Config from '@/config/config';
 import { LocaleCodeType } from '@/types/locale';
-import { updateUserRole, adminResetPassword } from '@/utils/usersControl';
-import { roles } from '@/config/selection';
+import { fetchAdminUsers, updateAdminUser, resetUserPassword } from '@/lib/api/users';
+import { isApiError } from '@/lib/api/client';
 import { logError } from '@/utils/errorHandler';
-const apiServer = Config.apiServer;
 
 type Props = {
   messages: AdminMessages;
   locale: LocaleCodeType;
 };
-
-async function fetchUsers(jwt: string) {
-  const fetchOptions = {
-    method: 'GET',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${jwt}`,
-    },
-  };
-
-  const url = `${apiServer}/users`;
-
-  try {
-    const response = await fetch(url, fetchOptions);
-    if (!response.ok) {
-      throw new Error(`HTTP error! Status: ${response.status}`);
-    }
-    const data = await response.json();
-    return data;
-  } catch (error: unknown) {
-    logError('Error fetching data:', error);
-  }
-}
 
 export default function AdminPage({ messages, locale }: Props) {
   const router = useRouter();
@@ -61,8 +36,8 @@ export default function AdminPage({ messages, locale }: Props) {
       }
 
       try {
-        const data = await fetchUsers(tokenContext.token.access_token);
-        setUsers(data);
+        const res = await fetchAdminUsers({ per_page: 100 });
+        setUsers(res.data);
 
         if (tokenContext.token.user) {
           setMyself(tokenContext.token.user);
@@ -75,52 +50,44 @@ export default function AdminPage({ messages, locale }: Props) {
     fetchDataEffect();
   }, [tokenContext]);
 
-  const handleChangeRole = async (userEdit: UserType, role: number) => {
-    if (!tokenContext.isAdmin()) {
-      console.error('you are not admin');
-      return;
-    }
-
-    if (userEdit.id) {
-      const data = await updateUserRole(tokenContext.token.access_token, userEdit.id, role);
-      if (data.user) {
-        addToast({
-          title: 'Success',
-          color: 'success',
-          description: messages.roleChanged,
-        });
-        setUsers((prevUsers) => {
-          return prevUsers.map((user) => {
-            if (user.id === userEdit.id) {
-              return { ...user, role: role };
-            }
-            return user;
-          });
-        });
-      }
+  const handleChangeRole = async (userEdit: UserType, isAdmin: boolean) => {
+    try {
+      const updated = await updateAdminUser(userEdit.id, { is_admin: isAdmin });
+      addToast({
+        title: 'Success',
+        color: 'success',
+        description: messages.roleChanged,
+      });
+      setUsers((prevUsers) => prevUsers.map((user) => (user.id === updated.id ? updated : user)));
+    } catch (error: unknown) {
+      logError('Error changing role', error);
+      addToast({
+        title: 'Error',
+        color: 'danger',
+        description: isApiError(error) && error.fieldError('is_admin') ? messages.atLeast : String(error),
+      });
     }
   };
 
   const onQuitConfirm = async () => {
-    if (myself && myself.id) {
-      const userRoleIndex = roles.findIndex((entry) => entry.uid === 'user');
-      const data = await updateUserRole(tokenContext.token.access_token, myself.id, userRoleIndex);
+    if (!myself) return;
 
-      if (data && data.user) {
-        addToast({
-          title: 'Success',
-          color: 'success',
-          description: messages.lostAdminAuth,
-        });
-        router.push(`/`, { locale: locale });
-      } else {
-        setIsConfirmDialogOpen(false);
-        addToast({
-          title: 'Error',
-          color: 'danger',
-          description: messages.atLeast,
-        });
-      }
+    try {
+      const updated = await updateAdminUser(myself.id, { is_admin: false });
+      tokenContext.updateUser(updated);
+      addToast({
+        title: 'Success',
+        color: 'success',
+        description: messages.lostAdminAuth,
+      });
+      router.push(`/`, { locale: locale });
+    } catch {
+      setIsConfirmDialogOpen(false);
+      addToast({
+        title: 'Error',
+        color: 'danger',
+        description: messages.atLeast,
+      });
     }
   };
 
@@ -135,10 +102,10 @@ export default function AdminPage({ messages, locale }: Props) {
 
   const onReset = async (newPassword: string) => {
     setIsResetDialogOpen(false);
-    if (!resetTarget || !resetTarget.id) return;
+    if (!resetTarget) return;
 
     try {
-      await adminResetPassword(tokenContext.token.access_token, resetTarget.id, newPassword);
+      await resetUserPassword(resetTarget.id, newPassword);
       addToast({ title: 'Success', color: 'success', description: 'Password updated' });
       setResetTarget(null);
     } catch (error: unknown) {
@@ -148,7 +115,7 @@ export default function AdminPage({ messages, locale }: Props) {
 
   return (
     <>
-      <div className="container mx-auto max-w-3xl pt-16 px-6 flex-grow">
+      <div className="container mx-auto max-w-3xl pt-16 px-4 sm:px-6 flex-grow">
         <div className="w-full p-3 flex items-center justify-between">
           <h3 className="font-bold">{messages.userManagement}</h3>
         </div>

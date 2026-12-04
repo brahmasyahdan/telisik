@@ -1,10 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import de from './de.json';
 import en from './en.json';
-import fr from './fr.json';
-import ptBR from './pt-BR.json';
-import zhCN from './zh-CN.json';
-import ja from './ja.json';
+import id from './id.json';
 
 function getAllKeys(obj: unknown, prefix = ''): string[] {
   if (typeof obj !== 'object' || obj === null) return [];
@@ -18,23 +14,17 @@ function getAllKeys(obj: unknown, prefix = ''): string[] {
 }
 
 describe('Locale message keys consistency', () => {
-  const locales = [
-    { name: 'de', data: de },
-    { name: 'en', data: en },
-    { name: 'fr', data: fr },
-    { name: 'pt-BR', data: ptBR },
-    { name: 'zh-CN', data: zhCN },
-    { name: 'ja', data: ja },
-  ];
+  it('id has the same keys as en', () => {
+    expect(getAllKeys(id)).toEqual(getAllKeys(en));
+  });
 
-  const base = locales.find((locale) => locale.name === 'en');
-  if (!base) throw new Error('Base locale not found');
-  const baseKeys = getAllKeys(base.data);
-
-  for (const locale of locales.slice(1)) {
-    it(`should have the same keys as ${base.name} in ${locale.name}`, () => {
-      const localeKeys = getAllKeys(locale.data);
-      expect(localeKeys).toEqual(baseKeys);
-    });
-  }
+  it('has no empty translations', () => {
+    for (const [name, data] of Object.entries({ en, id })) {
+      const empty = getAllKeys(data).filter((key) => {
+        const value = key.split('.').reduce<unknown>((acc, k) => (acc as Record<string, unknown>)[k], data);
+        return typeof value !== 'string' || value.trim() === '';
+      });
+      expect(empty, name).toEqual([]);
+    }
+  });
 });

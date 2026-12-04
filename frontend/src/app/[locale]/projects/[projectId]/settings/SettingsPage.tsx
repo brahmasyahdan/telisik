@@ -38,12 +38,10 @@ export default function SettingsPage({ projectId, messages, projectDialogMessage
   });
   const [owner, setOwner] = useState<UserType>({
     id: 0,
-    email: '',
-    password: '',
-    avatarPath: '',
-    role: -1,
-    username: '',
-    locale: null,
+    name: '',
+    is_admin: false,
+    avatar_url: null,
+    created_at: null,
   });
 
   useEffect(() => {
@@ -58,7 +56,7 @@ export default function SettingsPage({ projectId, messages, projectDialogMessage
 
         if (data.userId) {
           const ownerData = await findUser(context.token.access_token, data.userId);
-          setOwner(ownerData);
+          if (ownerData) setOwner(ownerData);
         } else {
           console.error('failed to get project owner id');
         }
@@ -132,8 +130,8 @@ export default function SettingsPage({ projectId, messages, projectDialogMessage
               <TableCell>{messages.projectOwner}</TableCell>
               <TableCell>
                 <div className="flex gap-2 items-center">
-                  <UserAvatar size={24} username={owner.username} avatarPath={owner.avatarPath} />
-                  <p className="">{owner.username}</p>
+                  <UserAvatar size={24} username={owner.name} avatarUrl={owner.avatar_url} />
+                  <p className="">{owner.name}</p>
                 </div>
               </TableCell>
             </TableRow>

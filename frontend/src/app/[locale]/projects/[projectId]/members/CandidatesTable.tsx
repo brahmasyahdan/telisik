@@ -24,7 +24,7 @@ export default function MembersTable({ candidates, onAddPress, messages }: Props
 
       switch (columnKey) {
         case 'avatar':
-          return <UserAvatar size={24} username={candidate.username} avatarPath={candidate.avatarPath} />;
+          return <UserAvatar size={24} username={candidate.name} avatarUrl={candidate.avatar_url} />;
         case 'email':
           return cellValue;
         case 'username':

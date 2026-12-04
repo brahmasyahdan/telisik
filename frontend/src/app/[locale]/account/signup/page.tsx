@@ -7,7 +7,7 @@ import { LocaleCodeType } from '@/types/locale';
 export async function generateMetadata({ params: { locale } }: { params: { locale: LocaleCodeType } }) {
   const t = await getTranslations({ locale, namespace: 'Auth' });
   return {
-    title: `${t('signup')} | UnitTCMS`,
+    title: `${t('signup')} | Telisik`,
     robots: { index: false, follow: false },
   };
 }
@@ -18,9 +18,6 @@ export default function Page({ params }: PageType) {
     title: t('signup'),
     linkTitle: t('or_signin'),
     submitTitle: t('signup'),
-    signInAsGuest: t('signin_as_guest'),
-    signInWithSso: t('signin_with_sso'),
-    or: t('or_sso'),
     email: t('email'),
     username: t('username'),
     password: t('password'),
@@ -33,11 +30,10 @@ export default function Page({ params }: PageType) {
     emailNotExist: t('email_not_exist'),
     signupError: t('signup_error'),
     signinError: t('signin_error'),
-    demoPageWarning: t('demo_page_warning'),
   };
   return (
     <>
-      <AuthPage isSignup={true} messages={messages} locale={params.locale as LocaleCodeType} ssoEnabled={false} />
+      <AuthPage isSignup={true} messages={messages} locale={params.locale as LocaleCodeType} />
     </>
   );
 }

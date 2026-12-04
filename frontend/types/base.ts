@@ -8,8 +8,10 @@ export type GlobalRoleType = {
   uid: 'administrator' | 'user';
 };
 
+export type MemberRoleUid = 'manager' | 'developer' | 'reporter';
+
 export type MemberRoleType = {
-  uid: 'manager' | 'developer' | 'reporter';
+  uid: MemberRoleUid;
 };
 
 export type AutomationStatusType = {

@@ -4,7 +4,7 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   test: {
     coverage: {
-      exclude: ['**/node_modules/**', 'docs/**', '**/.next/**'],
+      exclude: ['**/node_modules/**', 'reference/**', 'backend/**', '**/.next/**'],
       provider: 'v8',
     },
     setupFiles: ['./vitest.setup.ts'],
@@ -15,6 +15,8 @@ export default defineConfig({
       '**/.{idea,git,cache,output,temp}/**',
       '**/{karma,rollup,webpack,vite,vitest,jest,ava,babel,nyc,cypress,tsup,build}.config.*',
       '**/e2e/**',
+      'reference/**',
+      'backend/**',
     ],
   },
   resolve: {

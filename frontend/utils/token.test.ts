@@ -1,5 +1,13 @@
 import { describe, expect, test } from 'vitest';
-import { isPrivatePath, checkSignInPage, isAdmin } from './token';
+import {
+  isPrivatePath,
+  checkSignInPage,
+  isAdmin,
+  isProjectManager,
+  isProjectDeveloper,
+  isProjectReporter,
+  sessionFromAuthResponse,
+} from './token';
 
 describe('check account path', () => {
   test('"account/" is private', () => {
@@ -37,12 +45,10 @@ const validAdminToken = {
   user: {
     id: 1,
     email: 'admin@example.com',
-    password: 'hashedpassword',
-    username: 'admin',
-    role: 0,
-    avatarPath: null,
-    createdAt: '2024-06-01T00:18:03.859Z',
-    updatedAt: '2024-06-01T00:18:03.859Z',
+    name: 'admin',
+    is_admin: true,
+    avatar_url: null,
+    created_at: '2024-06-01T00:18:03.859Z',
   },
 };
 
@@ -52,12 +58,10 @@ const validUserToken = {
   user: {
     id: 2,
     email: 'user@example.com',
-    password: 'hashedpassword',
-    username: 'user',
-    role: 1,
-    avatarPath: null,
-    createdAt: '2024-06-01T00:18:03.859Z',
-    updatedAt: '2024-06-01T00:18:03.859Z',
+    name: 'user',
+    is_admin: false,
+    avatar_url: null,
+    created_at: '2024-06-01T00:18:03.859Z',
   },
 };
 
@@ -67,12 +71,10 @@ const expiredUserToken = {
   user: {
     id: 2,
     email: 'user@example.com',
-    password: 'hashedpassword',
-    username: 'user',
-    role: 1,
-    avatarPath: null,
-    createdAt: '2024-06-01T00:18:03.859Z',
-    updatedAt: '2024-06-01T00:18:03.859Z',
+    name: 'user',
+    is_admin: false,
+    avatar_url: null,
+    created_at: '2024-06-01T00:18:03.859Z',
   },
 };
 
@@ -133,5 +135,56 @@ describe('check sign in', () => {
       reason: 'expired',
       redirectPath: '/account/signin',
     });
+  });
+});
+
+describe('project roles hierarchy', () => {
+  const roles = [
+    { project_id: 1, is_owner: true, role: null },
+    { project_id: 2, is_owner: false, role: 'developer' as const },
+    { project_id: 3, is_owner: false, role: 'reporter' as const },
+  ];
+
+  test('owner has every role', () => {
+    expect(isProjectManager(roles, 1)).toBe(true);
+    expect(isProjectReporter(roles, 1)).toBe(true);
+  });
+
+  test('developer is also reporter but not manager', () => {
+    expect(isProjectManager(roles, 2)).toBe(false);
+    expect(isProjectDeveloper(roles, 2)).toBe(true);
+    expect(isProjectReporter(roles, 2)).toBe(true);
+  });
+
+  test('reporter is only reporter', () => {
+    expect(isProjectDeveloper(roles, 3)).toBe(false);
+    expect(isProjectReporter(roles, 3)).toBe(true);
+  });
+
+  test('non member has no role', () => {
+    expect(isProjectReporter(roles, 99)).toBe(false);
+  });
+});
+
+describe('session from auth response', () => {
+  test('converts ISO expiry to epoch ms', () => {
+    const session = sessionFromAuthResponse({
+      token: 'abc',
+      token_type: 'Bearer',
+      expires_at: '2030-01-01T00:00:00+00:00',
+      user: { id: 1, name: 'A', is_admin: false, avatar_url: null, created_at: null },
+    });
+    expect(session.access_token).toBe('abc');
+    expect(session.expires_at).toBe(Date.UTC(2030, 0, 1));
+  });
+
+  test('null expiry never expires', () => {
+    const session = sessionFromAuthResponse({
+      token: 'abc',
+      token_type: 'Bearer',
+      expires_at: null,
+      user: { id: 1, name: 'A', is_admin: false, avatar_url: null, created_at: null },
+    });
+    expect(session.expires_at).toBe(Number.MAX_SAFE_INTEGER);
   });
 });

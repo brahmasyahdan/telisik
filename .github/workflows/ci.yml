@@ -1,43 +1,115 @@
-name: UnitTCMS CI
+name: Telisik CI
 
 on:
   push:
-    branches: [ "main", "develop" ]
+    branches: ["main"]
   pull_request:
-    branches: [ "main", "develop" ]
+    branches: ["main"]
   workflow_dispatch:
 
-jobs:
-  unittcms-test:
+permissions:
+  contents: read
 
-    runs-on: ubuntu-latest
+jobs:
+  backend:
+    name: Backend (Laravel + PostgreSQL)
+    runs-on: ubuntu-24.04
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: telisik
+          POSTGRES_PASSWORD: telisik
+          POSTGRES_DB: telisik_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U telisik"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    defaults:
+      run:
+        working-directory: backend
+
+    env:
+      DB_CONNECTION: pgsql
+      DB_HOST: 127.0.0.1
+      DB_PORT: 5432
+      DB_DATABASE: telisik_test
+      DB_USERNAME: telisik
+      DB_PASSWORD: telisik
 
     steps:
-    - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-    # root
-    - name: Use Node.js 
-      uses: actions/setup-node@v4
-      with:
-        node-version-file: .nvmrc
-        cache: npm
-    - name: Install dependencies
-      run: npm ci
-    - name: Install backend dependencies
-      working-directory: ./backend
-      run: npm ci
-    - name: Format check
-      run: npm run format:check
-    - name: ESLint check
-      run: npm run lint
-    - name: Unit tests
-      run: npm run test
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          extensions: pdo_pgsql, pgsql, mbstring, intl, zip, bcmath, gd
+          coverage: none
 
-    # frontend
-    - name: Install frontend dependencies
-      working-directory: ./frontend
-      run: npm ci
-    - name: Build frontend
-      working-directory: ./frontend
-      run: npm run build
+      - name: Cache Composer
+        uses: actions/cache@v4
+        with:
+          path: ~/.composer/cache/files
+          key: composer-${{ hashFiles('backend/composer.lock') }}
 
+      - name: Install dependencies
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Prepare environment
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+
+      - name: Code style (Pint)
+        run: vendor/bin/pint --test
+
+      - name: Tests (Pest)
+        run: php artisan test
+
+  frontend:
+    name: Frontend (Next.js)
+    runs-on: ubuntu-24.04
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            frontend/package-lock.json
+
+      - name: Install root tooling
+        run: npm ci
+
+      - name: Install frontend dependencies
+        run: npm ci
+        working-directory: frontend
+
+      - name: Format check
+        run: npm run format:check
+
+      - name: ESLint
+        run: npm run lint
+
+      - name: Type check
+        run: npm run typecheck
+        working-directory: frontend
+
+      - name: Unit tests (Vitest)
+        run: npx vitest run
+
+      - name: Build
+        run: npm run build
+        working-directory: frontend
+        env:
+          NEXT_PUBLIC_API_URL: http://localhost:8000/api/v1

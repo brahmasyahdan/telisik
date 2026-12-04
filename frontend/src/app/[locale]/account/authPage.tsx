@@ -2,39 +2,31 @@
 import { useState, useContext } from 'react';
 import { Input, Button, Card, CardHeader, CardBody } from '@heroui/react';
 import { ChevronRight, Eye, EyeOff } from 'lucide-react';
-import { signUp, signIn, signInAsGuest } from './authControl';
+import { signUp, signIn, AuthForm } from './authControl';
 import { isValidEmail, isValidPassword } from './validate';
 import { Link } from '@/src/i18n/routing';
-import { UserType, AuthMessages } from '@/types/user';
-import { roles } from '@/config/selection';
+import { AuthMessages } from '@/types/user';
 import { TokenContext } from '@/utils/TokenProvider';
 import { useRouter } from '@/src/i18n/routing';
-import Config from '@/config/config';
 import { LocaleCodeType } from '@/types/locale';
 import Footer from '@/components/Footer';
-import { OpenIdIcon } from '@/components/icons';
-const isDemoSite = Config.isDemoSite;
-const apiServer = Config.apiServer;
+import { isApiError } from '@/lib/api/client';
 
 type Props = {
   isSignup: boolean;
   messages: AuthMessages;
   locale: LocaleCodeType;
-  ssoEnabled: boolean;
 };
 
-export default function AuthPage({ isSignup, messages, locale, ssoEnabled }: Props) {
+export default function AuthPage({ isSignup, messages, locale }: Props) {
   const router = useRouter();
   const context = useContext(TokenContext);
-  const [user, setUser] = useState<UserType>({
-    id: null,
+  const [user, setUser] = useState<AuthForm>({
+    name: '',
     email: '',
     password: '',
-    username: '',
-    role: roles.findIndex((entry) => entry.uid === 'user'),
-    avatarPath: '',
-    locale: null,
   });
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [confirmPassword, setConfirmPassword] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
 
@@ -53,7 +45,7 @@ export default function AuthPage({ isSignup, messages, locale, ssoEnabled }: Pro
     }
 
     if (isSignup) {
-      if (!user.username) {
+      if (!user.name) {
         setErrorMessage(messages.usernameEmpty);
         return;
       }
@@ -68,43 +60,34 @@ export default function AuthPage({ isSignup, messages, locale, ssoEnabled }: Pro
   };
 
   const submit = async () => {
-    let token;
-    if (isSignup) {
-      try {
-        token = await signUp(user);
-      } catch {
-        setErrorMessage(messages.signupError);
-        return;
+    setIsSubmitting(true);
+    try {
+      const token = isSignup ? await signUp(user, locale) : await signIn(user);
+      context.setToken(token);
+      context.storeTokenToLocalStorage(token);
+      router.push('/account', { locale: token.user?.locale ?? locale });
+    } catch (error: unknown) {
+      if (isApiError(error) && error.isValidation) {
+        if (isSignup && error.fieldError('email')) {
+          setErrorMessage(messages.EmailAlreadyExist);
+        } else if (!isSignup) {
+          setErrorMessage(messages.signinError);
+        } else {
+          setErrorMessage(Object.values(error.errors)[0]?.[0] ?? messages.signupError);
+        }
+      } else if (isApiError(error) && error.status === 429) {
+        setErrorMessage(error.message);
+      } else {
+        setErrorMessage(isSignup ? messages.signupError : messages.signinError);
       }
-    } else {
-      try {
-        token = await signIn(user);
-      } catch {
-        setErrorMessage(messages.signinError);
-        return;
-      }
+    } finally {
+      setIsSubmitting(false);
     }
-
-    context.setToken(token);
-    context.storeTokenToLocalStorage(token);
-    router.push('/account', { locale: token.user?.locale ?? locale });
-  };
-
-  const handleSignInAsGuest = async () => {
-    const token = await signInAsGuest();
-    context.setToken(token);
-    context.storeTokenToLocalStorage(token);
-    router.push('/account', { locale: token.user?.locale ?? locale });
-  };
-
-  const handleSSOLogin = () => {
-    // Redirect to backend OIDC login endpoint
-    window.location.href = `${apiServer}/users/oidc/login`;
   };
 
   return (
-    <div className="h-[calc(100vh-64px)] flex flex-col justify-around">
-      <Card className="w-[380px] md:w-[480px]">
+    <div className="min-h-[calc(100vh-64px)] flex flex-col justify-around px-4">
+      <Card className="w-full max-w-[480px] mx-auto">
         <CardHeader className="px-4 pt-4 pb-0 flex justify-between">
           <h4 className="font-bold text-large">{messages.title}</h4>
           <Button
@@ -119,7 +102,12 @@ export default function AuthPage({ isSignup, messages, locale, ssoEnabled }: Pro
           </Button>
         </CardHeader>
         <CardBody className="overflow-visible px-4 pt-0 pb-4">
-          <form>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              validate();
+            }}
+          >
             {errorMessage && <div className="my-3 text-danger">{errorMessage}</div>}
             <Input
               isRequired
@@ -144,7 +132,7 @@ export default function AuthPage({ isSignup, messages, locale, ssoEnabled }: Pro
                 onChange={(e) => {
                   setUser({
                     ...user,
-                    username: e.target.value,
+                    name: e.target.value,
                   });
                 }}
               />
@@ -185,41 +173,11 @@ export default function AuthPage({ isSignup, messages, locale, ssoEnabled }: Pro
               />
             )}
 
-            {isDemoSite && <div className="my-3 text-default-600">{messages.demoPageWarning}</div>}
-
             <div className="flex justify-end items-center mt-3">
-              <Button color="primary" onPress={validate}>
+              <Button color="primary" type="submit" isLoading={isSubmitting}>
                 {messages.submitTitle}
               </Button>
-              {!isSignup && isDemoSite && (
-                <Button
-                  className="ms-3 bg-gradient-to-tr from-pink-500 to-yellow-500 text-white shadow-lg"
-                  onPress={handleSignInAsGuest}
-                >
-                  {messages.signInAsGuest}
-                </Button>
-              )}
             </div>
-
-            {!isSignup && ssoEnabled && (
-              <>
-                <div className="relative flex items-center my-3">
-                  <div className="flex-grow border-t border-default-200" />
-                  <span className="mx-4 flex-shrink text-sm text-default-400">{messages.or}</span>
-                  <div className="flex-grow border-t border-default-200" />
-                </div>
-
-                <Button
-                  color="primary"
-                  variant="bordered"
-                  onPress={handleSSOLogin}
-                  className="w-full mt-3"
-                  startContent={<OpenIdIcon />}
-                >
-                  {messages.signInWithSso}
-                </Button>
-              </>
-            )}
           </form>
         </CardBody>
       </Card>

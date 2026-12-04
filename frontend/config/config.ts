@@ -1,27 +1,22 @@
+import { apiBaseUrl } from '@/lib/api/client';
+
+/**
+ * Konfigurasi runtime frontend.
+ *
+ * Catatan: `apiServer` dipertahankan untuk modul *Control.ts lama yang belum
+ * dimigrasikan ke `lib/api`. Modul baru wajib memakai `lib/api/client`.
+ */
 const Config = {
   get isProduction() {
     return process.env.NODE_ENV === 'production';
   },
 
+  /** Base URL API, mis. http://localhost:8000/api/v1 (NEXT_PUBLIC_API_URL) */
   get apiServer() {
-    const isSSR = typeof window === 'undefined';
-
-    // we are in production build with SSR enabled
-    if (isSSR && Config.isProduction) {
-      if (process.env.NEXT_PUBLIC_BACKEND_ORIGIN) {
-        return process.env.NEXT_PUBLIC_BACKEND_ORIGIN;
-      }
-
-      const PORT = process.env.PORT || 8000;
-      const apiPath = process.env.API_PATH || '/api';
-
-      return `http://localhost:${PORT}${apiPath}`;
-    }
-
-    return process.env.NEXT_PUBLIC_BACKEND_ORIGIN || '/api';
+    return apiBaseUrl();
   },
 
-  // set 'NEXT_PUBLIC_IS_DEMO=true' in frontend/.env
+  // set 'NEXT_PUBLIC_IS_DEMO=true' in frontend/.env.local
   isDemoSite: process.env.NEXT_PUBLIC_IS_DEMO === 'true' || false,
 };
 

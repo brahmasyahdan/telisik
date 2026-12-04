@@ -4,5 +4,5 @@ export type HealthMessages = {
   ok: string;
   error: string;
   api_server: string;
-  unittcms_version: string;
+  app_version: string;
 };
