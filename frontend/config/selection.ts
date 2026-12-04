@@ -17,12 +17,12 @@ const locales: LocaleType[] = [
 
 // The status of each test run
 const testRunStatus: RunStatusType[] = [
-  { uid: 'new' },
-  { uid: 'inProgress' },
-  { uid: 'underReview' },
-  { uid: 'rejected' },
-  { uid: 'done' },
-  { uid: 'closed' },
+  { uid: 'new', color: 'default' },
+  { uid: 'in_progress', color: 'primary' },
+  { uid: 'under_review', color: 'warning' },
+  { uid: 'rejected', color: 'danger' },
+  { uid: 'done', color: 'success' },
+  { uid: 'closed', color: 'secondary' },
 ];
 
 // The status of each test case in test run
@@ -34,8 +34,9 @@ const testRunCaseStatus: TestRunCaseStatusType[] = [
   },
   { uid: 'passed', color: 'success', chartColor: '#6ea56c' },
   { uid: 'failed', color: 'danger', chartColor: '#f15f47' },
+  { uid: 'blocked', color: 'secondary', chartColor: '#7c3aed' },
   { uid: 'retest', color: 'warning', chartColor: '#fba91e' },
-  { uid: 'skipped', color: 'primary', chartColor: '#805aab' },
+  { uid: 'skipped', color: 'default', chartColor: '#71717a' },
 ];
 
 const priorities: PriorityType[] = [

@@ -2,6 +2,8 @@ import { getTranslations } from 'next-intl/server';
 import { useTranslations } from 'next-intl';
 import RunsPage from './RunsPage';
 import { LocaleCodeType } from '@/types/locale';
+import type { RunsMessages } from '@/types/run';
+import type { RunStatusMessages, TestRunCaseStatusMessages } from '@/types/status';
 
 export async function generateMetadata({ params: { locale } }: { params: { locale: LocaleCodeType } }) {
   const t = await getTranslations({ locale, namespace: 'Runs' });
@@ -13,7 +15,7 @@ export async function generateMetadata({ params: { locale } }: { params: { local
 
 export default function Page({ params }: { params: { projectId: string; locale: string } }) {
   const t = useTranslations('Runs');
-  const messages = {
+  const messages: RunsMessages = {
     runList: t('run_list'),
     run: t('run'),
     editRun: t('edit_run'),
@@ -22,6 +24,9 @@ export default function Page({ params }: { params: { projectId: string; locale: 
     id: t('id'),
     name: t('name'),
     description: t('description'),
+    status: t('status'),
+    progress: t('progress'),
+    dueDate: t('due_date'),
     lastUpdate: t('last_update'),
     actions: t('actions'),
     runName: t('run_name'),
@@ -33,11 +38,36 @@ export default function Page({ params }: { params: { projectId: string; locale: 
     pleaseEnter: t('please_enter'),
     areYouSure: t('are_you_sure'),
     delete: t('delete'),
+    search: t('search'),
+  };
+
+  const rst = useTranslations('RunStatus');
+  const runStatusMessages: RunStatusMessages = {
+    new: rst('new'),
+    in_progress: rst('in_progress'),
+    under_review: rst('under_review'),
+    rejected: rst('rejected'),
+    done: rst('done'),
+    closed: rst('closed'),
+  };
+
+  const rcst = useTranslations('RunCaseStatus');
+  const runCaseStatusMessages: TestRunCaseStatusMessages = {
+    untested: rcst('untested'),
+    passed: rcst('passed'),
+    failed: rcst('failed'),
+    blocked: rcst('blocked'),
+    retest: rcst('retest'),
+    skipped: rcst('skipped'),
   };
 
   return (
-    <>
-      <RunsPage projectId={params.projectId} locale={params.locale as LocaleCodeType} messages={messages} />
-    </>
+    <RunsPage
+      projectId={params.projectId}
+      locale={params.locale as LocaleCodeType}
+      messages={messages}
+      runStatusMessages={runStatusMessages}
+      runCaseStatusMessages={runCaseStatusMessages}
+    />
   );
 }

@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, ReactNode } from 'react';
+import { useState, useMemo, ReactNode } from 'react';
 import {
   Table,
   TableHeader,
@@ -19,49 +19,47 @@ import { MoreVertical, CopyPlus, CopyMinus, MessageCircle } from 'lucide-react';
 import RunCaseStatus from './RunCaseStatus';
 import AssigneePicker from './AssigneePicker';
 import { Link, NextUiLinkClasses } from '@/src/i18n/routing';
-import { testRunCaseStatus } from '@/config/selection';
-import { CaseType } from '@/types/legacyCase';
-import { legacyPriorityUid } from '@/types/legacyCase';
-import { RunMessages } from '@/types/run';
-import { PriorityMessages } from '@/types/priority';
+import { priorities, testRunCaseStatus } from '@/config/selection';
+import type { RunCaseStatusUid } from '@/types/api';
+import type { RunCaseRow, RunMessages } from '@/types/run';
+import type { PriorityMessages } from '@/types/priority';
 import TestCasePriority from '@/components/TestCasePriority';
-import { TestTypeMessages } from '@/types/testType';
-import { TestRunCaseStatusMessages } from '@/types/status';
-import { MemberType } from '@/types/user';
+import type { TestRunCaseStatusMessages } from '@/types/status';
+import type { MemberType } from '@/types/user';
 
 type Props = {
   projectId: string;
   runId: string;
   locale: string;
-  cases: CaseType[];
-  isDisabled: boolean;
-  isManager: boolean;
+  rows: RunCaseRow[];
+  canReport: boolean;
+  canManage: boolean;
   members: MemberType[];
   selectedKeys: Selection;
-  onSelectionChange: React.Dispatch<React.SetStateAction<Selection>>;
-  onChangeStatus: (changeCaseId: number, status: number) => void;
-  onIncludeCase: (includeCaseId: number) => void;
-  onExcludeCase: (excludeCaseId: number) => void;
+  onSelectionChange: (keys: Selection) => void;
+  onChangeStatus: (row: RunCaseRow, status: RunCaseStatusUid) => void;
+  onIncludeCase: (caseId: number, include: boolean) => void;
   onAssignCase: (runCaseId: number, userId: number | null) => void;
   messages: RunMessages;
   testRunCaseStatusMessages: TestRunCaseStatusMessages;
   priorityMessages: PriorityMessages;
-  testTypeMessages: TestTypeMessages;
 };
+
+const statusOrder = (uid: string | undefined) => testRunCaseStatus.findIndex((s) => s.uid === uid);
+const priorityOrder = (uid: string) => priorities.findIndex((p) => p.uid === uid);
 
 export default function TestCaseSelector({
   projectId,
   runId,
   locale,
-  cases,
-  isDisabled,
-  isManager,
+  rows,
+  canReport,
+  canManage,
   members,
   selectedKeys,
   onSelectionChange,
   onChangeStatus,
   onIncludeCase,
-  onExcludeCase,
   onAssignCase,
   messages,
   testRunCaseStatusMessages,
@@ -72,114 +70,71 @@ export default function TestCaseSelector({
     { name: messages.title, uid: 'title', sortable: true },
     { name: messages.priority, uid: 'priority', sortable: true },
     { name: messages.tags, uid: 'tags', sortable: false },
-    { name: messages.status, uid: 'runStatus', sortable: true },
+    { name: messages.status, uid: 'status', sortable: true },
     { name: messages.assignee, uid: 'assignee', sortable: true },
     { name: messages.comments, uid: 'comments', sortable: false },
     { name: messages.actions, uid: 'actions' },
   ];
 
-  const [disabledStatusKeys, setDisabledStatusKeys] = useState<string[]>([]);
-  const [disabledIncludeExcludeKeys, setDisabledIncludeExcludeKeys] = useState<string[]>([]);
-  useEffect(() => {
-    if (isDisabled) {
-      setDisabledStatusKeys(
-        testRunCaseStatus.map((entry) => {
-          return entry.uid;
-        })
-      );
-      setDisabledIncludeExcludeKeys(['include', 'exclude']);
-    } else {
-      setDisabledStatusKeys([]);
-      setDisabledIncludeExcludeKeys([]);
-    }
-  }, [isDisabled]);
+  const [sortDescriptor, setSortDescriptor] = useState<SortDescriptor>({ column: 'id', direction: 'ascending' });
 
-  const [sortDescriptor, setSortDescriptor] = useState<SortDescriptor>({
-    column: 'id',
-    direction: 'ascending',
-  });
-
-  const sortedItems = useMemo(() => {
-    return [...cases].sort((a: CaseType, b: CaseType) => {
-      let first: number | string, second: number | string;
-
+  const sortedRows = useMemo(() => {
+    const key = (row: RunCaseRow): number | string => {
       switch (sortDescriptor.column) {
-        case 'runStatus':
-          first = a.RunCases && a.RunCases.length > 0 ? a.RunCases[0].status : -1;
-          second = b.RunCases && b.RunCases.length > 0 ? b.RunCases[0].status : -1;
-          break;
         case 'title':
-          first = a.title;
-          second = b.title;
-          break;
+          return row.testCase.title.toLowerCase();
         case 'priority':
-          first = a.priority;
-          second = b.priority;
-          break;
+          return priorityOrder(row.testCase.priority);
+        case 'status':
+          return row.isIncluded ? statusOrder(row.runCase?.status ?? 'untested') : -1;
         case 'assignee':
-          first = a.RunCases && a.RunCases.length > 0 ? a.RunCases[0].assigneeUserId || -1 : -1;
-          second = b.RunCases && b.RunCases.length > 0 ? b.RunCases[0].assigneeUserId || -1 : -1;
-          break;
-        case 'id':
+          return row.runCase?.assignee?.name?.toLowerCase() ?? '';
         default:
-          first = a.id;
-          second = b.id;
-          break;
+          return row.testCase.id;
       }
-
+    };
+    return [...rows].sort((a, b) => {
+      const first = key(a);
+      const second = key(b);
       const cmp = first < second ? -1 : first > second ? 1 : 0;
-
       return sortDescriptor.direction === 'descending' ? -cmp : cmp;
     });
-  }, [sortDescriptor, cases]);
+  }, [sortDescriptor, rows]);
 
-  const notIncludedCaseClass = 'text-neutral-200 dark:text-neutral-600';
+  const mutedClass = 'text-neutral-300 dark:text-neutral-600';
 
-  const isCaseIncluded = (testCase: CaseType) => {
-    let isIncluded = false;
-    if (testCase.RunCases && testCase.RunCases.length > 0) {
-      if (testCase.RunCases[0].editState !== 'deleted') {
-        // Even if RunCase[0] exists, if 'deleted' it will be as not included.
-        isIncluded = true;
-      }
-    }
-
-    return isIncluded;
-  };
-  const renderCell = (testCase: CaseType, columnKey: string): ReactNode => {
-    const cellValue = testCase[columnKey as keyof CaseType];
-    const isIncluded = isCaseIncluded(testCase);
-    const runStatus = testCase.RunCases && testCase.RunCases.length > 0 ? testCase.RunCases[0].status : 0;
-    const commentCount = testCase.RunCases && testCase.RunCases.length > 0 ? testCase.RunCases[0].commentCount || 0 : 0;
+  const renderCell = (row: RunCaseRow, columnKey: string): ReactNode => {
+    const { testCase, runCase, isIncluded } = row;
+    // Run case yang sudah tersimpan dan masih termasuk: bisa dieksekusi / dibuka detailnya.
+    const persisted = isIncluded && runCase ? runCase : null;
 
     switch (columnKey) {
+      case 'id':
+        return <span className={isIncluded ? '' : mutedClass}>{testCase.id}</span>;
       case 'title':
-        return (
-          <div className={isIncluded ? '' : notIncludedCaseClass}>
-            <Link
-              href={`/projects/${projectId}/runs/${runId}/cases/${testCase.id}`}
-              locale={locale}
-              className={`${NextUiLinkClasses} block max-w-24 truncate`}
-              onPointerDown={(e) => e.stopPropagation()}
-            >
-              {cellValue as string}
-            </Link>
-          </div>
+        return persisted ? (
+          <Link
+            href={`/projects/${projectId}/runs/${runId}/cases/${persisted.id}`}
+            locale={locale}
+            className={`${NextUiLinkClasses} block max-w-64 truncate`}
+            onPointerDown={(e) => e.stopPropagation()}
+          >
+            {testCase.title}
+          </Link>
+        ) : (
+          <span className={`block max-w-64 truncate ${isIncluded ? '' : mutedClass}`}>{testCase.title}</span>
         );
       case 'priority':
         return (
-          <div className={isIncluded ? '' : notIncludedCaseClass}>
-            <TestCasePriority
-              priorityValue={legacyPriorityUid(cellValue as number)}
-              priorityMessages={priorityMessages}
-            />
+          <div className={isIncluded ? '' : mutedClass}>
+            <TestCasePriority priorityValue={testCase.priority} priorityMessages={priorityMessages} />
           </div>
         );
       case 'tags':
         return (
-          <div className={`flex gap-1 flex-wrap ${isIncluded ? '' : notIncludedCaseClass}`}>
-            {testCase.Tags && testCase.Tags.length > 0 ? (
-              testCase.Tags.map((tag) => (
+          <div className={`flex gap-1 flex-wrap ${isIncluded ? '' : mutedClass}`}>
+            {(testCase.tags ?? []).length > 0 ? (
+              (testCase.tags ?? []).map((tag) => (
                 <Chip key={tag.id} size="sm" variant="flat">
                   {tag.name}
                 </Chip>
@@ -189,7 +144,9 @@ export default function TestCaseSelector({
             )}
           </div>
         );
-      case 'runStatus':
+      case 'status': {
+        if (!isIncluded) return <span className={mutedClass}>-</span>;
+        const current = persisted?.status ?? 'untested';
         return (
           <Dropdown>
             <DropdownTrigger>
@@ -198,92 +155,81 @@ export default function TestCaseSelector({
                 radius="full"
                 size="sm"
                 variant="light"
-                title={isIncluded ? testRunCaseStatusMessages[testRunCaseStatus[runStatus].uid] : undefined}
-                isDisabled={!isIncluded}
+                title={testRunCaseStatusMessages[current]}
+                aria-label={testRunCaseStatusMessages[current]}
               >
-                {isIncluded ? <RunCaseStatus uid={testRunCaseStatus[runStatus].uid} /> : '-'}
+                <RunCaseStatus uid={current} />
               </Button>
             </DropdownTrigger>
-            <DropdownMenu disabledKeys={disabledStatusKeys} aria-label="test case actions">
-              {testRunCaseStatus.map((runCaseStatus, index) => (
+            <DropdownMenu
+              aria-label="run case status"
+              disabledKeys={canReport ? [] : testRunCaseStatus.map((s) => s.uid)}
+            >
+              {testRunCaseStatus.map((status) => (
                 <DropdownItem
-                  key={runCaseStatus.uid}
-                  startContent={<RunCaseStatus uid={runCaseStatus.uid} />}
-                  onPress={() => onChangeStatus(testCase.id, index)}
+                  key={status.uid}
+                  startContent={<RunCaseStatus uid={status.uid} />}
+                  onPress={() => onChangeStatus(row, status.uid)}
                 >
-                  {testRunCaseStatusMessages[runCaseStatus.uid]}
+                  {testRunCaseStatusMessages[status.uid]}
                 </DropdownItem>
               ))}
             </DropdownMenu>
           </Dropdown>
         );
-      case 'assignee': {
-        const runCaseId = testCase.RunCases && testCase.RunCases.length > 0 ? testCase.RunCases[0].id : null;
-        const currentAssignee =
-          testCase.RunCases && testCase.RunCases.length > 0 ? testCase.RunCases[0].assigneeUserId : null;
-        if (!isIncluded || !runCaseId || runCaseId < 0) {
-          return <span className={notIncludedCaseClass}>-</span>;
-        }
+      }
+      case 'assignee':
+        if (!persisted) return <span className={mutedClass}>-</span>;
         return (
           <AssigneePicker
             isAvatarOnly={true}
-            assigneeUserId={currentAssignee ?? null}
+            assigneeUserId={persisted.assignee?.id ?? null}
             members={members}
-            isDisabled={!isManager}
+            isDisabled={!canManage}
             unassignedLabel={messages.unassigned}
             searchPlaceholder={messages.searchAssignee}
-            onAssign={(userId) => onAssignCase(runCaseId, userId)}
+            onAssign={(userId) => onAssignCase(persisted.id, userId)}
           />
         );
-      }
-      case 'comments':
-        return (
-          <div className={isIncluded ? '' : notIncludedCaseClass}>
-            {isIncluded && commentCount > 0 ? (
-              <Link
-                href={`/projects/${projectId}/runs/${runId}/cases/${testCase.id}?tab=comments`}
-                locale={locale}
-                className="flex items-center gap-1"
-                onPointerDown={(e) => e.stopPropagation()}
-              >
-                <MessageCircle size={16} />
-                <span>{commentCount}</span>
-              </Link>
-            ) : (
-              <span className="text-default-400">-</span>
-            )}
-          </div>
+      case 'comments': {
+        const count = persisted?.comments_count ?? 0;
+        return persisted && count > 0 ? (
+          <Link
+            href={`/projects/${projectId}/runs/${runId}/cases/${persisted.id}?tab=comments`}
+            locale={locale}
+            className="flex items-center gap-1"
+            onPointerDown={(e) => e.stopPropagation()}
+          >
+            <MessageCircle size={16} />
+            <span>{count}</span>
+          </Link>
+        ) : (
+          <span className="text-default-400">-</span>
         );
+      }
       case 'actions':
         return (
           <Dropdown>
             <DropdownTrigger>
-              <Button isIconOnly radius="full" size="sm" variant="light">
+              <Button isIconOnly radius="full" size="sm" variant="light" aria-label={messages.actions}>
                 <MoreVertical size={16} />
               </Button>
             </DropdownTrigger>
-            <DropdownMenu disabledKeys={disabledIncludeExcludeKeys} aria-label="include or exclude actions">
+            <DropdownMenu
+              aria-label="include or exclude actions"
+              disabledKeys={!canReport ? ['include', 'exclude'] : isIncluded ? ['include'] : ['exclude']}
+            >
               <DropdownItem
                 key="include"
                 startContent={<CopyPlus size={16} />}
-                onPress={() => {
-                  if (isIncluded) {
-                    return;
-                  }
-                  onIncludeCase(testCase.id);
-                }}
+                onPress={() => onIncludeCase(testCase.id, true)}
               >
                 {messages.includeInRun}
               </DropdownItem>
               <DropdownItem
                 key="exclude"
                 startContent={<CopyMinus size={16} />}
-                onPress={() => {
-                  if (!isIncluded) {
-                    return;
-                  }
-                  onExcludeCase(testCase.id);
-                }}
+                onPress={() => onIncludeCase(testCase.id, false)}
               >
                 {messages.excludeFromRun}
               </DropdownItem>
@@ -291,22 +237,17 @@ export default function TestCaseSelector({
           </Dropdown>
         );
       default:
-        return cellValue as string;
+        return null;
     }
   };
 
   const classNames = useMemo(
     () => ({
-      wrapper: ['min-w-3xl'],
       th: ['bg-transparent', 'text-default-500', 'border-b', 'border-divider'],
       td: [
-        // changing the rows border radius
-        // first
         'group-data-[first=true]:first:before:rounded-none',
         'group-data-[first=true]:last:before:rounded-none',
-        // middle
         'group-data-[middle=true]:before:rounded-none',
-        // last
         'group-data-[last=true]:first:before:rounded-none',
         'group-data-[last=true]:last:before:rounded-none',
       ],
@@ -314,44 +255,38 @@ export default function TestCaseSelector({
     []
   );
 
-  const handleSelectionChange = (keys: Selection) => {
-    onSelectionChange(keys);
-  };
-
   return (
-    <>
-      <Table
-        isCompact
-        removeWrapper
-        aria-label="Tese cases table"
-        classNames={classNames}
-        selectedKeys={selectedKeys}
-        selectionMode="multiple"
-        sortDescriptor={sortDescriptor}
-        onSelectionChange={handleSelectionChange}
-        onSortChange={setSortDescriptor}
-      >
-        <TableHeader columns={headerColumns}>
-          {(column) => (
-            <TableColumn
-              key={column.uid}
-              align={column.uid === 'actions' ? 'center' : 'start'}
-              allowsSorting={column.sortable}
-            >
-              {column.name}
-            </TableColumn>
-          )}
-        </TableHeader>
-        <TableBody emptyContent={messages.noCasesFound}>
-          {sortedItems.map((item) => (
-            <TableRow key={item.id} className={isCaseIncluded(item) ? '' : notIncludedCaseClass}>
-              {headerColumns.map((column) => (
-                <TableCell key={column.uid}>{renderCell(item, column.uid)}</TableCell>
-              ))}
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-    </>
+    <Table
+      isCompact
+      removeWrapper
+      aria-label="Test cases in run"
+      classNames={classNames}
+      selectedKeys={selectedKeys}
+      selectionMode="multiple"
+      sortDescriptor={sortDescriptor}
+      onSelectionChange={onSelectionChange}
+      onSortChange={setSortDescriptor}
+    >
+      <TableHeader columns={headerColumns}>
+        {(column) => (
+          <TableColumn
+            key={column.uid}
+            align={column.uid === 'actions' ? 'center' : 'start'}
+            allowsSorting={column.sortable}
+          >
+            {column.name}
+          </TableColumn>
+        )}
+      </TableHeader>
+      <TableBody emptyContent={messages.noCasesFound}>
+        {sortedRows.map((row) => (
+          <TableRow key={row.testCase.id}>
+            {headerColumns.map((column) => (
+              <TableCell key={column.uid}>{renderCell(row, column.uid)}</TableCell>
+            ))}
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
   );
 }

@@ -1,26 +1,7 @@
-import type { LegacyFolderType } from './legacyCase';
-import { RunType } from './run';
-
 import type { ApiProject } from './api';
 
 /** Project dari API (`ProjectResource`). */
 export type ProjectType = ApiProject;
-
-/**
- * @deprecated Bentuk data dashboard lama (`GET /home/:id`). Diganti endpoint
- * `GET /projects/{id}/dashboard` di M4.
- */
-export type LegacyHomeProjectType = {
-  id: number;
-  name: string;
-  detail: string;
-  isPublic: boolean;
-  userId: number;
-  createdAt: string;
-  updatedAt: string;
-  Folders: LegacyFolderType[];
-  Runs: RunType[];
-};
 
 export type ProjectDialogMessages = {
   project: string;

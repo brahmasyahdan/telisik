@@ -98,6 +98,11 @@ class TestCase extends Model implements BelongsToProject
         return $this->morphMany(Comment::class, 'commentable');
     }
 
+    public function runCases(): HasMany
+    {
+        return $this->hasMany(TestRunCase::class);
+    }
+
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by')->withTrashed();

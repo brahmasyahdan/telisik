@@ -11,6 +11,8 @@ use App\Models\Project;
 use App\Models\ProjectMember;
 use App\Models\Tag;
 use App\Models\TestCase;
+use App\Models\TestRun;
+use App\Models\TestRunCase;
 use App\Models\User;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
@@ -48,6 +50,8 @@ class AppServiceProvider extends ServiceProvider
             'case_template' => CaseTemplate::class,
             'attachment' => Attachment::class,
             'comment' => Comment::class,
+            'test_run' => TestRun::class,
+            'test_run_case' => TestRunCase::class,
         ]);
 
         RateLimiter::for('api', function (Request $request) {

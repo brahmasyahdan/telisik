@@ -1,124 +1,70 @@
 'use client';
-import { useState, useEffect } from 'react';
-import { Button, Input, Textarea, Modal, ModalContent, ModalHeader, ModalBody, ModalFooter } from '@heroui/react';
-import { RunType, RunsMessages } from '@/types/run';
+import { useState } from 'react';
+import { Button, Input, Modal, ModalContent, ModalHeader, ModalBody, ModalFooter } from '@heroui/react';
+import RichTextEditor from '@/components/RichTextEditor';
+import type { RunsMessages } from '@/types/run';
 
 type Props = {
   isOpen: boolean;
-  editingRun: RunType | null;
   onCancel: () => void;
   onSubmit: (name: string, description: string) => void;
   messages: RunsMessages;
 };
 
-export default function RunDialog({ isOpen, editingRun, onCancel, onSubmit, messages }: Props) {
-  const [runName, setRunName] = useState({
-    text: editingRun ? editingRun.name : '',
-    isInvalid: false,
-    errorMessage: '',
-  });
+/** Dialog membuat run baru; detail lain (status, case) diatur di editor run. */
+export default function RunDialog({ isOpen, onCancel, onSubmit, messages }: Props) {
+  const [name, setName] = useState('');
+  const [description, setDescription] = useState('');
+  const [isInvalid, setIsInvalid] = useState(false);
 
-  const [runDescription, setRunDescription] = useState({
-    text: editingRun ? editingRun.description : '',
-    isInvalid: false,
-    errorMessage: '',
-  });
-
-  useEffect(() => {
-    if (editingRun) {
-      setRunName({
-        ...runName,
-        text: editingRun.name,
-      });
-
-      setRunDescription({
-        ...runDescription,
-        text: editingRun.description ? editingRun.description : '',
-      });
-    } else {
-      setRunName({
-        ...runName,
-        text: '',
-      });
-
-      setRunDescription({
-        ...runDescription,
-        text: '',
-      });
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [editingRun]);
-
-  const clear = () => {
-    setRunName({
-      isInvalid: false,
-      text: '',
-      errorMessage: '',
-    });
-    setRunDescription({
-      isInvalid: false,
-      text: '',
-      errorMessage: '',
-    });
+  const reset = () => {
+    setName('');
+    setDescription('');
+    setIsInvalid(false);
   };
 
-  const validate = () => {
-    if (!runName.text) {
-      setRunName({
-        text: '',
-        isInvalid: true,
-        errorMessage: messages.pleaseEnter,
-      });
-
+  const submit = () => {
+    if (!name.trim()) {
+      setIsInvalid(true);
       return;
     }
-
-    onSubmit(runName.text, runDescription.text);
-    clear();
+    onSubmit(name.trim(), description);
+    reset();
   };
 
   return (
     <Modal
       isOpen={isOpen}
+      size="2xl"
       onOpenChange={() => {
+        reset();
         onCancel();
       }}
     >
       <ModalContent>
-        <ModalHeader className="flex flex-col gap-1">{messages.run}</ModalHeader>
+        <ModalHeader className="flex flex-col gap-1">{messages.newRun}</ModalHeader>
         <ModalBody>
           <Input
+            autoFocus
             type="text"
             label={messages.runName}
-            value={runName.text}
-            isInvalid={runName.isInvalid}
-            errorMessage={runName.errorMessage}
-            onChange={(e) => {
-              setRunName({
-                ...runName,
-                text: e.target.value,
-              });
+            value={name}
+            isInvalid={isInvalid}
+            errorMessage={isInvalid ? messages.pleaseEnter : ''}
+            maxLength={255}
+            onValueChange={(v) => {
+              setName(v);
+              setIsInvalid(false);
             }}
           />
-          <Textarea
-            label={messages.runDescription}
-            value={runDescription.text}
-            isInvalid={runDescription.isInvalid}
-            errorMessage={runDescription.errorMessage}
-            onChange={(e) => {
-              setRunDescription({
-                ...runDescription,
-                text: e.target.value,
-              });
-            }}
-          />
+          <RichTextEditor label={messages.runDescription} value={description} onChange={setDescription} />
         </ModalBody>
         <ModalFooter>
           <Button variant="light" onPress={onCancel}>
             {messages.close}
           </Button>
-          <Button color="primary" onPress={validate}>
-            {editingRun && editingRun.createdAt ? messages.update : messages.create}
+          <Button color="primary" onPress={submit}>
+            {messages.create}
           </Button>
         </ModalFooter>
       </ModalContent>

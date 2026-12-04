@@ -1,34 +1,12 @@
-type RunType = {
-  id: number;
-  name: string;
-  configurations: number;
-  description: string;
-  state: number;
-  projectId: number;
-  createdAt: string;
-  updatedAt: string;
-  RunCases?: RunCaseType[];
-};
+import type { ApiTestCase, ApiTestRunCase } from './api';
 
-type RunCaseType = {
-  id: number;
-  runId: number;
-  caseId: number;
-  status: number;
-  editState: 'notChanged' | 'changed' | 'new' | 'deleted';
-  createdAt: string;
-  updatedAt: string;
-  assigneeUserId: number | null;
-};
-
-type RunStatusCountType = {
-  status: number;
-  count: number;
-};
-
-type ProgressSeriesType = {
-  name: string;
-  data: number[];
+/** Baris tabel pemilihan case di editor run: case di folder + run case-nya (bila ada). */
+type RunCaseRow = {
+  testCase: ApiTestCase;
+  /** Run case yang sudah tersimpan di server (null bila belum pernah masuk run). */
+  runCase: ApiTestRunCase | null;
+  /** Status inklusi lokal (bisa berbeda dari server sampai disimpan). */
+  isIncluded: boolean;
 };
 
 type RunsMessages = {
@@ -40,6 +18,9 @@ type RunsMessages = {
   id: string;
   name: string;
   description: string;
+  status: string;
+  progress: string;
+  dueDate: string;
   lastUpdate: string;
   actions: string;
   runName: string;
@@ -51,6 +32,7 @@ type RunsMessages = {
   noRunsFound: string;
   areYouSure: string;
   delete: string;
+  search: string;
 };
 
 type RunMessages = {
@@ -67,6 +49,7 @@ type RunMessages = {
   description: string;
   priority: string;
   status: string;
+  dueDate: string;
   actions: string;
   selectTestCase: string;
   testCaseSelection: string;
@@ -75,11 +58,6 @@ type RunMessages = {
   noCasesFound: string;
   areYouSureLeave: string;
   type: string;
-  testDetail: string;
-  steps: string;
-  preconditions: string;
-  expectedResult: string;
-  detailsOfTheStep: string;
   close: string;
   filter: string;
   clearAll: string;
@@ -99,6 +77,11 @@ type RunMessages = {
   filterByAssignee: string;
   selectAssignee: string;
   searchAssignee: string;
+  setStatus: string;
+  resultRecorded: string;
+  failedToSave: string;
+  passRate: string;
+  executed: string;
 };
 
 type RunDetailMessages = {
@@ -116,14 +99,22 @@ type RunDetailMessages = {
   comments: string;
   attachments: string;
   history: string;
+  recordResult: string;
+  status: string;
+  durationSeconds: string;
+  note: string;
+  submit: string;
+  resultRecorded: string;
+  failedToSave: string;
+  resultsInRun: string;
+  historyOtherRuns: string;
+  noResults: string;
+  deletedCase: string;
+  deletedRun: string;
+  assignee: string;
+  unassigned: string;
+  parameters: string;
+  notFound: string;
 };
 
-export type {
-  RunType,
-  RunCaseType,
-  RunStatusCountType,
-  ProgressSeriesType,
-  RunsMessages,
-  RunMessages,
-  RunDetailMessages,
-};
+export type { RunCaseRow, RunsMessages, RunMessages, RunDetailMessages };

@@ -1,19 +1,23 @@
-import { Circle, CircleCheck, CircleDashed, CircleX, CircleSlash2 } from 'lucide-react';
+import { Circle, CircleCheck, CircleDashed, CircleX, CircleSlash2, OctagonAlert } from 'lucide-react';
 
 type Props = {
   uid: string;
+  size?: number;
 };
 
-export default function RunCaseStatus({ uid }: Props) {
-  if (uid === 'untested') {
-    return <Circle size={16} color="#d4d4d8" />;
-  } else if (uid === 'passed') {
-    return <CircleCheck size={16} color="#17c964" />;
-  } else if (uid === 'retest') {
-    return <CircleDashed size={16} color="#f5a524" />;
-  } else if (uid === 'failed') {
-    return <CircleX size={16} color="#f31260" />;
-  } else if (uid === 'skipped') {
-    return <CircleSlash2 size={16} color="#52525b" />;
+export default function RunCaseStatus({ uid, size = 16 }: Props) {
+  switch (uid) {
+    case 'passed':
+      return <CircleCheck size={size} color="#17c964" />;
+    case 'failed':
+      return <CircleX size={size} color="#f31260" />;
+    case 'blocked':
+      return <OctagonAlert size={size} color="#7c3aed" />;
+    case 'retest':
+      return <CircleDashed size={size} color="#f5a524" />;
+    case 'skipped':
+      return <CircleSlash2 size={size} color="#52525b" />;
+    default:
+      return <Circle size={size} color="#d4d4d8" />;
   }
 }

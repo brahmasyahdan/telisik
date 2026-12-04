@@ -1,57 +1,28 @@
-import { useState, useEffect } from 'react';
+import { useMemo } from 'react';
 import dynamic from 'next/dynamic';
 import { testRunCaseStatus } from '@/config/selection';
-import { RunStatusCountType } from '@/types/run';
-import { TestRunCaseStatusMessages } from '@/types/status';
-import { ChartDataType } from '@/types/chart';
+import type { ApiRunProgress } from '@/types/api';
+import type { TestRunCaseStatusMessages } from '@/types/status';
 const Chart = dynamic(() => import('react-apexcharts'), { ssr: false });
 
 type Props = {
-  statusCounts: RunStatusCountType[];
+  progress: ApiRunProgress | null;
   testRunCaseStatusMessages: TestRunCaseStatusMessages;
   theme: string | undefined;
 };
 
-export default function RunProgressDounut({ statusCounts, testRunCaseStatusMessages, theme }: Props) {
-  const [chartData, setChartData] = useState<ChartDataType>({
-    series: [],
-    options: {
-      labels: [],
-      colors: [],
-    },
-  });
-
-  useEffect(() => {
-    const updateChartDate = () => {
-      if (statusCounts) {
-        const series = testRunCaseStatus.map((entry, index) => {
-          const found = statusCounts.find((itr) => itr.status === index);
-          return found ? found.count : 0;
-        });
-
-        const labels = testRunCaseStatus.map((entry) => testRunCaseStatusMessages[entry.uid]);
-        const colors = testRunCaseStatus.map((entry) => entry.chartColor);
-        const legend = {
-          labels: {
-            colors: testRunCaseStatus.map(() => {
-              if (theme === 'light') {
-                return 'black';
-              } else {
-                return 'white';
-              }
-            }),
-          },
-        };
-
-        setChartData({
-          series,
-          options: { labels, colors, legend },
-        });
-      }
+export default function RunProgressDonut({ progress, testRunCaseStatusMessages, theme }: Props) {
+  const { series, options } = useMemo(() => {
+    const textColor = theme === 'light' ? 'black' : 'white';
+    return {
+      series: testRunCaseStatus.map((entry) => progress?.counts[entry.uid] ?? 0),
+      options: {
+        labels: testRunCaseStatus.map((entry) => testRunCaseStatusMessages[entry.uid]),
+        colors: testRunCaseStatus.map((entry) => entry.chartColor),
+        legend: { labels: { colors: testRunCaseStatus.map(() => textColor) } },
+      },
     };
+  }, [progress, testRunCaseStatusMessages, theme]);
 
-    updateChartDate();
-  }, [statusCounts, testRunCaseStatusMessages, theme]);
-
-  return <Chart options={chartData.options} series={chartData.series} type="donut" width={'100%'} height={'100%'} />;
+  return <Chart options={options} series={series} type="donut" width={'100%'} height={'100%'} />;
 }

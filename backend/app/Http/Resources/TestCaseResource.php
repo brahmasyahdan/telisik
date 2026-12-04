@@ -41,6 +41,8 @@ class TestCaseResource extends JsonResource
             'updated_by' => new UserResource($this->whenLoaded('updater')),
             'created_at' => $this->created_at?->toIso8601String(),
             'updated_at' => $this->updated_at?->toIso8601String(),
+            // terisi bila test case sudah dihapus tetapi masih muncul di riwayat test run
+            'deleted_at' => $this->deleted_at?->toIso8601String(),
         ];
     }
 }

@@ -1,13 +1,12 @@
 import { useState, useEffect } from 'react';
 import dynamic from 'next/dynamic';
 import { priorities } from '@/config/selection';
-import { CasePriorityCountType } from '@/types/chart';
 import { PriorityMessages } from '@/types/priority';
 import { ChartDataType } from '@/types/chart';
 const Chart = dynamic(() => import('react-apexcharts'), { ssr: false });
 
 type Props = {
-  priorityCounts: CasePriorityCountType[];
+  priorityCounts: Record<string, number>;
   priorityMessages: PriorityMessages;
   theme: string | undefined;
 };
@@ -24,10 +23,7 @@ export default function TestPriorityDonutChart({ priorityCounts, priorityMessage
   useEffect(() => {
     const updateChartDate = () => {
       if (priorityCounts) {
-        const series = priorities.map((entry, index) => {
-          const found = priorityCounts.find((itr) => itr.priority === index);
-          return found ? found.count : 0;
-        });
+        const series = priorities.map((entry) => priorityCounts[entry.uid] ?? 0);
 
         const labels = priorities.map((entry) => priorityMessages[entry.uid]);
         const colors = priorities.map((entry) => entry.chartColor);

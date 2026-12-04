@@ -1,8 +1,8 @@
 {
   "RunStatus": {
     "new": "Baru",
-    "inProgress": "Sedang berjalan",
-    "underReview": "Dalam peninjauan",
+    "in_progress": "Sedang berjalan",
+    "under_review": "Dalam peninjauan",
     "rejected": "Ditolak",
     "done": "Selesai",
     "closed": "Ditutup"
@@ -197,7 +197,13 @@
     "progress": "Progres",
     "test_classification": "Klasifikasi Test",
     "by_type": "Berdasarkan tipe",
-    "by_priority": "Berdasarkan prioritas"
+    "by_priority": "Berdasarkan prioritas",
+    "tags": "Tag",
+    "active_runs": "run aktif",
+    "recent_runs": "Test run terbaru",
+    "no_runs": "Belum ada test run",
+    "activity": "Aktivitas eksekusi (14 hari terakhir)",
+    "by_automation": "Menurut status otomasi"
   },
   "Folders": {
     "folder": "Folder",
@@ -336,7 +342,11 @@
     "update": "Perbarui",
     "please_enter": "Masukkan nama run",
     "are_you_sure": "Yakin ingin menghapus run ini?",
-    "delete": "Hapus"
+    "delete": "Hapus",
+    "status": "Status",
+    "progress": "Progres",
+    "due_date": "Tenggat",
+    "search": "Cari run…"
   },
   "Run": {
     "back_to_runs": "Kembali ke test run",
@@ -387,7 +397,24 @@
     "assign_selected": "Tugaskan yang dipilih",
     "filter_by_assignee": "Filter berdasarkan penanggung jawab",
     "select_assignee": "Pilih penanggung jawab",
-    "search_assignee": "Cari…"
+    "search_assignee": "Cari…",
+    "due_date": "Tenggat",
+    "set_status": "Ubah status",
+    "result_recorded": "Hasil tersimpan",
+    "failed_to_save": "Gagal menyimpan. Silakan coba lagi.",
+    "pass_rate": "Tingkat lulus",
+    "executed": "Dieksekusi",
+    "record_result": "Catat hasil",
+    "duration_seconds": "Durasi (detik)",
+    "note": "Catatan",
+    "submit": "Simpan hasil",
+    "results_in_run": "Hasil di run ini",
+    "history_other_runs": "Riwayat lintas run",
+    "no_results": "Belum ada hasil",
+    "deleted_case": "Test case ini sudah dihapus",
+    "deleted_run": "run terhapus",
+    "parameters": "Parameter",
+    "not_found": "Run case tidak ditemukan"
   },
   "Comments": {
     "comments": "Komentar",

@@ -10,3 +10,4 @@ export * as casesApi from './cases';
 export * as attachmentsApi from './attachments';
 export * as commentsApi from './comments';
 export * as templatesApi from './templates';
+export * as runsApi from './runs';

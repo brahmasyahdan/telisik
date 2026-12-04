@@ -1,35 +1,23 @@
-// The status of each test run
-type RunStatusUidType = 'new' | 'inProgress' | 'underReview' | 'rejected' | 'done' | 'closed';
+import type { RunCaseStatusUid, RunStatusUid } from './api/testRun';
+
+type RunStatusUidType = RunStatusUid;
 
 type RunStatusType = {
   uid: RunStatusUidType;
+  color: 'default' | 'primary' | 'secondary' | 'success' | 'warning' | 'danger';
 };
 
-type RunStatusMessages = {
-  new: string;
-  inProgress: string;
-  underReview: string;
-  rejected: string;
-  done: string;
-  closed: string;
-};
+type RunStatusMessages = Record<RunStatusUid, string>;
 
-// The status of each test case in test run
-type TestRunCaseStatusUidType = 'untested' | 'passed' | 'failed' | 'retest' | 'skipped';
+type TestRunCaseStatusUidType = RunCaseStatusUid;
 
 type TestRunCaseStatusType = {
   uid: TestRunCaseStatusUidType;
-  color: string;
+  color: 'default' | 'primary' | 'secondary' | 'success' | 'warning' | 'danger';
   chartColor: string;
 };
 
-type TestRunCaseStatusMessages = {
-  untested: string;
-  passed: string;
-  failed: string;
-  retest: string;
-  skipped: string;
-};
+type TestRunCaseStatusMessages = Record<RunCaseStatusUid, string>;
 
 export type {
   RunStatusUidType,

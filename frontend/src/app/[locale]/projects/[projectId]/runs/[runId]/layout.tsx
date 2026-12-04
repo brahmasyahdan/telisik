@@ -4,7 +4,6 @@ import ResizablePanes from '@/components/ResizablePane';
 import { RunMessages } from '@/types/run';
 import { PriorityMessages } from '@/types/priority';
 import { RunStatusMessages, TestRunCaseStatusMessages } from '@/types/status';
-import { TestTypeMessages } from '@/types/testType';
 
 export default function RunLayout({
   children,
@@ -29,6 +28,7 @@ export default function RunLayout({
     priority: t('priority'),
     actions: t('actions'),
     status: t('status'),
+    dueDate: t('due_date'),
     selectTestCase: t('select_test_case'),
     testCaseSelection: t('test_case_selection'),
     includeInRun: t('include_in_run'),
@@ -36,11 +36,6 @@ export default function RunLayout({
     noCasesFound: t('no_cases_found'),
     areYouSureLeave: t('are_you_sure_leave'),
     type: t('type'),
-    testDetail: t('test_detail'),
-    steps: t('steps'),
-    preconditions: t('preconditions'),
-    expectedResult: t('expected_result'),
-    detailsOfTheStep: t('details_of_the_step'),
     close: t('close'),
     filter: t('filter'),
     clearAll: t('clear_all'),
@@ -60,13 +55,18 @@ export default function RunLayout({
     filterByAssignee: t('filter_by_assignee'),
     selectAssignee: t('select_assignee'),
     searchAssignee: t('search_assignee'),
+    setStatus: t('set_status'),
+    resultRecorded: t('result_recorded'),
+    failedToSave: t('failed_to_save'),
+    passRate: t('pass_rate'),
+    executed: t('executed'),
   };
 
   const rst = useTranslations('RunStatus');
   const runStatusMessages: RunStatusMessages = {
     new: rst('new'),
-    inProgress: rst('inProgress'),
-    underReview: rst('underReview'),
+    in_progress: rst('in_progress'),
+    under_review: rst('under_review'),
     rejected: rst('rejected'),
     done: rst('done'),
     closed: rst('closed'),
@@ -77,6 +77,7 @@ export default function RunLayout({
     untested: rcst('untested'),
     passed: rcst('passed'),
     failed: rcst('failed'),
+    blocked: rcst('blocked'),
     retest: rcst('retest'),
     skipped: rcst('skipped'),
   };
@@ -89,23 +90,6 @@ export default function RunLayout({
     low: pt('low'),
   };
 
-  const tt = useTranslations('Type');
-  const testTypeMessages: TestTypeMessages = {
-    other: tt('other'),
-    security: tt('security'),
-    performance: tt('performance'),
-    accessibility: tt('accessibility'),
-    functional: tt('functional'),
-    acceptance: tt('acceptance'),
-    usability: tt('usability'),
-    smoke_sanity: tt('smoke_sanity'),
-    compatibility: tt('compatibility'),
-    destructive: tt('destructive'),
-    regression: tt('regression'),
-    automated: tt('automated'),
-    manual: tt('manual'),
-  };
-
   return (
     <ResizablePanes
       leftPane={
@@ -116,7 +100,6 @@ export default function RunLayout({
           runStatusMessages={runStatusMessages}
           testRunCaseStatusMessages={testRunCaseStatusMessages}
           priorityMessages={priorityMessages}
-          testTypeMessages={testTypeMessages}
           locale={locale}
         />
       }

@@ -1,132 +1,164 @@
 'use client';
-import { useEffect, useState, useContext } from 'react';
+import { useEffect, useState, useContext, useCallback } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { Tabs, Tab } from '@heroui/react';
+import { Tabs, Tab, Spinner, Alert } from '@heroui/react';
 import CaseDetail from './CaseDetail';
 import RunCaseAttachments from './RunCaseAttachments';
+import RecordResultForm from './RecordResultForm';
+import ResultHistory from './ResultHistory';
 import Comments from '@/components/Comments';
-import History from '@/components/History';
 import { TokenContext } from '@/utils/TokenProvider';
-import { fetchCase } from '@/utils/caseControl';
+import { fetchRunCase } from '@/lib/api/runs';
 import { logError } from '@/utils/errorHandler';
-import type { CaseType, StepType } from '@/types/legacyCase';
-import type { RunCaseType, RunDetailMessages } from '@/types/run';
+import type { ApiTestRunCase, ApiTestRunResult } from '@/types/api';
+import type { RunDetailMessages } from '@/types/run';
 import type { PriorityMessages } from '@/types/priority';
 import type { TestTypeMessages } from '@/types/testType';
 import type { CommentMessages } from '@/types/comment';
 import type { AttachmentMessages } from '@/types/attachment';
+import type { TestRunCaseStatusMessages } from '@/types/status';
 
 type Props = {
   projectId: string;
-  runId: string;
+  runCaseId: string;
   locale: string;
-  caseId: string;
   messages: RunDetailMessages;
   testTypeMessages: TestTypeMessages;
   priorityMessages: PriorityMessages;
+  statusMessages: TestRunCaseStatusMessages;
   commentMessages: CommentMessages;
   attachmentMessages: AttachmentMessages;
 };
 
-export default function TestCaseDetailPane({
+const TABS = ['caseDetail', 'comments', 'attachments', 'history'];
+
+export default function RunCaseDetailPane({
   projectId,
-  runId,
+  runCaseId,
   locale,
-  caseId,
   messages,
   testTypeMessages,
   priorityMessages,
+  statusMessages,
   commentMessages,
   attachmentMessages,
 }: Props) {
   const context = useContext(TokenContext);
   const searchParams = useSearchParams();
   const [selectedTab, setSelectedTab] = useState('caseDetail');
-  const [isFetching, setIsFetching] = useState(false);
-  const [testCase, setTestCase] = useState<CaseType | null>(null);
-  const [runCaseId, setRunCaseId] = useState<number | undefined>(undefined);
+  const [runCase, setRunCase] = useState<ApiTestRunCase | null>(null);
+  const [isFetching, setIsFetching] = useState(true);
+  const [isNotFound, setIsNotFound] = useState(false);
+  const canReport = context.isProjectReporter(Number(projectId));
 
   useEffect(() => {
-    // if the url has ?tab=comments, then select the comments tab
     const tab = searchParams.get('tab');
-    if (tab === 'comments') {
-      setSelectedTab('comments');
-    } else if (tab === 'attachments') {
-      setSelectedTab('attachments');
-    } else if (tab === 'history') {
-      setSelectedTab('history');
-    } else {
-      setSelectedTab('caseDetail');
-    }
+    setSelectedTab(tab && TABS.includes(tab) ? tab : 'caseDetail');
   }, [searchParams]);
 
-  useEffect(() => {
-    async function fetchDataEffect() {
-      if (!context.isSignedIn()) return;
-      if (!caseId || Number(caseId) <= 0) return;
-
-      setIsFetching(true);
-      try {
-        const data = await fetchCase(context.token.access_token, Number(caseId));
-        if (data.Steps && data.Steps.length > 0) {
-          data.Steps.sort((a: StepType, b: StepType) => a.caseSteps.stepNo - b.caseSteps.stepNo);
-        }
-        setTestCase(data);
-
-        // Find the runCase for this case in this run
-        if (data.RunCases && data.RunCases.length > 0) {
-          const runCase = data.RunCases.find((rc: RunCaseType) => rc.runId === Number(runId));
-          if (runCase) {
-            setRunCaseId(runCase.id);
-          }
-        }
-      } catch (error: unknown) {
-        logError('Error fetching case data', error);
-      } finally {
-        setIsFetching(false);
-      }
+  const load = useCallback(async () => {
+    try {
+      setRunCase(await fetchRunCase(Number(runCaseId)));
+      setIsNotFound(false);
+    } catch (error: unknown) {
+      logError('Error fetching run case', error);
+      setIsNotFound(true);
+    } finally {
+      setIsFetching(false);
     }
+  }, [runCaseId]);
 
-    fetchDataEffect();
-  }, [context, caseId, runId]);
+  const isSignedIn = context.isSignedIn();
+  useEffect(() => {
+    if (!isSignedIn || !Number(runCaseId)) return;
+    setIsFetching(true);
+    load();
+  }, [isSignedIn, runCaseId, load]);
 
-  if (isFetching || !testCase) {
-    return <div>loading...</div>;
-  } else {
+  const onRecorded = (result: ApiTestRunResult) => {
+    setRunCase((current) =>
+      current
+        ? {
+            ...current,
+            status: result.status,
+            last_executed_at: result.executed_at,
+            last_executed_by: result.executed_by ?? current.last_executed_by,
+            results: [result, ...(current.results ?? [])],
+          }
+        : current
+    );
+  };
+
+  if (isFetching) {
     return (
-      <div className="flex h-full w-full flex-col p-3">
-        <Tabs
-          aria-label="Options"
-          size="sm"
-          selectedKey={selectedTab}
-          onSelectionChange={(key) => setSelectedTab(String(key))}
-        >
-          <Tab key="caseDetail" title={messages.caseDetail}>
+      <div className="flex justify-center p-6">
+        <Spinner size="sm" />
+      </div>
+    );
+  }
+  if (isNotFound || !runCase || !runCase.test_case) {
+    return (
+      <div className="p-4">
+        <Alert color="warning" title={messages.notFound} />
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex h-full w-full flex-col p-3">
+      <Tabs
+        aria-label="Run case detail"
+        size="sm"
+        selectedKey={selectedTab}
+        onSelectionChange={(key) => setSelectedTab(String(key))}
+      >
+        <Tab key="caseDetail" title={messages.caseDetail}>
+          <div className="p-1 sm:p-4 space-y-6">
+            <RecordResultForm
+              runCase={runCase}
+              isDisabled={!canReport}
+              messages={messages}
+              statusMessages={statusMessages}
+              onRecorded={onRecorded}
+            />
             <CaseDetail
               projectId={projectId}
-              testCase={testCase}
+              runCase={runCase}
+              testCase={runCase.test_case}
               locale={locale}
               messages={messages}
               testTypeMessages={testTypeMessages}
               priorityMessages={priorityMessages}
             />
-          </Tab>
-          <Tab key="comments" title={messages.comments}>
-            <Comments
-              projectId={projectId}
-              commentableType="run-cases"
-              commentableId={runCaseId}
-              messages={commentMessages}
-            />
-          </Tab>
-          <Tab key="attachments" title={messages.attachments}>
-            <RunCaseAttachments projectId={projectId} runCaseId={runCaseId} messages={attachmentMessages} />
-          </Tab>
-          <Tab key="history" title={messages.history}>
-            <History />
-          </Tab>
-        </Tabs>
-      </div>
-    );
-  }
+          </div>
+        </Tab>
+        <Tab key="comments" title={`${messages.comments} (${runCase.comments_count ?? 0})`}>
+          <Comments
+            projectId={projectId}
+            commentableType="run-cases"
+            commentableId={runCase.id}
+            messages={commentMessages}
+          />
+        </Tab>
+        <Tab key="attachments" title={messages.attachments}>
+          <RunCaseAttachments
+            runCaseId={runCase.id}
+            attachments={runCase.attachments ?? []}
+            isDisabled={!canReport}
+            messages={attachmentMessages}
+            onChange={(attachments) => setRunCase({ ...runCase, attachments })}
+          />
+        </Tab>
+        <Tab key="history" title={messages.history}>
+          <ResultHistory
+            runCase={runCase}
+            locale={locale}
+            projectId={projectId}
+            messages={messages}
+            statusMessages={statusMessages}
+          />
+        </Tab>
+      </Tabs>
+    </div>
+  );
 }

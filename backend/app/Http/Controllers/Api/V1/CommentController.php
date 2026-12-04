@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\CommentResource;
 use App\Models\Comment;
 use App\Models\TestCase;
+use App\Models\TestRunCase;
 use App\Support\RichText;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
@@ -38,6 +39,26 @@ class CommentController extends Controller
         $this->authorizeProject('report', $testCase);
 
         return $this->storeFor($request, $testCase);
+    }
+
+    /**
+     * Komentar run case (terlama dulu).
+     */
+    public function indexForRunCase(TestRunCase $runCase): AnonymousResourceCollection
+    {
+        $this->authorizeProject('view', $runCase);
+
+        return $this->listFor($runCase);
+    }
+
+    /**
+     * Tambah komentar pada run case (Reporter+).
+     */
+    public function storeForRunCase(Request $request, TestRunCase $runCase): JsonResponse
+    {
+        $this->authorizeProject('report', $runCase);
+
+        return $this->storeFor($request, $runCase);
     }
 
     /**

@@ -118,6 +118,11 @@ class Project extends Model
         return $this->hasMany(CustomField::class)->orderBy('position')->orderBy('id');
     }
 
+    public function testRuns(): HasMany
+    {
+        return $this->hasMany(TestRun::class);
+    }
+
     public function caseTemplates(): HasMany
     {
         return $this->hasMany(CaseTemplate::class);

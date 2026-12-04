@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\AttachmentResource;
 use App\Models\Attachment;
 use App\Models\TestCase;
+use App\Models\TestRunCase;
 use App\Services\AttachmentService;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
@@ -34,6 +35,18 @@ class AttachmentController extends Controller
         $this->authorizeProject('design', $testCase);
 
         return $this->storeFiles($request, $testCase);
+    }
+
+    /**
+     * Unggah lampiran bukti eksekusi pada run case (Reporter+).
+     *
+     * @bodyParam files file[] required File lampiran.
+     */
+    public function storeForRunCase(Request $request, TestRunCase $runCase): JsonResponse
+    {
+        $this->authorizeProject('report', $runCase);
+
+        return $this->storeFiles($request, $runCase);
     }
 
     /**

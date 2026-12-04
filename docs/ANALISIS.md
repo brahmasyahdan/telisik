@@ -307,19 +307,33 @@ Catatan implementasi:
   Kolom: `external_id,title,description,preconditions,expected_result,priority,type,automation_status,content_mode,tags,step_action,step_expected`
   (tag dipisah `|`). Import bersifat semua-atau-tidak-sama-sekali; error 422 berisi nomor baris.
 
-### M4: Test run
+### M4: Test run (terimplementasi)
 ```
-GET|POST         /projects/{project}/runs
-GET|PATCH|DELETE /runs/{run}
-GET|PUT          /runs/{run}/cases                (pilih/ganti case dalam run)
-PATCH            /runs/{run}/cases/assignee       (bulk)
-GET              /run-cases/{runCase}
-POST             /run-cases/{runCase}/results     (status, durasi, catatan)
-GET              /run-cases/{runCase}/results
-GET|POST         /run-cases/{runCase}/attachments
-GET              /runs/{run}/export?format=junit|json|csv
-GET              /runs/{run}/progress
+GET|POST         /projects/{project}/runs         (q, status[]; progress per run)
+GET|PATCH|DELETE /runs/{run}                      (name, description, status, due_date, tag_ids)
+GET              /runs/{run}/progress             ({total, executed, pass_rate, counts})
+GET              /runs/{run}/export?format=csv|json|junit
+GET|PUT          /runs/{run}/cases                (GET: status[], assignee_id (0 = kosong), folder_id, priority[], tag_ids[], q, per_page≤5000;
+                                                   PUT: case_ids = isi lengkap run, hasil lama dipertahankan)
+PATCH            /runs/{run}/cases/assignee       (bulk, Manager+)
+POST             /runs/{run}/results              (bulk status untuk run_case_ids)
+GET              /run-cases/{runCase}             (test case lengkap + riwayat hasil + lampiran)
+GET|POST         /run-cases/{runCase}/results     (status, duration_seconds, note)
+POST             /run-cases/{runCase}/attachments
+GET|POST         /run-cases/{runCase}/comments
+GET              /cases/{case}/history            (hasil test case di semua run, maks 100)
+GET              /projects/{project}/dashboard    (agregat case per type/priority/automation, run aktif & terbaru, aktivitas 14 hari)
 ```
+Catatan implementasi:
+- Status run: `new, in_progress, under_review, rejected, done, closed`; `started_at` terisi otomatis
+  saat hasil pertama dicatat, `completed_at` saat status `done`/`closed`.
+- Status run case: `untested, passed, failed, blocked, retest, skipped`. Setiap pencatatan membuat
+  baris `test_run_results` baru (riwayat tidak ditimpa); status di run case = hasil terakhir.
+- Lampiran GET dibaca dari `GET /run-cases/{runCase}` (field `attachments`).
+- Mapping JUnit: failed → `<failure>`, blocked → `<error>`, untested/retest/skipped → `<skipped>`.
+- Frontend: perubahan isi run (include/exclude) dan field run disimpan dengan tombol Simpan;
+  status dan assignee langsung tersimpan per klik.
+
 ### M5: Bug
 ```
 GET|POST         /projects/{project}/bugs         (filter severity/status/assignee/q)

@@ -1,8 +1,8 @@
 {
   "RunStatus": {
     "new": "New",
-    "inProgress": "In progress",
-    "underReview": "Under review",
+    "in_progress": "In progress",
+    "under_review": "Under review",
     "rejected": "Rejected",
     "done": "Done",
     "closed": "Closed"
@@ -197,7 +197,13 @@
     "progress": "Progress",
     "test_classification": "Test Classification",
     "by_type": "By test type",
-    "by_priority": "By test priority"
+    "by_priority": "By test priority",
+    "tags": "Tags",
+    "active_runs": "active runs",
+    "recent_runs": "Recent test runs",
+    "no_runs": "No test runs yet",
+    "activity": "Execution activity (last 14 days)",
+    "by_automation": "By automation status"
   },
   "Folders": {
     "folder": "Folder",
@@ -336,7 +342,11 @@
     "update": "Update",
     "please_enter": "Please enter run name",
     "are_you_sure": "Are you sure you want to delete the run?",
-    "delete": "Delete"
+    "delete": "Delete",
+    "status": "Status",
+    "progress": "Progress",
+    "due_date": "Due date",
+    "search": "Search runs…"
   },
   "Run": {
     "back_to_runs": "Back to test runs",
@@ -387,7 +397,24 @@
     "assign_selected": "Assign selected",
     "filter_by_assignee": "Filter by assignee",
     "select_assignee": "Select assignee",
-    "search_assignee": "Search…"
+    "search_assignee": "Search…",
+    "due_date": "Due date",
+    "set_status": "Set status",
+    "result_recorded": "Result recorded",
+    "failed_to_save": "Failed to save. Please try again.",
+    "pass_rate": "Pass rate",
+    "executed": "Executed",
+    "record_result": "Record result",
+    "duration_seconds": "Duration (seconds)",
+    "note": "Note",
+    "submit": "Save result",
+    "results_in_run": "Results in this run",
+    "history_other_runs": "History across runs",
+    "no_results": "No results yet",
+    "deleted_case": "This test case has been deleted",
+    "deleted_run": "deleted run",
+    "parameters": "Parameters",
+    "not_found": "Run case not found"
   },
   "Comments": {
     "comments": "Comments",

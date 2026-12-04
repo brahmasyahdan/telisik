@@ -1,111 +1,111 @@
 'use client';
-import { useEffect, useState, useContext } from 'react';
-import { Button } from '@heroui/react';
-import { Plus } from 'lucide-react';
+import { useEffect, useState, useContext, useCallback } from 'react';
+import { Button, Input, Pagination, addToast } from '@heroui/react';
+import { Plus, SearchIcon } from 'lucide-react';
 import RunsTable from './RunsTable';
 import RunDialog from './RunDialog';
-import { fetchRuns, createRun, updateRun, deleteRun } from './runsControl';
-import { RunType, RunsMessages } from '@/types/run';
+import { fetchRuns, createRun, deleteRun } from '@/lib/api/runs';
+import type { ApiTestRun } from '@/types/api';
+import type { RunsMessages } from '@/types/run';
+import type { RunStatusMessages, TestRunCaseStatusMessages } from '@/types/status';
 import DeleteConfirmDialog from '@/components/DeleteConfirmDialog';
 import { TokenContext } from '@/utils/TokenProvider';
 import { LocaleCodeType } from '@/types/locale';
 import { logError } from '@/utils/errorHandler';
+import { useRouter } from '@/src/i18n/routing';
 
 type Props = {
   projectId: string;
   locale: LocaleCodeType;
   messages: RunsMessages;
+  runStatusMessages: RunStatusMessages;
+  runCaseStatusMessages: TestRunCaseStatusMessages;
 };
 
-const defaultRun = {
-  id: 0,
-  name: 'Untitled Run',
-  configurations: 0,
-  description: '',
-  state: 0,
-  projectId: 0,
-  createdAt: '',
-  updatedAt: '',
-};
+const PER_PAGE = 25;
 
-export default function RunsPage({ projectId, locale, messages }: Props) {
+export default function RunsPage({ projectId, locale, messages, runStatusMessages, runCaseStatusMessages }: Props) {
   const context = useContext(TokenContext);
-  const [runs, setRuns] = useState<RunType[]>([]);
-
-  // run dialog
+  const router = useRouter();
+  const numericProjectId = Number(projectId);
+  const canReport = context.isProjectReporter(numericProjectId);
+  const [runs, setRuns] = useState<ApiTestRun[]>([]);
+  const [page, setPage] = useState(1);
+  const [lastPage, setLastPage] = useState(1);
+  const [search, setSearch] = useState('');
+  const [query, setQuery] = useState('');
   const [isRunDialogOpen, setIsRunDialogOpen] = useState(false);
-  const [editingRun, setEditingRun] = useState<RunType | null>(null);
-  const openDialogForCreate = () => {
-    setIsRunDialogOpen(true);
-    setEditingRun(defaultRun);
-  };
-
-  const closeDialog = () => {
-    setIsRunDialogOpen(false);
-    setEditingRun(null);
-  };
-
-  // delete confirm dialog
-  const [isDeleteConfirmDialogOpen, setIsDeleteConfirmDialogOpen] = useState(false);
   const [deleteRunId, setDeleteRunId] = useState<number | null>(null);
-  const closeDeleteConfirmDialog = () => {
-    setIsDeleteConfirmDialogOpen(false);
-    setDeleteRunId(null);
-  };
 
+  // Debounce pencarian supaya tidak memanggil API di setiap ketikan.
   useEffect(() => {
-    async function fetchDataEffect() {
-      if (!context.isSignedIn()) {
-        return;
-      }
+    const timer = setTimeout(() => {
+      setQuery(search.trim());
+      setPage(1);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [search]);
 
-      try {
-        const data = await fetchRuns(context.token.access_token, Number(projectId));
-        setRuns(data);
-      } catch (error: unknown) {
-        logError('Error fetching runs', error);
-      }
+  const load = useCallback(async () => {
+    try {
+      const res = await fetchRuns(numericProjectId, { q: query || undefined, page, per_page: PER_PAGE });
+      setRuns(res.data);
+      setLastPage(res.meta.last_page);
+    } catch (error: unknown) {
+      logError('Error fetching runs', error);
     }
+  }, [numericProjectId, query, page]);
 
-    fetchDataEffect();
-  }, [context, projectId]);
+  const isSignedIn = context.isSignedIn();
+  useEffect(() => {
+    if (isSignedIn) load();
+  }, [isSignedIn, load]);
 
-  const onSubmit = async (name: string, description: string) => {
-    if (editingRun && editingRun.createdAt) {
-      const updatedRun: RunType = await updateRun(context.token.access_token, editingRun);
-      const updatedRuns = runs.map((run) => (run.id === updatedRun.id ? updatedRun : run));
-      setRuns(updatedRuns);
-    } else {
-      const newRun = await createRun(context.token.access_token, Number(projectId), name, description);
-      setRuns([...runs, newRun]);
+  const onCreate = async (name: string, description: string) => {
+    try {
+      const run = await createRun(numericProjectId, { name, description: description || null });
+      setIsRunDialogOpen(false);
+      router.push(`/projects/${projectId}/runs/${run.id}`, { locale });
+    } catch (error: unknown) {
+      logError('Error creating run', error);
+      addToast({ title: 'Error', color: 'danger', description: String(error) });
     }
-    closeDialog();
   };
 
-  const onDeleteClick = (runId: number) => {
-    setDeleteRunId(runId);
-    setIsDeleteConfirmDialogOpen(true);
-  };
-
-  const onConfirm = async () => {
-    if (deleteRunId) {
-      await deleteRun(context.token.access_token, deleteRunId);
-      setRuns(runs.filter((run) => run.id !== deleteRunId));
-      closeDeleteConfirmDialog();
+  const onConfirmDelete = async () => {
+    if (!deleteRunId) return;
+    try {
+      await deleteRun(deleteRunId);
+      setDeleteRunId(null);
+      await load();
+    } catch (error: unknown) {
+      logError('Error deleting run', error);
+      addToast({ title: 'Error', color: 'danger', description: String(error) });
     }
   };
 
   return (
-    <div className="container mx-auto max-w-3xl pt-6 px-6 flex-grow">
-      <div className="w-full p-3 flex items-center justify-between">
+    <div className="container mx-auto max-w-5xl pt-6 px-4 sm:px-6 flex-grow">
+      <div className="w-full p-3 flex flex-wrap gap-2 items-center justify-between">
         <h3 className="font-bold">{messages.runList}</h3>
-        <div>
+        <div className="flex gap-2 items-center">
+          <Input
+            size="sm"
+            variant="bordered"
+            className="w-56"
+            type="search"
+            aria-label={messages.search}
+            placeholder={messages.search}
+            startContent={<SearchIcon size={16} />}
+            value={search}
+            onValueChange={setSearch}
+          />
           <Button
             startContent={<Plus size={16} />}
             size="sm"
-            isDisabled={!context.isProjectReporter(Number(projectId))}
+            isDisabled={!canReport}
             color="primary"
-            onPress={openDialogForCreate}
+            onPress={() => setIsRunDialogOpen(true)}
           >
             {messages.newRun}
           </Button>
@@ -114,25 +114,32 @@ export default function RunsPage({ projectId, locale, messages }: Props) {
 
       <RunsTable
         projectId={projectId}
-        isDisabled={!context.isProjectReporter(Number(projectId))}
+        isDisabled={!canReport}
         runs={runs}
-        onDeleteRun={onDeleteClick}
+        onDeleteRun={setDeleteRunId}
         messages={messages}
+        runStatusMessages={runStatusMessages}
+        runCaseStatusMessages={runCaseStatusMessages}
         locale={locale}
       />
 
+      {lastPage > 1 && (
+        <div className="flex justify-center p-3">
+          <Pagination size="sm" total={lastPage} page={page} onChange={setPage} />
+        </div>
+      )}
+
       <RunDialog
         isOpen={isRunDialogOpen}
-        editingRun={editingRun}
-        onCancel={closeDialog}
-        onSubmit={onSubmit}
+        onCancel={() => setIsRunDialogOpen(false)}
+        onSubmit={onCreate}
         messages={messages}
       />
 
       <DeleteConfirmDialog
-        isOpen={isDeleteConfirmDialogOpen}
-        onCancel={closeDeleteConfirmDialog}
-        onConfirm={onConfirm}
+        isOpen={deleteRunId !== null}
+        onCancel={() => setDeleteRunId(null)}
+        onConfirm={onConfirmDelete}
         closeText={messages.close}
         confirmText={messages.areYouSure}
         deleteText={messages.delete}

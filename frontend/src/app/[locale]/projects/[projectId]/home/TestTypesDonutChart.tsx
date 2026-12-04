@@ -2,11 +2,11 @@ import { useState, useEffect } from 'react';
 import dynamic from 'next/dynamic';
 import { testTypes } from '@/config/selection';
 import { TestTypeMessages } from '@/types/testType';
-import { CaseTypeCountType, ChartDataType } from '@/types/chart';
+import { ChartDataType } from '@/types/chart';
 const Chart = dynamic(() => import('react-apexcharts'), { ssr: false });
 
 type Props = {
-  typesCounts: CaseTypeCountType[];
+  typesCounts: Record<string, number>;
   testTypeMessages: TestTypeMessages;
   theme: string | undefined;
 };
@@ -23,10 +23,7 @@ export default function TestTypesDonutChart({ typesCounts, testTypeMessages, the
   useEffect(() => {
     const updateChartDate = () => {
       if (typesCounts) {
-        const series = testTypes.map((entry, index) => {
-          const found = typesCounts.find((itr) => itr.type === index);
-          return found ? found.count : 0;
-        });
+        const series = testTypes.map((entry) => typesCounts[entry.uid] ?? 0);
 
         const labels = testTypes.map((entry) => testTypeMessages[entry.uid]);
         const colors = testTypes.map((entry) => entry.chartColor);

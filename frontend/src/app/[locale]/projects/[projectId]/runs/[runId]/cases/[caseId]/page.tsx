@@ -4,6 +4,7 @@ import type { RunDetailMessages } from '@/types/run';
 import type { PriorityMessages } from '@/types/priority';
 import type { TestTypeMessages } from '@/types/testType';
 import type { AttachmentMessages } from '@/types/attachment';
+import type { TestRunCaseStatusMessages } from '@/types/status';
 
 export default function Page({
   params,
@@ -26,6 +27,22 @@ export default function Page({
     comments: t('comments'),
     attachments: t('attachments'),
     history: t('history'),
+    recordResult: t('record_result'),
+    status: t('status'),
+    durationSeconds: t('duration_seconds'),
+    note: t('note'),
+    submit: t('submit'),
+    resultRecorded: t('result_recorded'),
+    failedToSave: t('failed_to_save'),
+    resultsInRun: t('results_in_run'),
+    historyOtherRuns: t('history_other_runs'),
+    noResults: t('no_results'),
+    deletedCase: t('deleted_case'),
+    deletedRun: t('deleted_run'),
+    assignee: t('assignee'),
+    unassigned: t('unassigned'),
+    parameters: t('parameters'),
+    notFound: t('not_found'),
   };
 
   const pt = useTranslations('Priority');
@@ -51,6 +68,16 @@ export default function Page({
     regression: tt('regression'),
     automated: tt('automated'),
     manual: tt('manual'),
+  };
+
+  const rcst = useTranslations('RunCaseStatus');
+  const statusMessages: TestRunCaseStatusMessages = {
+    untested: rcst('untested'),
+    passed: rcst('passed'),
+    failed: rcst('failed'),
+    blocked: rcst('blocked'),
+    retest: rcst('retest'),
+    skipped: rcst('skipped'),
   };
 
   const ct = useTranslations('Comments');
@@ -90,12 +117,12 @@ export default function Page({
   return (
     <DetailPane
       projectId={params.projectId}
-      runId={params.runId}
-      caseId={params.caseId}
+      runCaseId={params.caseId}
       locale={params.locale}
       messages={messages}
       priorityMessages={priorityMessages}
       testTypeMessages={testTypeMessages}
+      statusMessages={statusMessages}
       commentMessages={commentMessages}
       attachmentMessages={attachmentMessages}
     />

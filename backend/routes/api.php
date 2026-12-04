@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\V1\CommentController;
 use App\Http\Controllers\Api\V1\HealthController;
 use App\Http\Controllers\Api\V1\MeController;
 use App\Http\Controllers\Api\V1\MyProjectRolesController;
+use App\Http\Controllers\Api\V1\Projects\DashboardController;
 use App\Http\Controllers\Api\V1\Projects\ProjectController;
 use App\Http\Controllers\Api\V1\Projects\ProjectMemberController;
 use App\Http\Controllers\Api\V1\Projects\TagController;
@@ -16,6 +17,8 @@ use App\Http\Controllers\Api\V1\TestCases\CustomFieldController;
 use App\Http\Controllers\Api\V1\TestCases\FolderController;
 use App\Http\Controllers\Api\V1\TestCases\TestCaseController;
 use App\Http\Controllers\Api\V1\TestCases\TestCaseTransferController;
+use App\Http\Controllers\Api\V1\TestRuns\TestRunCaseController;
+use App\Http\Controllers\Api\V1\TestRuns\TestRunController;
 use App\Http\Controllers\Api\V1\UserController;
 use Illuminate\Support\Facades\Route;
 
@@ -104,6 +107,27 @@ Route::prefix('v1')->name('v1.')->group(function () {
         Route::post('projects/{project}/case-templates', [CaseTemplateController::class, 'store'])->name('projects.case-templates.store');
         Route::patch('case-templates/{caseTemplate}', [CaseTemplateController::class, 'update'])->name('case-templates.update');
         Route::delete('case-templates/{caseTemplate}', [CaseTemplateController::class, 'destroy'])->name('case-templates.destroy');
+
+        // M4 — Test run & dashboard
+        Route::get('projects/{project}/dashboard', DashboardController::class)->name('projects.dashboard');
+        Route::get('projects/{project}/runs', [TestRunController::class, 'index'])->name('projects.runs.index');
+        Route::post('projects/{project}/runs', [TestRunController::class, 'store'])->name('projects.runs.store');
+        Route::get('runs/{run}', [TestRunController::class, 'show'])->name('runs.show');
+        Route::patch('runs/{run}', [TestRunController::class, 'update'])->name('runs.update');
+        Route::delete('runs/{run}', [TestRunController::class, 'destroy'])->name('runs.destroy');
+        Route::get('runs/{run}/progress', [TestRunController::class, 'progress'])->name('runs.progress');
+        Route::get('runs/{run}/export', [TestRunController::class, 'export'])->name('runs.export');
+        Route::get('runs/{run}/cases', [TestRunCaseController::class, 'index'])->name('runs.cases.index');
+        Route::put('runs/{run}/cases', [TestRunCaseController::class, 'sync'])->name('runs.cases.sync');
+        Route::patch('runs/{run}/cases/assignee', [TestRunCaseController::class, 'assign'])->name('runs.cases.assign');
+        Route::post('runs/{run}/results', [TestRunCaseController::class, 'bulkResults'])->name('runs.results.bulk');
+        Route::get('run-cases/{runCase}', [TestRunCaseController::class, 'show'])->name('run-cases.show');
+        Route::get('run-cases/{runCase}/results', [TestRunCaseController::class, 'results'])->name('run-cases.results.index');
+        Route::post('run-cases/{runCase}/results', [TestRunCaseController::class, 'storeResult'])->name('run-cases.results.store');
+        Route::post('run-cases/{runCase}/attachments', [AttachmentController::class, 'storeForRunCase'])->name('run-cases.attachments.store');
+        Route::get('run-cases/{runCase}/comments', [CommentController::class, 'indexForRunCase'])->name('run-cases.comments.index');
+        Route::post('run-cases/{runCase}/comments', [CommentController::class, 'storeForRunCase'])->name('run-cases.comments.store');
+        Route::get('cases/{testCase}/history', [TestRunCaseController::class, 'caseHistory'])->name('cases.history');
 
         Route::middleware('can:admin')->prefix('admin')->name('admin.')->group(function () {
             Route::get('users', [AdminUserController::class, 'index'])->name('users.index');

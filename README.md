@@ -3,8 +3,8 @@
 Telisik adalah Test Case Management System (TCMS) self-hosted untuk mengelola test case, test run,
 bug, dan sesi exploratory testing, dengan integrasi Jira Cloud.
 
-> **Status:** M3 selesai (auth, project & anggota, folder, test case, template/custom field,
-> lampiran, komentar, import/export CSV). Lihat
+> **Status:** M4 selesai (auth, project & anggota, folder, test case, template/custom field,
+> lampiran, komentar, import/export CSV, test run & eksekusi, dashboard project). Lihat
 > [docs/ANALISIS.md](docs/ANALISIS.md) untuk rancangan lengkap dan daftar milestone.
 
 ## Struktur repository
@@ -151,6 +151,7 @@ Catatan modifikasi:
 | 2026-12-04 | Lapisan API frontend diganti API client terpusat (`frontend/lib/api`) untuk backend Laravel + Sanctum. Bahasa dikurangi menjadi Indonesia (default) dan Inggris. Branding menjadi Telisik, SSO OIDC dan mode demo dihapus, port dev frontend menjadi 3000. |
 | 2026-12-04 | Halaman project, anggota, dan tag memakai API baru (peran manager/developer/reporter). |
 | 2026-12-04 | Folder & test case memakai API baru: enum string, editor rich text (Tiptap), langkah dapat diurutkan, template & custom field, lampiran via signed URL, komentar pada test case, import/export CSV (template XLSX lama dihapus). |
+| 2026-12-04 | Test run memakai API baru: status run/case berbasis string (tambah `blocked`), pilih case per folder lalu simpan sekali, catat hasil langsung (status, durasi, catatan) termasuk bulk, assignee, lampiran bukti, riwayat hasil lintas run, export CSV/JSON/JUnit. Dashboard project memakai endpoint agregat baru. |
 
 ### Referensi fitur
 

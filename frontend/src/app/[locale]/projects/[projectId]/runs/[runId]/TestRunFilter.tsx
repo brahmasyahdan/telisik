@@ -1,4 +1,4 @@
-import { useState, useEffect, useContext } from 'react';
+import { useState, useEffect } from 'react';
 import {
   Button,
   Dropdown,
@@ -11,11 +11,11 @@ import {
 } from '@heroui/react';
 import { SearchIcon, ChevronDown } from 'lucide-react';
 import RunCaseStatus from './RunCaseStatus';
+import { RunCaseFilter } from './runEditorState';
 import { RunMessages } from '@/types/run';
 import { testRunCaseStatus } from '@/config/selection';
-import { TagType } from '@/types/tag';
-import { fetchTags } from '@/utils/tagsControls';
-import { TokenContext } from '@/utils/TokenProvider';
+import type { ApiTag, RunCaseStatusUid } from '@/types/api';
+import { fetchTags } from '@/lib/api/tags';
 import { logError } from '@/utils/errorHandler';
 import { TestRunCaseStatusMessages } from '@/types/status';
 import { MemberType } from '@/types/user';
@@ -24,15 +24,10 @@ type TestRunFilterProps = {
   messages: RunMessages;
   testRunCaseStatusMessages: TestRunCaseStatusMessages;
   projectId: string;
-  activeSearchFilter: string;
-  activeStatusFilters: number[];
-  activeTagFilters: number[];
-  activeAssigneeFilter?: string;
+  activeFilter: RunCaseFilter;
   members?: MemberType[];
-  onFilterChange: (search: string, statusIndices: number[], tagIds: number[], assigneeFilter?: string) => void;
+  onFilterChange: (filter: RunCaseFilter) => void;
 };
-
-type Tag = Pick<TagType, 'id' | 'name'>;
 
 const ASSIGNEE_ME = 'me';
 const ASSIGNEE_UNASSIGNED = 'null';
@@ -42,57 +37,33 @@ export default function TestRunFilter({
   testRunCaseStatusMessages,
   onFilterChange,
   projectId,
-  activeSearchFilter = '',
-  activeStatusFilters = [],
-  activeTagFilters = [],
-  activeAssigneeFilter = '',
+  activeFilter,
   members = [],
 }: TestRunFilterProps) {
-  const tokenContext = useContext(TokenContext);
   const [search, setSearch] = useState<string>('');
   const [selectedStatuses, setSelectedStatuses] = useState<Selection>(new Set([]));
   const [selectedTags, setSelectedTags] = useState<Selection>(new Set([]));
   const [selectedAssignee, setSelectedAssignee] = useState<string>('');
-  const [tags, setTags] = useState<Tag[]>([]);
+  const [tags, setTags] = useState<ApiTag[]>([]);
 
   useEffect(() => {
     const fetchDataEffect = async () => {
       try {
-        const tagsResponse = (await fetchTags(tokenContext.token.access_token, projectId)) || [];
-        setTags(tagsResponse);
+        setTags(await fetchTags(Number(projectId)));
       } catch (error) {
         logError('Error fetching case tags', error);
         addToast({ title: 'Error', description: 'Error fetching tags', color: 'danger' });
       }
     };
     fetchDataEffect();
-  }, [projectId, tokenContext.token.access_token]);
+  }, [projectId]);
 
   useEffect(() => {
-    setSearch(activeSearchFilter || '');
-  }, [activeSearchFilter]);
-
-  useEffect(() => {
-    if (activeStatusFilters && activeStatusFilters.length > 0) {
-      const activeKeys = activeStatusFilters.map((index) => testRunCaseStatus[index]?.uid).filter((uid) => !!uid);
-      setSelectedStatuses(new Set(activeKeys as Iterable<string>));
-    } else {
-      setSelectedStatuses(new Set([]));
-    }
-  }, [activeStatusFilters]);
-
-  useEffect(() => {
-    if (activeTagFilters && activeTagFilters.length > 0) {
-      const activeKeys = activeTagFilters.map((id) => id.toString());
-      setSelectedTags(new Set(activeKeys));
-    } else {
-      setSelectedTags(new Set([]));
-    }
-  }, [activeTagFilters]);
-
-  useEffect(() => {
-    setSelectedAssignee(activeAssigneeFilter || '');
-  }, [activeAssigneeFilter]);
+    setSearch(activeFilter.search);
+    setSelectedStatuses(new Set(activeFilter.statuses));
+    setSelectedTags(new Set(activeFilter.tagIds.map(String)));
+    setSelectedAssignee(activeFilter.assignee);
+  }, [activeFilter]);
 
   const handleStatusSelectionChange = (keys: Selection) => {
     setSelectedStatuses(keys);
@@ -107,11 +78,9 @@ export default function TestRunFilter({
   };
 
   const handleApplyFilter = () => {
-    let statusIndices: number[] = [];
+    let statuses: RunCaseStatusUid[] = [];
     if (selectedStatuses !== 'all' && selectedStatuses.size > 0) {
-      statusIndices = Array.from(selectedStatuses)
-        .map((key) => testRunCaseStatus.findIndex((status) => status.uid === key))
-        .filter((index) => index !== -1);
+      statuses = Array.from(selectedStatuses).map(String) as RunCaseStatusUid[];
     }
 
     let tagIds: number[] = [];
@@ -121,7 +90,7 @@ export default function TestRunFilter({
         .filter((id) => !isNaN(id));
     }
 
-    onFilterChange(search, statusIndices, tagIds, selectedAssignee || undefined);
+    onFilterChange({ search, statuses, tagIds, assignee: selectedAssignee });
   };
 
   const handleClearFilter = () => {
@@ -129,7 +98,7 @@ export default function TestRunFilter({
     setSelectedStatuses(new Set([]));
     setSelectedTags(new Set([]));
     setSelectedAssignee('');
-    onFilterChange('', [], [], undefined);
+    onFilterChange({ search: '', statuses: [], tagIds: [], assignee: '' });
   };
 
   return (

@@ -14,6 +14,11 @@ export type HomeMessages = {
   testClassification: string;
   byType: string;
   byPriority: string;
+  tags: string;
+  activeRuns: string;
+  recentRuns: string;
+  noRuns: string;
+  activity: string;
 };
 
 export async function generateMetadata({ params: { locale } }: { params: { locale: LocaleCodeType } }) {
@@ -24,7 +29,7 @@ export async function generateMetadata({ params: { locale } }: { params: { local
   };
 }
 
-export default function Page({ params }: { params: { projectId: string } }) {
+export default function Page({ params }: { params: { projectId: string; locale: string } }) {
   const t = useTranslations('Home');
   const messages = {
     folders: t('Folders'),
@@ -34,6 +39,11 @@ export default function Page({ params }: { params: { projectId: string } }) {
     testClassification: t('test_classification'),
     byType: t('by_type'),
     byPriority: t('by_priority'),
+    tags: t('tags'),
+    activeRuns: t('active_runs'),
+    recentRuns: t('recent_runs'),
+    noRuns: t('no_runs'),
+    activity: t('activity'),
   };
 
   const rcst = useTranslations('RunCaseStatus');
@@ -41,6 +51,7 @@ export default function Page({ params }: { params: { projectId: string } }) {
     untested: rcst('untested'),
     passed: rcst('passed'),
     failed: rcst('failed'),
+    blocked: rcst('blocked'),
     retest: rcst('retest'),
     skipped: rcst('skipped'),
   };
@@ -74,6 +85,7 @@ export default function Page({ params }: { params: { projectId: string } }) {
     <>
       <ProjectHome
         projectId={params.projectId}
+        locale={params.locale}
         messages={messages}
         testRunCaseStatusMessages={testRunCaseStatusMessages}
         testTypeMessages={testTypeMessages}

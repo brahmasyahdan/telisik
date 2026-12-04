@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, ReactNode } from 'react';
+import { useMemo, ReactNode } from 'react';
 import {
   Table,
   TableHeader,
@@ -7,94 +7,95 @@ import {
   TableRow,
   TableCell,
   Button,
+  Chip,
   DropdownTrigger,
   Dropdown,
   DropdownMenu,
   DropdownItem,
-  SortDescriptor,
 } from '@heroui/react';
 import { MoreVertical } from 'lucide-react';
 import dayjs from 'dayjs';
 import { Link, NextUiLinkClasses } from '@/src/i18n/routing';
-import { RunsMessages, RunType } from '@/types/run';
+import RunProgressBar from '@/components/RunProgressBar';
+import { testRunStatus, findByUid } from '@/config/selection';
+import type { ApiTestRun } from '@/types/api';
+import type { RunsMessages } from '@/types/run';
+import type { RunStatusMessages, TestRunCaseStatusMessages } from '@/types/status';
 import { LocaleCodeType } from '@/types/locale';
 
 type Props = {
   projectId: string;
   isDisabled: boolean;
-  runs: RunType[];
+  runs: ApiTestRun[];
   onDeleteRun: (runId: number) => void;
   messages: RunsMessages;
+  runStatusMessages: RunStatusMessages;
+  runCaseStatusMessages: TestRunCaseStatusMessages;
   locale: LocaleCodeType;
 };
 
-export default function RunsTable({ projectId, isDisabled, runs, onDeleteRun, messages, locale }: Props) {
-  const [disabledKeys, setDisabledKeys] = useState<string[]>([]);
-  useEffect(() => {
-    if (isDisabled) {
-      setDisabledKeys(['delete']);
-    } else {
-      setDisabledKeys([]);
-    }
-  }, [isDisabled]);
-
+export default function RunsTable({
+  projectId,
+  isDisabled,
+  runs,
+  onDeleteRun,
+  messages,
+  runStatusMessages,
+  runCaseStatusMessages,
+  locale,
+}: Props) {
   const headerColumns = [
-    { name: messages.id, uid: 'id', sortable: true },
-    { name: messages.name, uid: 'name', sortable: true },
-    { name: messages.lastUpdate, uid: 'updatedAt', sortable: true },
+    { name: messages.id, uid: 'id' },
+    { name: messages.name, uid: 'name' },
+    { name: messages.status, uid: 'status' },
+    { name: messages.progress, uid: 'progress' },
+    { name: messages.dueDate, uid: 'due_date' },
+    { name: messages.lastUpdate, uid: 'updated_at' },
     { name: messages.actions, uid: 'actions' },
   ];
 
-  const [sortDescriptor, setSortDescriptor] = useState<SortDescriptor>({
-    column: 'id',
-    direction: 'ascending',
-  });
-
-  const sortedItems = useMemo(() => {
-    return [...runs].sort((a: RunType, b: RunType) => {
-      const first = a[sortDescriptor.column as keyof RunType] as number;
-      const second = b[sortDescriptor.column as keyof RunType] as number;
-      const cmp = first < second ? -1 : first > second ? 1 : 0;
-
-      return sortDescriptor.direction === 'descending' ? -cmp : cmp;
-    });
-  }, [sortDescriptor, runs]);
-
-  const truncateText = (text: string, maxLength: number) => {
-    return text.length > maxLength ? text.slice(0, maxLength) + '...' : text;
-  };
-
-  const renderCell = (run: RunType, columnKey: string) => {
-    const cellValue = run[columnKey as keyof RunType];
-
+  const renderCell = (run: ApiTestRun, columnKey: string): ReactNode => {
     switch (columnKey) {
       case 'id':
-        return <span>{cellValue as number}</span>;
-      case 'name': {
-        const maxLength = 30;
-        const truncatedDescription = truncateText(run.description, maxLength);
+        return <span>{run.id}</span>;
+      case 'name':
         return (
-          <div>
-            <Link href={`/projects/${projectId}/runs/${run.id}`} locale={locale} className={NextUiLinkClasses}>
-              {cellValue as string}
-            </Link>
-            <div className="text-xs text-default-500">
-              <div>{truncatedDescription}</div>
-            </div>
+          <Link
+            href={`/projects/${projectId}/runs/${run.id}`}
+            locale={locale}
+            className={`${NextUiLinkClasses} block max-w-xs truncate`}
+          >
+            {run.name}
+          </Link>
+        );
+      case 'status':
+        return (
+          <Chip size="sm" variant="flat" color={findByUid(testRunStatus, run.status)?.color ?? 'default'}>
+            {runStatusMessages[run.status]}
+          </Chip>
+        );
+      case 'progress':
+        return (
+          <div className="flex items-center gap-2 min-w-40">
+            <RunProgressBar progress={run.progress} statusMessages={runCaseStatusMessages} />
+            <span className="text-xs text-default-500 whitespace-nowrap">
+              {run.progress.executed}/{run.progress.total}
+            </span>
           </div>
         );
-      }
-      case 'updatedAt':
-        return <span>{dayjs(cellValue as string).format('YYYY/MM/DD HH:mm')}</span>;
+      case 'due_date':
+        return <span>{run.due_date ? dayjs(run.due_date).format('YYYY/MM/DD') : '-'}</span>;
+      case 'updated_at':
+        return <span>{run.updated_at ? dayjs(run.updated_at).format('YYYY/MM/DD HH:mm') : '-'}</span>;
       case 'actions':
         return (
           <Dropdown>
             <DropdownTrigger>
-              <Button isIconOnly radius="full" size="sm" variant="light">
+              <Button isIconOnly radius="full" size="sm" variant="light" aria-label={messages.actions}>
                 <MoreVertical size={16} />
               </Button>
             </DropdownTrigger>
-            <DropdownMenu aria-label="run actions" disabledKeys={disabledKeys}>
+            <DropdownMenu aria-label="run actions" disabledKeys={isDisabled ? ['delete'] : []}>
               <DropdownItem className="text-danger" key="delete" onPress={() => onDeleteRun(run.id)}>
                 {messages.deleteRun}
               </DropdownItem>
@@ -102,22 +103,17 @@ export default function RunsTable({ projectId, isDisabled, runs, onDeleteRun, me
           </Dropdown>
         );
       default:
-        return cellValue;
+        return null;
     }
   };
 
   const classNames = useMemo(
     () => ({
-      wrapper: ['max-w-3xl'],
       th: ['bg-transparent', 'text-default-500', 'border-b', 'border-divider'],
       td: [
-        // changing the rows border radius
-        // first
         'group-data-[first=true]:first:before:rounded-none',
         'group-data-[first=true]:last:before:rounded-none',
-        // middle
         'group-data-[middle=true]:before:rounded-none',
-        // last
         'group-data-[last=true]:first:before:rounded-none',
         'group-data-[last=true]:last:before:rounded-none',
       ],
@@ -126,33 +122,21 @@ export default function RunsTable({ projectId, isDisabled, runs, onDeleteRun, me
   );
 
   return (
-    <>
-      <Table
-        isCompact
-        aria-label="Runs table"
-        classNames={classNames}
-        sortDescriptor={sortDescriptor}
-        onSortChange={setSortDescriptor}
-      >
-        <TableHeader columns={headerColumns}>
-          {(column) => (
-            <TableColumn
-              key={column.uid}
-              align={column.uid === 'actions' ? 'center' : 'start'}
-              allowsSorting={column.sortable}
-            >
-              {column.name}
-            </TableColumn>
-          )}
-        </TableHeader>
-        <TableBody emptyContent={messages.noRunsFound} items={sortedItems}>
-          {(item) => (
-            <TableRow key={item.id}>
-              {(columnKey) => <TableCell>{renderCell(item, columnKey as string) as ReactNode}</TableCell>}
-            </TableRow>
-          )}
-        </TableBody>
-      </Table>
-    </>
+    <Table isCompact aria-label="Runs table" classNames={classNames}>
+      <TableHeader columns={headerColumns}>
+        {(column) => (
+          <TableColumn key={column.uid} align={column.uid === 'actions' ? 'center' : 'start'}>
+            {column.name}
+          </TableColumn>
+        )}
+      </TableHeader>
+      <TableBody emptyContent={messages.noRunsFound} items={runs}>
+        {(item) => (
+          <TableRow key={item.id}>
+            {(columnKey) => <TableCell>{renderCell(item, columnKey as string)}</TableCell>}
+          </TableRow>
+        )}
+      </TableBody>
+    </Table>
   );
 }

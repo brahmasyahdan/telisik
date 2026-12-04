@@ -1,9 +1,8 @@
 'use client';
-import { useState, useEffect, useContext } from 'react';
+import { useState, useEffect, useContext, useMemo, useCallback } from 'react';
 import {
   Button,
   Input,
-  Textarea,
   Select,
   SelectItem,
   Tooltip,
@@ -18,6 +17,7 @@ import {
   Popover,
   PopoverContent,
   PopoverTrigger,
+  Spinner,
 } from '@heroui/react';
 import {
   Save,
@@ -36,47 +36,64 @@ import {
 } from 'lucide-react';
 import { useTheme } from 'next-themes';
 import { NodeApi, Tree } from 'react-arborist';
-import {
-  fetchRun,
-  updateRun,
-  updateRunCases,
-  fetchProjectCases,
-  includeExcludeTestCases,
-  changeStatus,
-  exportRun,
-  assignRunCases,
-  fetchProjectMembersForRun,
-} from '../runsControl';
 import RunProgressChart from './RunPregressDonutChart';
 import TestCaseSelector from './TestCaseSelector';
 import AssigneePicker from './AssigneePicker';
 import TestRunFilter from './TestRunFilter';
+import RunCaseStatus from './RunCaseStatus';
+import {
+  RUN_CASE_UPDATED_EVENT,
+  RunCaseFilter,
+  RunCaseUpdatedDetail,
+  buildRows,
+  countActiveFilters,
+  emptyFilter,
+  filterRows,
+  sameIdSet,
+} from './runEditorState';
+import {
+  assignRunCases,
+  bulkRecordResults,
+  exportRun,
+  fetchRun,
+  fetchRunCases,
+  fetchRunProgress,
+  recordResult,
+  syncRunCases,
+  updateRun,
+} from '@/lib/api/runs';
 import { fetchFolders } from '@/lib/api/folders';
+import { fetchFolderCases } from '@/lib/api/cases';
+import { fetchMembers } from '@/lib/api/projects';
+import { isApiError } from '@/lib/api/client';
 import { useRouter } from '@/src/i18n/routing';
-import { testRunStatus } from '@/config/selection';
-import { RunType, RunStatusCountType, RunMessages } from '@/types/run';
-import { CaseType } from '@/types/legacyCase';
+import { testRunStatus, testRunCaseStatus } from '@/config/selection';
+import type { ApiTestCase, ApiTestRun, ApiTestRunCase, RunCaseStatusUid, RunStatusUid } from '@/types/api';
+import type { RunCaseRow, RunMessages } from '@/types/run';
 import { TreeNodeData } from '@/types/folder';
 import { TokenContext } from '@/utils/TokenProvider';
 import { useFormGuard } from '@/utils/formGuard';
 import { PriorityMessages } from '@/types/priority';
 import { RunStatusMessages, TestRunCaseStatusMessages } from '@/types/status';
-import { TestTypeMessages } from '@/types/testType';
 import { MemberType } from '@/types/user';
 import { logError } from '@/utils/errorHandler';
 import TreeItem from '@/components/TreeItem';
+import RichTextEditor from '@/components/RichTextEditor';
 import { buildFolderTree } from '@/utils/buildFolderTree';
 
-const defaultTestRun = {
-  id: 0,
-  name: '',
-  configurations: 0,
-  description: '',
-  state: 0,
-  projectId: 0,
-  createdAt: '',
-  updatedAt: '',
+type RunForm = {
+  name: string;
+  description: string;
+  status: RunStatusUid;
+  due_date: string;
 };
+
+const toForm = (run: ApiTestRun): RunForm => ({
+  name: run.name,
+  description: run.description ?? '',
+  status: run.status,
+  due_date: run.due_date ? run.due_date.slice(0, 10) : '',
+});
 
 type Props = {
   projectId: string;
@@ -85,7 +102,6 @@ type Props = {
   runStatusMessages: RunStatusMessages;
   testRunCaseStatusMessages: TestRunCaseStatusMessages;
   priorityMessages: PriorityMessages;
-  testTypeMessages: TestTypeMessages;
   locale: string;
 };
 
@@ -96,255 +112,243 @@ export default function RunEditor({
   runStatusMessages,
   testRunCaseStatusMessages,
   priorityMessages,
-  testTypeMessages,
   locale,
 }: Props) {
   const tokenContext = useContext(TokenContext);
   const { theme } = useTheme();
-  const [testRun, setTestRun] = useState<RunType>(defaultTestRun);
-  const [treeData, setTreeData] = useState<TreeNodeData[]>([]);
-  const [runStatusCounts, setRunStatusCounts] = useState<RunStatusCountType[]>([]);
-  const [selectedKeys, setSelectedKeys] = useState<Selection>(new Set([]));
-  const [selectedFolder, setSelectedFolder] = useState<TreeNodeData | null>(null);
-  const [testCases, setTestCases] = useState<CaseType[]>([]);
-  const [filteredTestCases, setFilteredTestCases] = useState<CaseType[]>([]);
-  const [isNameInvalid] = useState<boolean>(false);
-  const [isUpdating, setIsUpdating] = useState<boolean>(false);
-  const [isDirty, setIsDirty] = useState(false);
-  const [searchFilter, setSearchFilter] = useState('');
-  const [statusFilter, setStatusFilter] = useState<number[]>([]);
-  const [tagFilter, setTagFilter] = useState<number[]>([]);
-  const [assigneeFilter, setAssigneeFilter] = useState<string>('');
-  const [members, setMembers] = useState<MemberType[]>([]);
-  const [pendingAssignees, setPendingAssignees] = useState<Map<number, number | null>>(new Map());
   const router = useRouter();
-  const isManager = tokenContext.isProjectManager(Number(projectId));
+  const numericProjectId = Number(projectId);
+  const numericRunId = Number(runId);
+  const canReport = tokenContext.isProjectReporter(numericProjectId);
+  const canManage = tokenContext.isProjectManager(numericProjectId);
+  const myUserId = tokenContext.token.user?.id ?? null;
 
-  // not show warning when navigating to test case detail page
+  const [run, setRun] = useState<ApiTestRun | null>(null);
+  const [form, setForm] = useState<RunForm>({ name: '', description: '', status: 'new', due_date: '' });
+  const [isNameInvalid, setIsNameInvalid] = useState(false);
+  const [treeData, setTreeData] = useState<TreeNodeData[]>([]);
+  const [selectedFolder, setSelectedFolder] = useState<TreeNodeData | null>(null);
+  const [folderCases, setFolderCases] = useState<ApiTestCase[]>([]);
+  const [isLoadingCases, setIsLoadingCases] = useState(false);
+  const [runCases, setRunCases] = useState<ApiTestRunCase[]>([]);
+  const [includedIds, setIncludedIds] = useState<Set<number>>(new Set());
+  const [members, setMembers] = useState<MemberType[]>([]);
+  const [selectedKeys, setSelectedKeys] = useState<Selection>(new Set([]));
+  const [filter, setFilter] = useState<RunCaseFilter>(emptyFilter);
+  const [showFilter, setShowFilter] = useState(false);
+  const [isUpdating, setIsUpdating] = useState(false);
+
+  const runCasesByCaseId = useMemo(
+    () => new Map(runCases.map((runCase) => [runCase.test_case_id, runCase])),
+    [runCases]
+  );
+  const savedIds = useMemo(() => new Set(runCases.map((runCase) => runCase.test_case_id)), [runCases]);
+  const isCasesDirty = !sameIdSet(savedIds, includedIds);
+  const isFormDirty = run !== null && JSON.stringify(toForm(run)) !== JSON.stringify(form);
+  const isDirty = isCasesDirty || isFormDirty;
+
+  // Tidak perlu peringatan saat membuka detail run case.
   useFormGuard(isDirty, messages.areYouSureLeave, [`/projects/${projectId}/runs/${runId}/cases/\\d+`]);
 
-  const fetchRunAndStatusCount = async () => {
-    const { run, statusCounts } = await fetchRun(tokenContext.token.access_token, Number(runId));
-    setTestRun(run);
-    setRunStatusCounts(statusCounts);
-  };
+  const loadRun = useCallback(async () => {
+    const data = await fetchRun(numericRunId);
+    setRun(data);
+    setForm(toForm(data));
+  }, [numericRunId]);
 
-  const initTestCases = async (search?: string, status?: string[], tag?: string[], assignee?: string) => {
-    const casesData = await fetchProjectCases(
-      tokenContext.token.access_token,
-      Number(projectId),
-      Number(runId),
-      search,
-      status,
-      tag,
-      assignee
-    );
-    casesData.forEach((testCase: CaseType) => {
-      if (testCase.RunCases && testCase.RunCases.length > 0) {
-        testCase.RunCases[0].editState = 'notChanged';
-      }
-    });
-    setTestCases(casesData);
-  };
+  const loadRunCases = useCallback(async () => {
+    const res = await fetchRunCases(numericRunId);
+    setRunCases(res.data);
+    setIncludedIds(new Set(res.data.map((runCase) => runCase.test_case_id)));
+  }, [numericRunId]);
+
+  const refreshProgress = useCallback(async () => {
+    try {
+      const progress = await fetchRunProgress(numericRunId);
+      setRun((current) => (current ? { ...current, progress } : current));
+    } catch (error: unknown) {
+      logError('Error fetching run progress', error);
+    }
+  }, [numericRunId]);
 
   const isSignedIn = tokenContext.isSignedIn();
   useEffect(() => {
     if (!isSignedIn) return;
 
     async function fetchDataEffect() {
-      if (!tokenContext.isSignedIn()) {
-        return;
-      }
-
       try {
-        await fetchRunAndStatusCount();
-        const foldersData = await fetchFolders(Number(projectId));
-        const tree = buildFolderTree(foldersData);
+        await Promise.all([loadRun(), loadRunCases()]);
+        const tree = buildFolderTree(await fetchFolders(numericProjectId));
         setTreeData(tree);
         setSelectedFolder(tree[0] ?? null);
-        initTestCases();
-        const membersData = await fetchProjectMembersForRun(tokenContext.token.access_token, projectId);
-        setMembers(membersData || []);
+        setMembers(await fetchMembers(numericProjectId));
       } catch (error: unknown) {
         logError('Error fetching run data', error);
       }
     }
 
     fetchDataEffect();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isSignedIn]);
+  }, [isSignedIn, loadRun, loadRunCases, numericProjectId]);
 
   useEffect(() => {
-    function onFilter() {
-      if (selectedFolder && selectedFolder.id) {
-        try {
-          const filteredData = testCases.filter((testCase) => testCase.folderId.toString() === selectedFolder.id);
-          setFilteredTestCases(filteredData);
-        } catch (error: unknown) {
-          logError('Error filtering test cases', error);
-        }
-      }
-    }
-
-    onFilter();
-  }, [selectedFolder, testCases]);
-
-  const handleChangeStatus = async (changeCaseId: number, newStatus: number) => {
-    setIsDirty(true);
-    const newTestCases = changeStatus(changeCaseId, newStatus, testCases);
-    setTestCases(newTestCases);
-  };
-
-  const handleIncludeExcludeCase = async (isInclude: boolean, clickedTestCaseId: number) => {
-    setIsDirty(true);
-    const keys = [clickedTestCaseId];
-    const newTestCases = includeExcludeTestCases(isInclude, keys, Number(runId), testCases);
-    setTestCases(newTestCases);
-  };
-
-  const handleBulkIncludeExcludeCases = async (isInclude: boolean) => {
-    setIsDirty(true);
-    let keys: number[] = [];
-    if (selectedKeys === 'all') {
-      keys = filteredTestCases.map((item) => item.id);
-    } else {
-      keys = Array.from(selectedKeys).map(Number);
-    }
-
-    const newTestCases = includeExcludeTestCases(isInclude, keys, Number(runId), testCases);
-    setTestCases(newTestCases);
-    setSelectedKeys(new Set([]));
-  };
-
-  const handleAssignCase = (runCaseId: number, userId: number | null) => {
-    setIsDirty(true);
-    setTestCases((current) =>
-      current.map((tc) => {
-        if (tc.RunCases && tc.RunCases[0]?.id === runCaseId) {
-          return { ...tc, RunCases: [{ ...tc.RunCases[0], assigneeUserId: userId }] };
-        }
-        return tc;
+    if (!selectedFolder) return;
+    let cancelled = false;
+    setIsLoadingCases(true);
+    fetchFolderCases(Number(selectedFolder.id), { per_page: 500 })
+      .then((res) => {
+        if (!cancelled) setFolderCases(res.data);
       })
-    );
-    setPendingAssignees((prev) => new Map(prev).set(runCaseId, userId));
+      .catch((error: unknown) => logError('Error fetching folder cases', error))
+      .finally(() => {
+        if (!cancelled) setIsLoadingCases(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedFolder]);
+
+  // Hasil yang dicatat dari panel detail ikut memperbarui tabel & progres.
+  useEffect(() => {
+    const onUpdated = (event: Event) => {
+      const { runCaseId, status } = (event as CustomEvent<RunCaseUpdatedDetail>).detail;
+      setRunCases((current) => current.map((rc) => (rc.id === runCaseId ? { ...rc, status } : rc)));
+      refreshProgress();
+    };
+    window.addEventListener(RUN_CASE_UPDATED_EVENT, onUpdated);
+    return () => window.removeEventListener(RUN_CASE_UPDATED_EVENT, onUpdated);
+  }, [refreshProgress]);
+
+  const rows = useMemo(
+    () => buildRows(folderCases, runCasesByCaseId, includedIds),
+    [folderCases, runCasesByCaseId, includedIds]
+  );
+  const visibleRows = useMemo(() => filterRows(rows, filter, myUserId), [rows, filter, myUserId]);
+
+  const selectedRows = (): RunCaseRow[] => {
+    if (selectedKeys === 'all') return visibleRows;
+    const keys = new Set(Array.from(selectedKeys).map(Number));
+    return visibleRows.filter((row) => keys.has(row.testCase.id));
   };
 
-  const handleBulkAssignCases = (userId: number | null) => {
-    let keys: number[] = [];
-    if (selectedKeys === 'all') {
-      keys = filteredTestCases.map((item) => item.id);
-    } else {
-      keys = Array.from(selectedKeys).map(Number);
-    }
+  /** Run case tersimpan & masih termasuk — hanya ini yang bisa dieksekusi/di-assign. */
+  const persistedRunCase = (row: RunCaseRow) => (row.isIncluded && row.runCase ? row.runCase : null);
 
-    const runCaseIds = keys
-      .map((caseId) => {
-        const tc = testCases.find((t) => t.id === caseId);
-        return tc?.RunCases?.[0]?.id;
-      })
-      .filter((id): id is number => typeof id === 'number' && id > 0);
+  const notifyError = (error: unknown) => {
+    logError('Run editor error', error);
+    addToast({
+      title: 'Error',
+      color: 'danger',
+      description: isApiError(error) ? error.message : messages.failedToSave,
+    });
+  };
 
-    if (runCaseIds.length === 0) return;
-
-    setIsDirty(true);
-    setTestCases((current) =>
-      current.map((tc) => {
-        if (tc.RunCases?.[0] && runCaseIds.includes(tc.RunCases[0].id)) {
-          return { ...tc, RunCases: [{ ...tc.RunCases[0], assigneeUserId: userId }] };
-        }
-        return tc;
-      })
-    );
-    setPendingAssignees((prev) => {
-      const next = new Map(prev);
-      runCaseIds.forEach((id) => next.set(id, userId));
+  const setIncluded = (caseIds: number[], include: boolean) => {
+    setIncludedIds((current) => {
+      const next = new Set(current);
+      caseIds.forEach((id) => (include ? next.add(id) : next.delete(id)));
       return next;
     });
-    // Defer clearing selection so the picker dropdown finishes closing before unmounting
+  };
+
+  const applyStatus = async (targets: RunCaseRow[], status: RunCaseStatusUid) => {
+    const persisted = targets.map(persistedRunCase).filter((rc): rc is ApiTestRunCase => rc !== null);
+    if (persisted.length < targets.length) {
+      addToast({ title: 'Info', color: 'warning', description: messages.pleaseSave });
+    }
+    if (persisted.length === 0) return;
+
+    try {
+      if (persisted.length === 1) {
+        await recordResult(persisted[0].id, { status });
+      } else {
+        await bulkRecordResults(
+          numericRunId,
+          persisted.map((rc) => rc.id),
+          status
+        );
+      }
+      const ids = new Set(persisted.map((rc) => rc.id));
+      setRunCases((current) => current.map((rc) => (ids.has(rc.id) ? { ...rc, status } : rc)));
+      await refreshProgress();
+      addToast({ title: 'Success', color: 'success', description: messages.resultRecorded });
+    } catch (error: unknown) {
+      notifyError(error);
+    }
+  };
+
+  const applyAssignee = async (runCaseIds: number[], userId: number | null) => {
+    if (runCaseIds.length === 0) return;
+    try {
+      await assignRunCases(numericRunId, runCaseIds, userId);
+      const assignee = userId ? (members.find((m) => m.user?.id === userId)?.user ?? null) : null;
+      const ids = new Set(runCaseIds);
+      setRunCases((current) => current.map((rc) => (ids.has(rc.id) ? { ...rc, assignee } : rc)));
+    } catch (error: unknown) {
+      notifyError(error);
+    }
+  };
+
+  const onBulkAssign = (userId: number | null) => {
+    const ids = selectedRows()
+      .map(persistedRunCase)
+      .filter((rc): rc is ApiTestRunCase => rc !== null)
+      .map((rc) => rc.id);
+    applyAssignee(ids, userId);
+    // Tunda pengosongan pilihan supaya dropdown sempat menutup sebelum di-unmount.
     setTimeout(() => setSelectedKeys(new Set([])), 0);
   };
 
   const onSave = async () => {
+    if (!form.name.trim()) {
+      setIsNameInvalid(true);
+      return;
+    }
     setIsUpdating(true);
     try {
-      await updateRun(tokenContext.token.access_token, testRun);
-      await updateRunCases(tokenContext.token.access_token, Number(runId), testCases);
-
-      if (pendingAssignees.size > 0) {
-        const grouped = new Map<number | null, number[]>();
-        pendingAssignees.forEach((userId, runCaseId) => {
-          const existing = grouped.get(userId) ?? [];
-          grouped.set(userId, [...existing, runCaseId]);
+      if (isFormDirty) {
+        const updated = await updateRun(numericRunId, {
+          name: form.name.trim(),
+          description: form.description || null,
+          status: form.status,
+          due_date: form.due_date || null,
         });
-        for (const [userId, ids] of Array.from(grouped.entries())) {
-          await assignRunCases(tokenContext.token.access_token, Number(runId), ids, userId);
-        }
-        setPendingAssignees(new Map());
+        setRun(updated);
+        setForm(toForm(updated));
       }
-
-      await initTestCases();
-
-      addToast({
-        title: 'Success',
-        color: 'success',
-        description: messages.updatedTestRun,
-      });
-      setIsDirty(false);
-    } catch (error) {
-      logError('Error saving run:', error);
-      addToast({
-        title: 'Error',
-        color: 'danger',
-        description: 'Failed to save run. Please try again.',
-      });
+      if (isCasesDirty) {
+        await syncRunCases(numericRunId, Array.from(includedIds));
+        await loadRunCases();
+        await refreshProgress();
+      }
+      addToast({ title: 'Success', color: 'success', description: messages.updatedTestRun });
+    } catch (error: unknown) {
+      notifyError(error);
     } finally {
       setIsUpdating(false);
     }
   };
 
-  // **************************************************************************
-  // Filter
-  // **************************************************************************
-  const [showFilter, setShowFilter] = useState(false);
-  const [activeFilterNum, setActiveFilterNum] = useState(0);
-
-  const onFilterChange = async (search: string, status: number[], tag: number[], assignee?: string) => {
-    if (isDirty) {
-      addToast({
-        title: 'Error',
-        color: 'danger',
-        description: messages.pleaseSave,
-      });
-      return;
-    }
-
-    const resolvedAssignee = assignee === 'me' ? String(tokenContext.token.user?.id ?? '') : (assignee ?? '');
-
-    setSearchFilter(search);
-    setStatusFilter(status);
-    setTagFilter(tag);
-    setAssigneeFilter(assignee ?? '');
-    setActiveFilterNum((search ? 1 : 0) + (status.length > 0 ? 1 : 0) + (tag.length > 0 ? 1 : 0) + (assignee ? 1 : 0));
-    await initTestCases(search, status.map(String), tag.map(String), resolvedAssignee || undefined);
-  };
+  const activeFilterNum = countActiveFilters(filter);
+  const hasSelection = selectedKeys === 'all' || selectedKeys.size > 0;
 
   return (
     <>
-      <div className="border-b-1 dark:border-neutral-700 w-full p-3 flex items-center justify-between">
-        <div className="flex items-center">
+      <div className="border-b-1 dark:border-neutral-700 w-full p-3 flex flex-wrap gap-2 items-center justify-between">
+        <div className="flex items-center min-w-0">
           <Tooltip content={messages.backToRuns}>
             <Button
               isIconOnly
               size="sm"
+              aria-label={messages.backToRuns}
               className="rounded-full bg-neutral-50 dark:bg-neutral-600"
               onPress={() => router.push(`/projects/${projectId}/runs`, { locale: locale })}
             >
               <ArrowLeft size={16} />
             </Button>
           </Tooltip>
-          <h3 className="font-bold ms-2">{testRun.name}</h3>
+          <h3 className="font-bold ms-2 truncate">{run?.name}</h3>
         </div>
-        <div className="flex items-center">
+        <div className="flex items-center gap-2">
           <Popover placement="bottom" isOpen={showFilter} onOpenChange={(open) => setShowFilter(open)}>
             <Badge
               color="danger"
@@ -359,7 +363,6 @@ export default function RunEditor({
                   endContent={<ChevronDown size={16} />}
                   size="sm"
                   variant="bordered"
-                  className="me-2"
                 >
                   {messages.filter}
                 </Button>
@@ -369,15 +372,13 @@ export default function RunEditor({
               <TestRunFilter
                 messages={messages}
                 testRunCaseStatusMessages={testRunCaseStatusMessages}
-                activeSearchFilter={searchFilter}
-                activeStatusFilters={statusFilter}
-                activeTagFilters={tagFilter}
-                activeAssigneeFilter={assigneeFilter}
+                activeFilter={filter}
                 projectId={projectId}
                 members={members}
-                onFilterChange={(newTitleFilter, newStatusFilters, newTagFilters, newAssigneeFilter) => {
+                onFilterChange={(next) => {
                   setShowFilter(false);
-                  onFilterChange(newTitleFilter, newStatusFilters, newTagFilters, newAssigneeFilter);
+                  setSelectedKeys(new Set([]));
+                  setFilter(next);
                 }}
               />
             </PopoverContent>
@@ -387,34 +388,33 @@ export default function RunEditor({
               <Button
                 variant="bordered"
                 size="sm"
-                className="me-2"
                 startContent={<FileDown size={16} />}
                 endContent={<ChevronDown size={16} />}
               >
                 {messages.export}
               </Button>
             </DropdownTrigger>
-            <DropdownMenu disallowEmptySelection aria-label="Export options">
+            <DropdownMenu aria-label="Export options">
               <DropdownItem
-                key="xml"
+                key="junit"
                 startContent={<FileCode size={16} />}
-                onPress={() => exportRun(tokenContext.token.access_token, Number(testRun.id), 'xml')}
+                onPress={() => exportRun(numericRunId, 'junit').catch(notifyError)}
               >
-                xml
+                JUnit XML
               </DropdownItem>
               <DropdownItem
                 key="json"
                 startContent={<FileJson size={16} />}
-                onPress={() => exportRun(tokenContext.token.access_token, Number(testRun.id), 'json')}
+                onPress={() => exportRun(numericRunId, 'json').catch(notifyError)}
               >
-                json
+                JSON
               </DropdownItem>
               <DropdownItem
                 key="csv"
                 startContent={<FileSpreadsheet size={16} />}
-                onPress={() => exportRun(tokenContext.token.access_token, Number(testRun.id), 'csv')}
+                onPress={() => exportRun(numericRunId, 'csv').catch(notifyError)}
               >
-                csv
+                CSV
               </DropdownItem>
             </DropdownMenu>
           </Dropdown>
@@ -425,7 +425,7 @@ export default function RunEditor({
               </Badge>
             }
             size="sm"
-            isDisabled={!tokenContext.isProjectReporter(Number(projectId))}
+            isDisabled={!canReport || !run}
             color="primary"
             isLoading={isUpdating}
             onPress={onSave}
@@ -435,133 +435,176 @@ export default function RunEditor({
         </div>
       </div>
 
-      <div className="container mx-auto max-w-5xl pt-6 px-6 flex-grow">
-        <div className="flex">
-          <div>
-            <div className="w-96 h-72">
-              <div className="flex items-center">
-                <h4 className="font-bold">{messages.progress}</h4>
-                <Tooltip content={messages.refresh}>
-                  <Button
-                    isIconOnly
-                    size="sm"
-                    className="rounded-full bg-transparent ms-1"
-                    onPress={fetchRunAndStatusCount}
-                  >
-                    <RotateCw size={16} />
-                  </Button>
-                </Tooltip>
-              </div>
-
+      <div className="container mx-auto max-w-5xl pt-6 px-4 sm:px-6 flex-grow">
+        <div className="flex flex-col lg:flex-row gap-6">
+          <div className="w-full lg:w-80 shrink-0">
+            <div className="flex items-center">
+              <h4 className="font-bold">{messages.progress}</h4>
+              <Tooltip content={messages.refresh}>
+                <Button
+                  isIconOnly
+                  size="sm"
+                  aria-label={messages.refresh}
+                  className="rounded-full bg-transparent ms-1"
+                  onPress={refreshProgress}
+                >
+                  <RotateCw size={16} />
+                </Button>
+              </Tooltip>
+            </div>
+            <div className="h-64">
               <RunProgressChart
-                statusCounts={runStatusCounts}
+                progress={run?.progress ?? null}
                 testRunCaseStatusMessages={testRunCaseStatusMessages}
                 theme={theme}
               />
             </div>
+            {run && (
+              <p className="text-sm text-default-500">
+                {messages.executed}: {run.progress.executed}/{run.progress.total}
+                {run.progress.pass_rate !== null && ` · ${messages.passRate}: ${run.progress.pass_rate}%`}
+              </p>
+            )}
           </div>
-          <div className="flex-grow">
+          <div className="flex-grow min-w-0">
             <Input
               size="sm"
               type="text"
               variant="bordered"
               label={messages.title}
-              value={testRun.name}
+              value={form.name}
+              isDisabled={!canReport}
               isInvalid={isNameInvalid}
               errorMessage={isNameInvalid ? messages.pleaseEnter : ''}
-              onChange={(e) => {
-                setTestRun({ ...testRun, name: e.target.value });
+              maxLength={255}
+              onValueChange={(value) => {
+                setIsNameInvalid(false);
+                setForm({ ...form, name: value });
               }}
-              className="mt-3"
             />
 
-            <Textarea
-              size="sm"
-              variant="bordered"
-              label={messages.description}
-              value={testRun.description}
-              onValueChange={(changeValue) => {
-                setTestRun({ ...testRun, description: changeValue });
-              }}
-              className="mt-3"
-            />
+            <div className="mt-3">
+              {run && (
+                <RichTextEditor
+                  label={messages.description}
+                  value={form.description}
+                  isDisabled={!canReport}
+                  onChange={(html) => setForm((current) => ({ ...current, description: html }))}
+                />
+              )}
+            </div>
 
-            <div>
+            <div className="flex flex-wrap gap-3 mt-3">
               <Select
                 size="sm"
                 variant="bordered"
-                selectedKeys={[testRunStatus[testRun.state].uid]}
-                onSelectionChange={(newSelection) => {
-                  if (newSelection !== 'all' && newSelection.size !== 0) {
-                    const selectedUid = Array.from(newSelection)[0];
-                    const index = testRunStatus.findIndex((template) => template.uid === selectedUid);
-                    setTestRun({ ...testRun, state: index });
+                label={messages.status}
+                className="max-w-xs"
+                isDisabled={!canReport}
+                selectedKeys={[form.status]}
+                onSelectionChange={(selection) => {
+                  if (selection !== 'all' && selection.size > 0) {
+                    setForm({ ...form, status: Array.from(selection)[0] as RunStatusUid });
                   }
                 }}
-                label={messages.status}
-                className="mt-3 max-w-xs"
               >
                 {testRunStatus.map((status) => (
                   <SelectItem key={status.uid}>{runStatusMessages[status.uid]}</SelectItem>
                 ))}
               </Select>
+              <Input
+                size="sm"
+                type="date"
+                variant="bordered"
+                label={messages.dueDate}
+                className="max-w-48"
+                isDisabled={!canReport}
+                value={form.due_date}
+                onValueChange={(value) => setForm({ ...form, due_date: value })}
+              />
             </div>
           </div>
         </div>
 
         <Divider className="my-6" />
-        <div className="flex items-center justify-between">
-          <h6 className="h-8 font-bold">{messages.selectTestCase}</h6>
-          <div className="flex items-center gap-2">
-            {(selectedKeys === 'all' || selectedKeys.size > 0) && (
-              <>
-                {isManager && (
-                  <AssigneePicker
-                    isAvatarOnly={false}
-                    assigneeUserId={null}
-                    members={members}
-                    isDisabled={false}
-                    unassignedLabel={messages.unassigned}
-                    searchPlaceholder={messages.searchAssignee}
-                    triggerLabel={messages.assignSelected}
-                    onAssign={(userId) => handleBulkAssignCases(userId)}
-                  />
-                )}
-                <Dropdown>
-                  <DropdownTrigger>
-                    <Button
-                      size="sm"
-                      isDisabled={!tokenContext.isProjectReporter(Number(projectId))}
-                      color="primary"
-                      endContent={<ChevronDown size={16} />}
-                    >
-                      {messages.testCaseSelection}
-                    </Button>
-                  </DropdownTrigger>
-                  <DropdownMenu aria-label="test case select actions">
+        <div className="flex flex-wrap gap-2 items-center justify-between">
+          <h6 className="h-8 font-bold flex items-center">{messages.selectTestCase}</h6>
+          {hasSelection && (
+            <div className="flex flex-wrap items-center gap-2">
+              {canManage && (
+                <AssigneePicker
+                  isAvatarOnly={false}
+                  assigneeUserId={null}
+                  members={members}
+                  isDisabled={false}
+                  unassignedLabel={messages.unassigned}
+                  searchPlaceholder={messages.searchAssignee}
+                  triggerLabel={messages.assignSelected}
+                  onAssign={onBulkAssign}
+                />
+              )}
+              <Dropdown>
+                <DropdownTrigger>
+                  <Button size="sm" variant="bordered" isDisabled={!canReport} endContent={<ChevronDown size={16} />}>
+                    {messages.setStatus}
+                  </Button>
+                </DropdownTrigger>
+                <DropdownMenu aria-label="bulk status">
+                  {testRunCaseStatus.map((status) => (
                     <DropdownItem
-                      key="include"
-                      startContent={<CopyPlus size={16} />}
-                      onPress={() => handleBulkIncludeExcludeCases(true)}
+                      key={status.uid}
+                      startContent={<RunCaseStatus uid={status.uid} />}
+                      onPress={() => {
+                        applyStatus(selectedRows(), status.uid);
+                        setSelectedKeys(new Set([]));
+                      }}
                     >
-                      {messages.includeInRun}
+                      {testRunCaseStatusMessages[status.uid]}
                     </DropdownItem>
-                    <DropdownItem
-                      key="exclude"
-                      startContent={<CopyMinus size={16} />}
-                      onPress={() => handleBulkIncludeExcludeCases(false)}
-                    >
-                      {messages.excludeFromRun}
-                    </DropdownItem>
-                  </DropdownMenu>
-                </Dropdown>
-              </>
-            )}
-          </div>
+                  ))}
+                </DropdownMenu>
+              </Dropdown>
+              <Dropdown>
+                <DropdownTrigger>
+                  <Button size="sm" isDisabled={!canReport} color="primary" endContent={<ChevronDown size={16} />}>
+                    {messages.testCaseSelection}
+                  </Button>
+                </DropdownTrigger>
+                <DropdownMenu aria-label="test case select actions">
+                  <DropdownItem
+                    key="include"
+                    startContent={<CopyPlus size={16} />}
+                    onPress={() => {
+                      setIncluded(
+                        selectedRows().map((row) => row.testCase.id),
+                        true
+                      );
+                      setSelectedKeys(new Set([]));
+                    }}
+                  >
+                    {messages.includeInRun}
+                  </DropdownItem>
+                  <DropdownItem
+                    key="exclude"
+                    startContent={<CopyMinus size={16} />}
+                    onPress={() => {
+                      setIncluded(
+                        selectedRows().map((row) => row.testCase.id),
+                        false
+                      );
+                      setSelectedKeys(new Set([]));
+                    }}
+                  >
+                    {messages.excludeFromRun}
+                  </DropdownItem>
+                </DropdownMenu>
+              </Dropdown>
+            </div>
+          )}
         </div>
 
-        <div className="mt-3 flex rounded-small border-2 dark:border-neutral-700 mb-12">
-          <div className="w-3/12 border-r-1 dark:border-neutral-700">
+        <div className="mt-3 flex flex-col md:flex-row rounded-small border-2 dark:border-neutral-700 mb-12">
+          <div className="md:w-3/12 border-b-1 md:border-b-0 md:border-r-1 dark:border-neutral-700">
             <Tree
               data={treeData}
               className="w-full"
@@ -606,26 +649,30 @@ export default function RunEditor({
               )}
             </Tree>
           </div>
-          <div className="w-9/12 overflow-x-auto">
-            <TestCaseSelector
-              projectId={projectId}
-              runId={runId}
-              locale={locale}
-              cases={filteredTestCases}
-              isDisabled={!tokenContext.isProjectReporter(Number(projectId))}
-              isManager={isManager}
-              members={members}
-              selectedKeys={selectedKeys}
-              onSelectionChange={setSelectedKeys}
-              onChangeStatus={handleChangeStatus}
-              onIncludeCase={(includeTestId) => handleIncludeExcludeCase(true, includeTestId)}
-              onExcludeCase={(excludeCaseId) => handleIncludeExcludeCase(false, excludeCaseId)}
-              onAssignCase={handleAssignCase}
-              messages={messages}
-              testRunCaseStatusMessages={testRunCaseStatusMessages}
-              priorityMessages={priorityMessages}
-              testTypeMessages={testTypeMessages}
-            />
+          <div className="md:w-9/12 overflow-x-auto">
+            {isLoadingCases ? (
+              <div className="flex justify-center p-6">
+                <Spinner size="sm" />
+              </div>
+            ) : (
+              <TestCaseSelector
+                projectId={projectId}
+                runId={runId}
+                locale={locale}
+                rows={visibleRows}
+                canReport={canReport}
+                canManage={canManage}
+                members={members}
+                selectedKeys={selectedKeys}
+                onSelectionChange={setSelectedKeys}
+                onChangeStatus={(row, status) => applyStatus([row], status)}
+                onIncludeCase={(caseId, include) => setIncluded([caseId], include)}
+                onAssignCase={(runCaseId, userId) => applyAssignee([runCaseId], userId)}
+                messages={messages}
+                testRunCaseStatusMessages={testRunCaseStatusMessages}
+                priorityMessages={priorityMessages}
+              />
+            )}
           </div>
         </div>
       </div>
