@@ -20,6 +20,7 @@ interface FolderItemProps {
   openDialogForCreate: (folderId: number | null) => void;
   onEditClick: (folder: FolderType) => void;
   onDeleteClick: (folderId: number) => void;
+  onDuplicateClick: (folderId: number) => void;
 }
 
 export default function FolderItem({
@@ -32,6 +33,7 @@ export default function FolderItem({
   openDialogForCreate,
   onEditClick,
   onDeleteClick,
+  onDuplicateClick,
 }: FolderItemProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -66,6 +68,7 @@ export default function FolderItem({
         isDisabled={!context.isProjectDeveloper(Number(projectId))}
         onEditClick={onEditClick}
         onDeleteClick={onDeleteClick}
+        onDuplicateClick={onDuplicateClick}
         messages={messages}
       />
     </>
@@ -85,7 +88,12 @@ export default function FolderItem({
       onClick={() => handleClick()}
       toggleButton={toggleButton}
       icon={<Folder size={20} color="#F7C24E" fill="#F7C24E" className="flex-shrink-0" />}
-      label={node.data.name}
+      label={
+        <span className="flex items-center gap-2 min-w-0">
+          <span className="truncate">{node.data.name}</span>
+          <span className="text-xs text-neutral-500">{node.data.casesCount}</span>
+        </span>
+      }
       actions={actions}
     />
   );

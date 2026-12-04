@@ -1,5 +1,5 @@
 import { logError } from './errorHandler';
-import { AttachmentType } from '@/types/case';
+import { AttachmentType } from '@/types/legacyCase';
 import Config from '@/config/config';
 const apiServer = Config.apiServer;
 

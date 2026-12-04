@@ -58,6 +58,12 @@ export default function Page({ params }: { params: { projectId: string; folderId
     maxFileSize: t('max_file_size'),
     casesImported: t('cases_imported'),
     createMore: t('create_more'),
+    duplicate: t('duplicate'),
+    caseDuplicated: t('case_duplicated'),
+    casesDeleted: t('cases_deleted'),
+    automationStatus: t('automation_status'),
+    externalId: t('external_id'),
+    importErrors: t('import_errors'),
   };
 
   const priorityTranslation = useTranslations('Priority');
@@ -77,7 +83,7 @@ export default function Page({ params }: { params: { projectId: string; folderId
     functional: testTypeTranslation('functional'),
     acceptance: testTypeTranslation('acceptance'),
     usability: testTypeTranslation('usability'),
-    smokeSanity: testTypeTranslation('smoke_sanity'),
+    smoke_sanity: testTypeTranslation('smoke_sanity'),
     compatibility: testTypeTranslation('compatibility'),
     destructive: testTypeTranslation('destructive'),
     regression: testTypeTranslation('regression'),

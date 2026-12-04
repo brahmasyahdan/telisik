@@ -1,77 +1,103 @@
-import { Textarea, Button, Tooltip, Avatar } from '@heroui/react';
-import { Plus, Trash } from 'lucide-react';
+import { Button, Tooltip, Avatar } from '@heroui/react';
+import { ArrowDown, ArrowUp, Plus, Trash } from 'lucide-react';
+import RichTextEditor from '@/components/RichTextEditor';
 import { CaseMessages, StepType } from '@/types/case';
 
 type Props = {
   isDisabled: boolean;
   steps: StepType[];
-  onStepUpdate: (stepId: number, step: StepType) => void;
-  onStepPlus: (newStepNo: number) => void;
-  onStepDelete: (stepId: number) => void;
+  onChange: (steps: StepType[]) => void;
   messages: CaseMessages;
 };
 
-export default function StepsEditor({ isDisabled, steps, onStepUpdate, onStepPlus, onStepDelete, messages }: Props) {
-  // sort steps by junction table's column
-  const sortedSteps = steps.slice().sort((a, b) => {
-    const stepNoA = a.caseSteps.stepNo;
-    const stepNoB = b.caseSteps.stepNo;
-    return stepNoA - stepNoB;
-  });
+let uidCounter = 0;
+export function newStep(action = '', expected = ''): StepType {
+  uidCounter += 1;
+  return { uid: `step-${Date.now()}-${uidCounter}`, action, expected };
+}
 
-  // filter steps
-  const filteredSteps = sortedSteps.filter((entry) => entry.editState !== 'deleted');
+/** Editor langkah test case. Urutan array = nomor langkah. */
+export default function CaseStepsEditor({ isDisabled, steps, onChange, messages }: Props) {
+  const update = (index: number, patch: Partial<StepType>) =>
+    onChange(steps.map((step, i) => (i === index ? { ...step, ...patch } : step)));
+  const insertAfter = (index: number) => onChange([...steps.slice(0, index + 1), newStep(), ...steps.slice(index + 1)]);
+  const remove = (index: number) => onChange(steps.filter((_, i) => i !== index));
+  const move = (index: number, delta: number) => {
+    const target = index + delta;
+    if (target < 0 || target >= steps.length) return;
+    const next = [...steps];
+    [next[index], next[target]] = [next[target], next[index]];
+    onChange(next);
+  };
 
   return (
     <>
-      {filteredSteps.map((step, index) => (
-        <div key={index} className="flex items-center my-1">
-          <Avatar className="me-2" size="sm" name={step.caseSteps.stepNo.toString()} />
-          <div key={step.id} className="grow flex gap-2">
-            <div className="w-1/2">
-              <Textarea
-                size="sm"
-                variant="bordered"
+      {steps.map((step, index) => (
+        <div key={step.uid} className="flex items-start my-2 gap-2">
+          <Avatar className="mt-7 shrink-0" size="sm" name={String(index + 1)} />
+          <div className="grow flex flex-col md:flex-row gap-2 min-w-0">
+            <div className="md:w-1/2">
+              <RichTextEditor
                 label={messages.detailsOfTheStep}
-                value={step.step}
-                onValueChange={(changeValue) => {
-                  onStepUpdate(step.id, { ...step, step: changeValue });
-                }}
+                value={step.action}
+                isDisabled={isDisabled}
+                minHeightClass="min-h-16"
+                onChange={(html) => update(index, { action: html })}
               />
             </div>
-            <div className="w-1/2">
-              <Textarea
-                size="sm"
-                variant="bordered"
+            <div className="md:w-1/2">
+              <RichTextEditor
                 label={messages.expectedResult}
-                value={step.result}
-                onValueChange={(changeValue) => {
-                  onStepUpdate(step.id, { ...step, result: changeValue });
-                }}
+                value={step.expected}
+                isDisabled={isDisabled}
+                minHeightClass="min-h-16"
+                onChange={(html) => update(index, { expected: html })}
               />
             </div>
           </div>
-          <div className="flex flex-col">
-            <Tooltip content={messages.deleteThisStep} placement="left">
-              <Button
-                isIconOnly
-                size="sm"
-                isDisabled={isDisabled}
-                className="bg-transparent rounded-full"
-                onPress={() => onStepDelete(step.id)}
-              >
-                <Trash size={16} />
-              </Button>
-            </Tooltip>
+          <div className="flex flex-col mt-6 shrink-0">
             <Tooltip content={messages.insertStep} placement="left">
               <Button
                 isIconOnly
                 isDisabled={isDisabled}
                 size="sm"
                 className="bg-transparent rounded-full"
-                onPress={() => onStepPlus(step.caseSteps.stepNo + 1)}
+                aria-label={messages.insertStep}
+                onPress={() => insertAfter(index)}
               >
                 <Plus size={16} />
+              </Button>
+            </Tooltip>
+            <Button
+              isIconOnly
+              isDisabled={isDisabled || index === 0}
+              size="sm"
+              className="bg-transparent rounded-full"
+              aria-label="move up"
+              onPress={() => move(index, -1)}
+            >
+              <ArrowUp size={16} />
+            </Button>
+            <Button
+              isIconOnly
+              isDisabled={isDisabled || index === steps.length - 1}
+              size="sm"
+              className="bg-transparent rounded-full"
+              aria-label="move down"
+              onPress={() => move(index, 1)}
+            >
+              <ArrowDown size={16} />
+            </Button>
+            <Tooltip content={messages.deleteThisStep} placement="left">
+              <Button
+                isIconOnly
+                size="sm"
+                isDisabled={isDisabled}
+                className="bg-transparent rounded-full"
+                aria-label={messages.deleteThisStep}
+                onPress={() => remove(index)}
+              >
+                <Trash size={16} />
               </Button>
             </Tooltip>
           </div>

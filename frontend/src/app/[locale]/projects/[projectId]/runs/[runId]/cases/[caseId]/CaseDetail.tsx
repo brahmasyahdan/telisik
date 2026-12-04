@@ -1,8 +1,9 @@
 'use client';
 
 import { Textarea, Chip } from '@heroui/react';
-import { templates, testTypes } from '@/config/selection';
-import type { CaseType } from '@/types/case';
+import { testTypes } from '@/config/selection';
+import { legacyPriorityUid } from '@/types/legacyCase';
+import type { CaseType } from '@/types/legacyCase';
 import type { RunDetailMessages } from '@/types/run';
 import type { PriorityMessages } from '@/types/priority';
 import type { TestTypeMessages } from '@/types/testType';
@@ -45,7 +46,7 @@ export default function CaseDetail({
 
       <div className="mb-4">
         <p className="font-bold">{messages.priority}</p>
-        <TestCasePriority priorityValue={testCase.priority} priorityMessages={priorityMessages} />
+        <TestCasePriority priorityValue={legacyPriorityUid(testCase.priority)} priorityMessages={priorityMessages} />
       </div>
 
       <div className="mb-4">
@@ -66,7 +67,7 @@ export default function CaseDetail({
         </div>
       </div>
 
-      {templates[testCase.template].uid === 'text' ? (
+      {testCase.template === 0 ? (
         <>
           <p className="font-bold mt-2">{messages.testDetail}</p>
           <div className="flex gap-2 my-2">

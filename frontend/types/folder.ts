@@ -1,21 +1,14 @@
-import { CaseType } from './case';
+import type { ApiFolder } from './api';
 
-export type FolderType = {
-  id: number;
-  name: string;
-  detail: string;
-  projectId: number;
-  parentFolderId: number | null;
-  createdAt: string;
-  updatedAt: string;
-  Cases: CaseType[]; // additional property
-};
+export type FolderType = ApiFolder;
 
 export type FoldersMessages = {
   folder: string;
   newFolder: string;
   editFolder: string;
   deleteFolder: string;
+  duplicateFolder: string;
+  folderDuplicated: string;
   folderName: string;
   folderDetail: string;
   close: string;
@@ -29,9 +22,9 @@ export type FoldersMessages = {
 export type TreeNodeData = {
   id: string;
   name: string;
-  detail: string;
-  parentFolderId: number | null;
+  parentId: number | null;
   projectId: number;
+  casesCount: number;
   folderData: FolderType;
   children?: TreeNodeData[];
 };

@@ -1,4 +1,6 @@
-type PriorityUidType = 'critical' | 'high' | 'medium' | 'low';
+import type { PriorityUid } from './api/testCase';
+
+type PriorityUidType = PriorityUid;
 
 type PriorityType = {
   uid: PriorityUidType;

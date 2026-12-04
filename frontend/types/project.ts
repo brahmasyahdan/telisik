@@ -1,4 +1,4 @@
-import { FolderType } from './folder';
+import type { LegacyFolderType } from './legacyCase';
 import { RunType } from './run';
 
 import type { ApiProject } from './api';
@@ -18,7 +18,7 @@ export type LegacyHomeProjectType = {
   userId: number;
   createdAt: string;
   updatedAt: string;
-  Folders: FolderType[];
+  Folders: LegacyFolderType[];
   Runs: RunType[];
 };
 

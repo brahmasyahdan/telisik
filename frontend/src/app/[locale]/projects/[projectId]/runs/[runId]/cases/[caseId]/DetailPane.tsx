@@ -9,7 +9,7 @@ import History from '@/components/History';
 import { TokenContext } from '@/utils/TokenProvider';
 import { fetchCase } from '@/utils/caseControl';
 import { logError } from '@/utils/errorHandler';
-import type { CaseType, StepType } from '@/types/case';
+import type { CaseType, StepType } from '@/types/legacyCase';
 import type { RunCaseType, RunDetailMessages } from '@/types/run';
 import type { PriorityMessages } from '@/types/priority';
 import type { TestTypeMessages } from '@/types/testType';
@@ -114,7 +114,7 @@ export default function TestCaseDetailPane({
           <Tab key="comments" title={messages.comments}>
             <Comments
               projectId={projectId}
-              commentableType="RunCase"
+              commentableType="run-cases"
               commentableId={runCaseId}
               messages={commentMessages}
             />

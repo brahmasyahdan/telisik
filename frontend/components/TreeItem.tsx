@@ -7,7 +7,7 @@ interface TreeItemProps {
   onClick: () => void;
   toggleButton?: ReactNode;
   icon: ReactNode;
-  label: string;
+  label: ReactNode;
   actions?: ReactNode;
   className?: string;
 }

@@ -1,4 +1,4 @@
-import { useState, useEffect, useContext } from 'react';
+import { useState, useEffect } from 'react';
 import {
   Button,
   Dropdown,
@@ -10,13 +10,12 @@ import {
   addToast,
 } from '@heroui/react';
 import { SearchIcon, ChevronDown, Circle } from 'lucide-react';
-import { PriorityMessages } from '@/types/priority';
-import { TestTypeMessages } from '@/types/testType';
+import { PriorityMessages, PriorityUidType } from '@/types/priority';
+import { TestTypeMessages, TestTypeUidType } from '@/types/testType';
 import { CasesMessages } from '@/types/case';
 import { priorities, testTypes } from '@/config/selection';
 import { TagType } from '@/types/tag';
-import { fetchTags } from '@/utils/tagsControls';
-import { TokenContext } from '@/utils/TokenProvider';
+import { fetchTags } from '@/lib/api/tags';
 import { logError } from '@/utils/errorHandler';
 
 type TestCaseFilterProps = {
@@ -24,11 +23,11 @@ type TestCaseFilterProps = {
   priorityMessages: PriorityMessages;
   testTypeMessages: TestTypeMessages;
   activeSearchFilter: string;
-  activePriorityFilters: number[];
-  activeTypeFilters: number[];
+  activePriorityFilters: PriorityUidType[];
+  activeTypeFilters: TestTypeUidType[];
   activeTagFilters: number[];
   projectId: string;
-  onFilterChange: (search: string, priorities: number[], types: number[], tags: number[]) => void;
+  onFilterChange: (search: string, priorities: PriorityUidType[], types: TestTypeUidType[], tags: number[]) => void;
 };
 
 type Tag = Pick<TagType, 'id' | 'name'>;
@@ -44,7 +43,6 @@ export default function TestCaseFilter({
   onFilterChange,
   projectId,
 }: TestCaseFilterProps) {
-  const tokenContext = useContext(TokenContext);
   const [search, setSearch] = useState<string>('');
   const [selectedPriorities, setSelectedPriorities] = useState<Selection>(new Set([]));
   const [selectedTypes, setSelectedTypes] = useState<Selection>(new Set([]));
@@ -54,15 +52,14 @@ export default function TestCaseFilter({
   useEffect(() => {
     const fetchDataEffect = async () => {
       try {
-        const tagsResponse = (await fetchTags(tokenContext.token.access_token, projectId)) || [];
-        setTags(tagsResponse);
+        setTags(await fetchTags(Number(projectId)));
       } catch (error) {
         logError('Error fetching case tags', error);
         addToast({ title: 'Error', description: 'Error fetching tags', color: 'danger' });
       }
     };
     fetchDataEffect();
-  }, [projectId, tokenContext.token.access_token]);
+  }, [projectId]);
 
   useEffect(() => {
     if (activeTagFilters.length > 0) {
@@ -78,21 +75,11 @@ export default function TestCaseFilter({
   }, [activeSearchFilter]);
 
   useEffect(() => {
-    if (activePriorityFilters.length > 0) {
-      const activeKeys = activePriorityFilters.map((index) => priorities[index]?.uid).filter(Boolean);
-      setSelectedPriorities(new Set(activeKeys));
-    } else {
-      setSelectedPriorities(new Set([]));
-    }
+    setSelectedPriorities(new Set(activePriorityFilters));
   }, [activePriorityFilters]);
 
   useEffect(() => {
-    if (activeTypeFilters.length > 0) {
-      const activeKeys = activeTypeFilters.map((index) => testTypes[index]?.uid).filter(Boolean);
-      setSelectedTypes(new Set(activeKeys));
-    } else {
-      setSelectedTypes(new Set([]));
-    }
+    setSelectedTypes(new Set(activeTypeFilters));
   }, [activeTypeFilters]);
 
   const handlePrioritySelectionChange = (keys: Selection) => {
@@ -104,19 +91,10 @@ export default function TestCaseFilter({
   };
 
   const handleApplyFilter = () => {
-    let priorityIndices: number[] = [];
-    if (selectedPriorities !== 'all' && selectedPriorities.size > 0) {
-      priorityIndices = Array.from(selectedPriorities)
-        .map((key) => priorities.findIndex((priority) => priority.uid === key))
-        .filter((index) => index !== -1);
-    }
-
-    let typeIndices: number[] = [];
-    if (selectedTypes !== 'all' && selectedTypes.size > 0) {
-      typeIndices = Array.from(selectedTypes)
-        .map((key) => testTypes.findIndex((type) => type.uid === key))
-        .filter((index) => index !== -1);
-    }
+    const selectedPriorityUids =
+      selectedPriorities === 'all' ? [] : priorities.map((p) => p.uid).filter((uid) => selectedPriorities.has(uid));
+    const selectedTypeUids =
+      selectedTypes === 'all' ? [] : testTypes.map((t) => t.uid).filter((uid) => selectedTypes.has(uid));
 
     let tagIds: number[] = [];
     if (selectedTags !== 'all' && selectedTags.size > 0) {
@@ -125,12 +103,13 @@ export default function TestCaseFilter({
         .filter((id) => !isNaN(id));
     }
 
-    onFilterChange(search, priorityIndices, typeIndices, tagIds);
+    onFilterChange(search, selectedPriorityUids, selectedTypeUids, tagIds);
   };
 
   const handleClearFilter = () => {
     setSelectedPriorities(new Set([]));
     setSelectedTypes(new Set([]));
+    setSelectedTags(new Set([]));
     onFilterChange('', [], [], []);
   };
 

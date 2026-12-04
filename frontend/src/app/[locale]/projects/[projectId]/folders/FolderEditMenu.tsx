@@ -8,15 +8,23 @@ type Props = {
   isDisabled: boolean;
   onEditClick: (folder: FolderType) => void;
   onDeleteClick: (deleteFolderId: number) => void;
+  onDuplicateClick: (folderId: number) => void;
   messages: FoldersMessages;
 };
 
-export default function FolderEditMenu({ folder, isDisabled, onEditClick, onDeleteClick, messages }: Props) {
+export default function FolderEditMenu({
+  folder,
+  isDisabled,
+  onEditClick,
+  onDeleteClick,
+  onDuplicateClick,
+  messages,
+}: Props) {
   const [disabledKeys, setDisabledKeys] = useState<string[]>([]);
 
   useEffect(() => {
     if (isDisabled) {
-      setDisabledKeys(['edit', 'delete']);
+      setDisabledKeys(['edit', 'duplicate', 'delete']);
     } else {
       setDisabledKeys([]);
     }
@@ -32,6 +40,9 @@ export default function FolderEditMenu({ folder, isDisabled, onEditClick, onDele
       <DropdownMenu aria-label="Static Actions" disabledKeys={disabledKeys}>
         <DropdownItem key="edit" onPress={() => onEditClick(folder)}>
           {messages.editFolder}
+        </DropdownItem>
+        <DropdownItem key="duplicate" onPress={() => onDuplicateClick(folder.id)}>
+          {messages.duplicateFolder}
         </DropdownItem>
         <DropdownItem key="delete" className="text-danger" color="danger" onPress={() => onDeleteClick(folder.id)}>
           {messages.deleteFolder}

@@ -98,7 +98,7 @@ export default function RunLayout({
     functional: tt('functional'),
     acceptance: tt('acceptance'),
     usability: tt('usability'),
-    smokeSanity: tt('smoke_sanity'),
+    smoke_sanity: tt('smoke_sanity'),
     compatibility: tt('compatibility'),
     destructive: tt('destructive'),
     regression: tt('regression'),

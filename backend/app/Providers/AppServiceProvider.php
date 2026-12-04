@@ -2,9 +2,15 @@
 
 namespace App\Providers;
 
+use App\Models\Attachment;
+use App\Models\CaseTemplate;
+use App\Models\Comment;
+use App\Models\CustomField;
+use App\Models\Folder;
 use App\Models\Project;
 use App\Models\ProjectMember;
 use App\Models\Tag;
+use App\Models\TestCase;
 use App\Models\User;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
@@ -36,6 +42,12 @@ class AppServiceProvider extends ServiceProvider
             'project' => Project::class,
             'project_member' => ProjectMember::class,
             'tag' => Tag::class,
+            'folder' => Folder::class,
+            'test_case' => TestCase::class,
+            'custom_field' => CustomField::class,
+            'case_template' => CaseTemplate::class,
+            'attachment' => Attachment::class,
+            'comment' => Comment::class,
         ]);
 
         RateLimiter::for('api', function (Request $request) {

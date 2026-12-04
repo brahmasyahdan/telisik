@@ -3,21 +3,22 @@ import { useState, ChangeEvent, DragEvent } from 'react';
 import { Button, Modal, ModalContent, ModalHeader, ModalBody, ModalFooter, Spinner, Alert } from '@heroui/react';
 import { ArrowUpFromLine } from 'lucide-react';
 import { CasesMessages } from '@/types/case';
-import { importCases } from '@/utils/caseControl';
+import { downloadCsvTemplate, importCasesCsv } from '@/lib/api/cases';
+import { isApiError } from '@/lib/api/client';
+import { logError } from '@/utils/errorHandler';
 
 type Props = {
   isOpen: boolean;
   folderId: number;
   isDisabled: boolean;
-  onImport: () => void;
+  onImport: (imported: number) => void;
   onCancel: () => void;
   messages: CasesMessages;
-  token: string;
 };
 
-export default function CaseImportDialog({ isOpen, folderId, isDisabled, onImport, onCancel, messages, token }: Props) {
+export default function CaseImportDialog({ isOpen, folderId, isDisabled, onImport, onCancel, messages }: Props) {
   const [isProcessing, setIsProcessing] = useState(false);
-  const [importError, setImportError] = useState<string | null>(null);
+  const [importErrors, setImportErrors] = useState<string[]>([]);
 
   const handleDrop = (event: DragEvent<HTMLElement>) => {
     event.preventDefault();
@@ -39,21 +40,28 @@ export default function CaseImportDialog({ isOpen, folderId, isDisabled, onImpor
   const handleFiles = async (filesArray: File[]) => {
     setIsProcessing(true);
 
+    setImportErrors([]);
     if (filesArray.length !== 1) {
-      console.error('Error multiple file');
-    } else {
-      const ret = await importCases(token, folderId, filesArray[0]);
-      if (ret.error) {
-        setImportError(ret.error);
-      } else {
-        onImport();
-      }
+      setIsProcessing(false);
+      return;
     }
-    setIsProcessing(false);
+    try {
+      const result = await importCasesCsv(folderId, filesArray[0]);
+      onImport(result.imported);
+    } catch (error: unknown) {
+      logError('Error importing cases', error);
+      if (isApiError(error) && error.body?.errors) {
+        setImportErrors(Object.values(error.body.errors).flat());
+      } else {
+        setImportErrors([String((error as Error).message)]);
+      }
+    } finally {
+      setIsProcessing(false);
+    }
   };
 
   const onCloseDialog = () => {
-    setImportError(null);
+    setImportErrors([]);
     onCancel();
   };
 
@@ -70,12 +78,29 @@ export default function CaseImportDialog({ isOpen, folderId, isDisabled, onImpor
           <div className="flex items-center justify-center w-full">
             <div className={`mt-1 text-neutral-500 dark:text-neutral-400 text-sm rounded`}>
               <div>{messages.importAvailable}</div>
-              <a href="/template/unittcms-import-template-v1.1.xlsx" download className="text-tiny underline">
+              <button
+                type="button"
+                className="text-tiny underline"
+                onClick={() => downloadCsvTemplate().catch((e) => logError('Error downloading template', e))}
+              >
                 {messages.downloadTemplate}
-              </a>
+              </button>
             </div>
           </div>
-          {importError && <Alert color="danger" className="mt-1" title="error" description={importError} />}
+          {importErrors.length > 0 && (
+            <Alert
+              color="danger"
+              className="mt-1"
+              title={messages.importErrors}
+              description={
+                <ul className="list-disc ps-4 max-h-40 overflow-y-auto">
+                  {importErrors.map((message, i) => (
+                    <li key={i}>{message}</li>
+                  ))}
+                </ul>
+              }
+            />
+          )}
           <div
             className="flex items-center justify-center w-full mt-3"
             onDrop={(event) => {
@@ -96,11 +121,12 @@ export default function CaseImportDialog({ isOpen, folderId, isDisabled, onImpor
                   <span className="font-semibold">{messages.clickToUpload}</span>
                   <span>{messages.orDragAndDrop}</span>
                 </p>
-                <p className="text-xs text-neutral-500 dark:text-neutral-400">{messages.maxFileSize}: 50 MB</p>
+                <p className="text-xs text-neutral-500 dark:text-neutral-400">CSV · {messages.maxFileSize}: 5 MB</p>
               </div>
               <input
                 id="dropzone-file"
                 type="file"
+                accept=".csv,text/csv"
                 className="hidden"
                 disabled={isDisabled}
                 onChange={(e) => handleInput(e)}

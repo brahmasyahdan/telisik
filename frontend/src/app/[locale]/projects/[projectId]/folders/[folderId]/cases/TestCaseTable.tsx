@@ -32,8 +32,9 @@ import { table } from '@heroui/theme';
 import TestCaseFilter from './TestCaseFilter';
 import { Link, NextUiLinkClasses } from '@/src/i18n/routing';
 import { CaseType, CasesMessages } from '@/types/case';
-import { PriorityMessages } from '@/types/priority';
-import { TestTypeMessages } from '@/types/testType';
+import { PriorityMessages, PriorityUidType } from '@/types/priority';
+import { TestTypeMessages, TestTypeUidType } from '@/types/testType';
+import { priorities } from '@/config/selection';
 import TestCasePriority from '@/components/TestCasePriority';
 import { LocaleCodeType } from '@/types/locale';
 import { highlightSearchTerm } from '@/utils/highlightSearchTerm';
@@ -48,10 +49,11 @@ type Props = {
   onDeleteCases: (caseIds: number[]) => void;
   onShowImportDialog: () => void;
   onExportCases: (type: string) => void;
-  onFilterChange: (query: string, priorities: number[], types: number[], tag: number[]) => void;
+  onFilterChange: (query: string, priorities: PriorityUidType[], types: TestTypeUidType[], tag: number[]) => void;
+  onDuplicateCase: (caseId: number) => void;
   activeSearchFilter: string;
-  activePriorityFilters: number[];
-  activeTypeFilters: number[];
+  activePriorityFilters: PriorityUidType[];
+  activeTypeFilters: TestTypeUidType[];
   activeTagFilters: number[];
   messages: CasesMessages;
   priorityMessages: PriorityMessages;
@@ -69,6 +71,7 @@ export default function TestCaseTable({
   onShowImportDialog,
   onExportCases,
   onFilterChange,
+  onDuplicateCase,
   activeSearchFilter,
   activePriorityFilters,
   activeTypeFilters,
@@ -87,6 +90,7 @@ export default function TestCaseTable({
     { name: messages.id, uid: 'id', sortable: true },
     { name: messages.title, uid: 'title', sortable: true },
     { name: messages.priority, uid: 'priority', sortable: true },
+    { name: messages.type, uid: 'type', sortable: true },
     { name: messages.tags, uid: 'tags' },
     { name: messages.actions, uid: 'actions' },
   ];
@@ -97,11 +101,11 @@ export default function TestCaseTable({
 
       switch (columnKey) {
         case 'id':
-          return <span>{cellValue as number}</span>;
+          return <span className="whitespace-nowrap">{testCase.external_id || `#${testCase.id}`}</span>;
         case 'title':
           return (
             <Link
-              href={`/projects/${projectId}/folders/${testCase.folderId}/cases/${testCase.id}`}
+              href={`/projects/${projectId}/folders/${testCase.folder_id}/cases/${testCase.id}`}
               locale={locale}
               className={NextUiLinkClasses}
               draggable="false"
@@ -113,12 +117,14 @@ export default function TestCaseTable({
             </Link>
           );
         case 'priority':
-          return <TestCasePriority priorityValue={cellValue as number} priorityMessages={priorityMessages} />;
+          return <TestCasePriority priorityValue={testCase.priority} priorityMessages={priorityMessages} />;
 
+        case 'type':
+          return <span className="whitespace-nowrap">{testTypeMessages[testCase.type]}</span>;
         case 'tags':
           return (
-            <div className="space-x-2">
-              {testCase.Tags?.map((tag) => (
+            <div className="flex flex-wrap gap-1">
+              {testCase.tags?.map((tag) => (
                 <Chip size="sm" key={tag.id}>
                   {tag.name}
                 </Chip>
@@ -134,6 +140,9 @@ export default function TestCaseTable({
                 </Button>
               </DropdownTrigger>
               <DropdownMenu aria-label="test case actions">
+                <DropdownItem key="duplicate-case" isDisabled={isDisabled} onPress={() => onDuplicateCase(testCase.id)}>
+                  {messages.duplicate}
+                </DropdownItem>
                 <DropdownItem
                   key="delete-case"
                   className="text-danger"
@@ -150,7 +159,7 @@ export default function TestCaseTable({
       }
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [activeSearchFilter]
+    [activeSearchFilter, isDisabled]
   );
 
   // **************************************************************************
@@ -206,10 +215,31 @@ export default function TestCaseTable({
     if (cases.length === 0) {
       return [];
     }
+    const sortValue = (testCase: CaseType): string | number => {
+      switch (sortDescriptor.column) {
+        case 'priority':
+          return priorities.findIndex((p) => p.uid === testCase.priority);
+        case 'id':
+          return testCase.external_id ? testCase.external_id.toLowerCase() : testCase.id;
+        case 'title':
+          return testCase.title.toLowerCase();
+        default:
+          return String(testCase[sortDescriptor.column as keyof CaseType] ?? '');
+      }
+    };
     return [...cases].sort((a: CaseType, b: CaseType) => {
-      const first = a[sortDescriptor.column as keyof CaseType] as number;
-      const second = b[sortDescriptor.column as keyof CaseType] as number;
-      const cmp = first < second ? -1 : first > second ? 1 : 0;
+      const first = sortValue(a);
+      const second = sortValue(b);
+      const cmp =
+        typeof first === typeof second
+          ? first < second
+            ? -1
+            : first > second
+              ? 1
+              : 0
+          : typeof first === 'number'
+            ? -1
+            : 1;
 
       return sortDescriptor.direction === 'descending' ? -cmp : cmp;
     });
@@ -346,15 +376,15 @@ export default function TestCaseTable({
                 </Button>
               </DropdownTrigger>
               <DropdownMenu aria-label="Export options">
-                <DropdownItem key="json" startContent={<FileJson size={16} />} onPress={() => onExportCases('json')}>
-                  json
-                </DropdownItem>
                 <DropdownItem
                   key="csv"
                   startContent={<FileSpreadsheet size={16} />}
                   onPress={() => onExportCases('csv')}
                 >
-                  csv
+                  CSV
+                </DropdownItem>
+                <DropdownItem key="json" startContent={<FileJson size={16} />} onPress={() => onExportCases('json')}>
+                  JSON
                 </DropdownItem>
               </DropdownMenu>
             </Dropdown>
@@ -363,6 +393,7 @@ export default function TestCaseTable({
               size="sm"
               variant="bordered"
               className="me-2"
+              isDisabled={isDisabled}
               onPress={onShowImportDialog}
             >
               {messages.import}
@@ -433,7 +464,7 @@ export default function TestCaseTable({
 
       {sortedItems.length === 0 && (
         <div className="flex justify-center items-center w-full h-48 text-neutral-500">
-          <div>No test case</div>
+          <div>{messages.noCasesFound}</div>
         </div>
       )}
 
@@ -447,7 +478,9 @@ export default function TestCaseTable({
           }}
         >
           <CardBody>
-            <p>{dragCount} cases selected</p>
+            <p>
+              {dragCount} {messages.casesSelected}
+            </p>
           </CardBody>
         </Card>
       )}

@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Autocomplete, AutocompleteItem, Chip, addToast } from '@heroui/react';
 import { useContext } from 'react';
-import { createTag, fetchTags } from '@/utils/tagsControls';
+import { createTag, fetchTags } from '@/lib/api/tags';
 import { logError } from '@/utils/errorHandler';
 import { TokenContext } from '@/utils/TokenProvider';
 import { CaseMessages } from '@/types/case';
@@ -18,7 +18,7 @@ type Props = {
   maxTags?: number;
 };
 
-export default function CaseTagsEditor({ projectId, selectedTags, onChange, messages, maxTags = 5 }: Props) {
+export default function CaseTagsEditor({ projectId, selectedTags, onChange, messages, maxTags = 20 }: Props) {
   const tokenContext = useContext(TokenContext);
   const [tags, setTags] = useState<Tag[]>([]);
   const [inputValue, setInputValue] = useState('');
@@ -29,8 +29,7 @@ export default function CaseTagsEditor({ projectId, selectedTags, onChange, mess
   useEffect(() => {
     const fetchDataEffect = async () => {
       try {
-        const tagsResponse = (await fetchTags(tokenContext.token.access_token, projectId)) || [];
-        setTags(tagsResponse);
+        setTags(await fetchTags(Number(projectId)));
       } catch (error: unknown) {
         logError('Error fetching case tags', error);
         addToast({
@@ -41,7 +40,7 @@ export default function CaseTagsEditor({ projectId, selectedTags, onChange, mess
       }
     };
     fetchDataEffect();
-  }, [projectId, tokenContext.token.access_token]);
+  }, [projectId]);
 
   const availableTags = useMemo(() => {
     return tags.filter((t) => !selectedTags.some((s) => s.id === t.id));
@@ -89,7 +88,7 @@ export default function CaseTagsEditor({ projectId, selectedTags, onChange, mess
     }
 
     try {
-      const tag = await createTag(tokenContext.token.access_token, projectId, name);
+      const tag = await createTag(Number(projectId), name);
       setTags((prev) => [...prev, tag]);
       onChange([...selectedTags, tag]);
       setInputValue('');
@@ -118,7 +117,7 @@ export default function CaseTagsEditor({ projectId, selectedTags, onChange, mess
         inputValue={inputValue}
         label={messages.tags}
         placeholder={selectedTags.length >= maxTags ? messages.maxTagsLimit : messages.searchOrCreateTag}
-        isDisabled={selectedTags.length >= maxTags}
+        isDisabled={!isProjectDeveloper || selectedTags.length >= maxTags}
         onInputChange={setInputValue}
         ref={autocompleteRef}
         onOpenChange={(isOpen) => !isOpen && setInputValue('')}

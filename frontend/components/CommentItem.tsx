@@ -1,12 +1,13 @@
-import { Button, Textarea, Card, CardBody } from '@heroui/react';
+import { Button, Card, CardBody } from '@heroui/react';
 import { Trash2, Edit2 } from 'lucide-react';
 import UserAvatar from './UserAvatar';
+import RichTextEditor from './RichTextEditor';
+import RichTextView from './RichTextView';
 import { CommentMessages, CommentType } from '@/types/comment';
 
 type Props = {
   comment: CommentType;
   isEditing: boolean;
-  canEdit: boolean;
   editContent: string;
   isSubmitting: boolean;
   messages: CommentMessages;
@@ -20,7 +21,6 @@ type Props = {
 export default function CommentItem({
   comment,
   isEditing,
-  canEdit,
   editContent,
   isSubmitting,
   messages,
@@ -34,14 +34,16 @@ export default function CommentItem({
     <Card shadow="sm">
       <CardBody>
         <div className="flex items-start gap-3">
-          <UserAvatar username={comment.User.username} size={24} />
+          <UserAvatar username={comment.user?.name} avatarUrl={comment.user?.avatar_url} size={24} />
           <div className="flex-grow min-w-0">
             <div className="flex items-center justify-between mb-2">
               <div>
-                <span className="font-semibold text-sm">{comment.User.username}</span>
-                <span className="text-xs text-default-400 ml-2">{new Date(comment.createdAt).toLocaleString()}</span>
+                <span className="font-semibold text-sm">{comment.user?.name ?? '—'}</span>
+                {comment.created_at && (
+                  <span className="text-xs text-default-400 ml-2">{new Date(comment.created_at).toLocaleString()}</span>
+                )}
               </div>
-              {canEdit && (
+              {comment.can_edit && (
                 <div className="flex gap-2">
                   <Button
                     aria-label="Edit Comment"
@@ -69,12 +71,7 @@ export default function CommentItem({
             </div>
             {isEditing ? (
               <div>
-                <Textarea
-                  value={editContent}
-                  onValueChange={onEditContentChange}
-                  minRows={3}
-                  isDisabled={isSubmitting}
-                />
+                <RichTextEditor value={editContent} onChange={onEditContentChange} isDisabled={isSubmitting} />
                 <div className="flex gap-2 mt-2">
                   <Button size="sm" color="primary" onPress={onSave} isLoading={isSubmitting}>
                     {messages.save}
@@ -85,7 +82,7 @@ export default function CommentItem({
                 </div>
               </div>
             ) : (
-              <p className="text-sm whitespace-pre-wrap">{comment.content}</p>
+              <RichTextView html={comment.body} />
             )}
           </div>
         </div>

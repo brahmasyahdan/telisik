@@ -1,6 +1,6 @@
 import { getFilenameFromContentDisposition } from '@/utils/request';
 import { logError } from '@/utils/errorHandler';
-import { CaseType } from '@/types/case';
+import { CaseType } from '@/types/legacyCase';
 import { RunType, RunCaseType } from '@/types/run';
 import Config from '@/config/config';
 import { fetchMembers } from '@/lib/api/projects';

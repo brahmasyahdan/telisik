@@ -2,6 +2,8 @@ import { useTranslations } from 'next-intl';
 import CaseEditor from './CaseEditor';
 import { PriorityMessages } from '@/types/priority';
 import { TestTypeMessages } from '@/types/testType';
+import { AutomationStatusMessages } from '@/types/base';
+import { CommentMessages } from '@/types/comment';
 
 export default function Page({
   params,
@@ -55,6 +57,40 @@ export default function Page({
     errorUpdatingTestCase: t('error_updating_test_case'),
     searchOrCreateTag: t('search_or_create_tag'),
     noTagsSelected: t('no_tags_selected'),
+    externalId: t('external_id'),
+    automationStatus: t('automation_status'),
+    caseTemplate: t('case_template'),
+    noTemplate: t('no_template'),
+    customFields: t('custom_fields'),
+    comments: t('comments'),
+    duplicate: t('duplicate'),
+    caseDuplicated: t('case_duplicated'),
+    lastUpdated: t('last_updated'),
+  };
+
+  const at = useTranslations('AutomationStatus');
+  const automationStatusMessages: AutomationStatusMessages = {
+    automated: at('automated'),
+    automation_not_required: at('automation_not_required'),
+    cannot_be_automated: at('cannot_be_automated'),
+    obsolete: at('obsolete'),
+  };
+
+  const ct = useTranslations('Comments');
+  const commentMessages: CommentMessages = {
+    comments: ct('comments'),
+    noComments: ct('no_comments'),
+    addComment: ct('add_comment'),
+    save: ct('save'),
+    cancel: ct('cancel'),
+    placeholder: ct('placeholder'),
+    notIncludedInRun: ct('not_included_in_run'),
+    commentAdded: ct('comment_added'),
+    failedToAddComment: ct('failed_to_add_comment'),
+    commentUpdated: ct('comment_updated'),
+    failedToUpdateComment: ct('failed_to_update_comment'),
+    commentDeleted: ct('comment_deleted'),
+    failedToDeleteComment: ct('failed_to_delete_comment'),
   };
 
   const tt = useTranslations('Type');
@@ -66,7 +102,7 @@ export default function Page({
     functional: tt('functional'),
     acceptance: tt('acceptance'),
     usability: tt('usability'),
-    smokeSanity: tt('smoke_sanity'),
+    smoke_sanity: tt('smoke_sanity'),
     compatibility: tt('compatibility'),
     destructive: tt('destructive'),
     regression: tt('regression'),
@@ -90,6 +126,8 @@ export default function Page({
       messages={messages}
       testTypeMessages={testTypeMessages}
       priorityMessages={priorityMessages}
+      automationStatusMessages={automationStatusMessages}
+      commentMessages={commentMessages}
       locale={params.locale}
     />
   );

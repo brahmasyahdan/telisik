@@ -3,6 +3,8 @@ import { useState, useEffect, useContext } from 'react';
 import { Button, Table, TableHeader, TableColumn, TableBody, TableRow, TableCell, addToast } from '@heroui/react';
 import { Pencil, Trash } from 'lucide-react';
 import ProjectTagsManager from './ProjectTagsManager';
+import CaseTemplatesManager from './CaseTemplatesManager';
+import type { TemplatesMessages } from '@/types/templates';
 import { SettingsMessages } from '@/types/settings';
 import { TokenContext } from '@/utils/TokenProvider';
 import { deleteProject, fetchProject, updateProject } from '@/lib/api/projects';
@@ -17,10 +19,11 @@ type Props = {
   projectId: string;
   messages: SettingsMessages;
   projectDialogMessages: ProjectDialogMessages;
+  templatesMessages: TemplatesMessages;
   locale: string;
 };
 
-export default function SettingsPage({ projectId, messages, projectDialogMessages, locale }: Props) {
+export default function SettingsPage({ projectId, messages, projectDialogMessages, templatesMessages, locale }: Props) {
   const context = useContext(TokenContext);
   const router = useRouter();
   const [project, setProject] = useState<ProjectType | null>(null);
@@ -133,6 +136,10 @@ export default function SettingsPage({ projectId, messages, projectDialogMessage
 
       <div className="w-full p-3">
         <ProjectTagsManager projectId={projectId} messages={messages} />
+      </div>
+
+      <div className="w-full p-3">
+        <CaseTemplatesManager projectId={projectId} messages={templatesMessages} />
       </div>
 
       <ProjectDialog

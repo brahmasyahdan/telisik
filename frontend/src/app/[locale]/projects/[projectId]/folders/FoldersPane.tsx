@@ -1,17 +1,17 @@
 'use client';
 import { useState, useEffect, useContext } from 'react';
-import { Button } from '@heroui/react';
+import { Button, addToast } from '@heroui/react';
 import { Plus } from 'lucide-react';
 import { Tree } from 'react-arborist';
 import FolderDialog from './FolderDialog';
 import FolderItem from './FolderItem';
-import { fetchFolders, createFolder, updateFolder, deleteFolder } from './foldersControl';
 import { usePathname, useRouter } from '@/src/i18n/routing';
 import { TokenContext } from '@/utils/TokenProvider';
 import useGetCurrentIds from '@/utils/useGetCurrentIds';
 import DeleteConfirmDialog from '@/components/DeleteConfirmDialog';
 import { FolderType, FoldersMessages, TreeNodeData } from '@/types/folder';
 import { logError } from '@/utils/errorHandler';
+import { fetchFolders, createFolder, updateFolder, deleteFolder, duplicateFolder } from '@/lib/api/folders';
 import { buildFolderTree } from '@/utils/buildFolderTree';
 import { emitMoveEvent } from '@/utils/testCaseMoveEvent';
 
@@ -38,7 +38,7 @@ export default function FoldersPane({ projectId, messages, locale }: Props) {
         return;
       }
       try {
-        const fetchedFolders: FolderType[] = await fetchFolders(context.token.access_token, Number(projectId));
+        const fetchedFolders = await fetchFolders(Number(projectId));
         const tree = buildFolderTree(fetchedFolders);
         setTreeData(tree);
 
@@ -50,8 +50,7 @@ export default function FoldersPane({ projectId, messages, locale }: Props) {
         setSelectedFolder(selectedFolderFromUrl ? selectedFolderFromUrl : null);
 
         if (pathname === `/projects/${projectId}/folders`) {
-          const smallestFolderId = Math.min(...fetchedFolders.map((folder) => folder.id));
-          router.push(`/projects/${projectId}/folders/${smallestFolderId}/cases`, { locale });
+          router.push(`/projects/${projectId}/folders/${tree[0].folderData.id}/cases`, { locale });
         }
       } catch (error: unknown) {
         logError('Error fetching folders:', error);
@@ -73,21 +72,39 @@ export default function FoldersPane({ projectId, messages, locale }: Props) {
     setParentFolderId(null);
   };
 
+  const reloadTree = async () => {
+    const fetchedFolders = await fetchFolders(Number(projectId));
+    setTreeData(buildFolderTree(fetchedFolders));
+  };
+
   const onSubmit = async (name: string, detail: string) => {
-    if (editingFolder) {
-      await updateFolder(context.token.access_token, editingFolder.id, name, detail, projectId, parentFolderId);
-    } else {
-      await createFolder(context.token.access_token, name, detail, projectId, parentFolderId);
+    try {
+      if (editingFolder) {
+        await updateFolder(editingFolder.id, { name, description: detail || null });
+      } else {
+        await createFolder(Number(projectId), { name, description: detail || null, parent_id: parentFolderId });
+      }
+      await reloadTree();
+      closeDialog();
+    } catch (error: unknown) {
+      logError('Error saving folder:', error);
     }
-    const fetchedFolders: FolderType[] = await fetchFolders(context.token.access_token, Number(projectId));
-    const tree = buildFolderTree(fetchedFolders);
-    setTreeData(tree);
-    closeDialog();
+  };
+
+  const onDuplicateClick = async (folderId: number) => {
+    try {
+      const copy = await duplicateFolder(folderId);
+      await reloadTree();
+      addToast({ title: messages.folderDuplicated, color: 'success' });
+      router.push(`/projects/${projectId}/folders/${copy.id}/cases`, { locale });
+    } catch (error: unknown) {
+      logError('Error duplicating folder:', error);
+    }
   };
 
   const onEditClick = (folder: FolderType) => {
     setEditingFolder(folder);
-    setParentFolderId(folder.parentFolderId);
+    setParentFolderId(folder.parent_id);
     setIsFolderDialogOpen(true);
   };
 
@@ -106,10 +123,8 @@ export default function FoldersPane({ projectId, messages, locale }: Props) {
 
   const onConfirm = async () => {
     if (deleteFolderId) {
-      await deleteFolder(context.token.access_token, deleteFolderId);
-      const fetchedFolders: FolderType[] = await fetchFolders(context.token.access_token, Number(projectId));
-      const tree = buildFolderTree(fetchedFolders);
-      setTreeData(tree);
+      await deleteFolder(deleteFolderId);
+      await reloadTree();
       router.push(`/projects/${projectId}/folders`, { locale });
       closeDeleteConfirmDialog();
     }
@@ -170,6 +185,7 @@ export default function FoldersPane({ projectId, messages, locale }: Props) {
                   openDialogForCreate={openDialogForCreate}
                   onEditClick={onEditClick}
                   onDeleteClick={onDeleteClick}
+                  onDuplicateClick={onDuplicateClick}
                 />
               </div>
             )}

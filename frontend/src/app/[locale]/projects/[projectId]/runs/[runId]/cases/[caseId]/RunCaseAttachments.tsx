@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState, useContext, ChangeEvent, DragEvent } from 'react';
 import { Spinner, addToast } from '@heroui/react';
-import AttachmentsEditor from '@/components/AttachmentsEditor';
+import AttachmentsEditor from '@/components/LegacyAttachmentsEditor';
 import { TokenContext } from '@/utils/TokenProvider';
 import {
   fetchRunCaseAttachments,
@@ -10,7 +10,7 @@ import {
 } from '@/utils/runCaseAttachmentControl';
 import { fetchDownloadAttachment } from '@/utils/attachmentDownload';
 import { logError } from '@/utils/errorHandler';
-import type { AttachmentType } from '@/types/case';
+import type { AttachmentType } from '@/types/legacyCase';
 import type { AttachmentMessages } from '@/types/attachment';
 
 type Props = {

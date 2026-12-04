@@ -1,4 +1,4 @@
-import { AttachmentType } from '@/types/case';
+import { AttachmentType } from '@/types/legacyCase';
 
 function isImage(attachmentFile: AttachmentType) {
   const filename = attachmentFile.filename;

@@ -1,81 +1,15 @@
-type CaseType = {
-  id: number;
-  title: string;
-  state: number;
-  priority: number;
-  type: number;
-  automationStatus: number;
-  description: string;
-  template: number;
-  preConditions: string;
-  expectedResults: string;
-  folderId: number;
-  Steps?: StepType[];
-  RunCases?: RunCaseType[];
-  Attachments?: AttachmentType[];
-  Tags?: {
-    id: number;
-    name: string;
-  }[];
-};
+import type { ApiTestCase } from './api';
 
-type CaseStepType = {
-  createdAt?: Date;
-  updatedAt?: Date;
-  CaseId?: number;
-  StepId?: number;
-  stepNo: number;
-};
+export type CaseType = ApiTestCase;
 
-type StepType = {
-  id: number;
-  step: string;
-  result: string;
-  createdAt: Date;
-  updatedAt: Date;
-  caseSteps: CaseStepType;
+/** Langkah di editor (belum tentu tersimpan). `uid` hanya kunci React. */
+export type StepType = {
   uid: string;
-  editState: 'notChanged' | 'changed' | 'new' | 'deleted';
+  action: string;
+  expected: string;
 };
 
-type RunCaseType = {
-  id: number;
-  runId: number;
-  caseId: number;
-  status: number;
-  editState: 'notChanged' | 'changed' | 'new' | 'deleted';
-  commentCount?: number;
-  assigneeUserId: number | null;
-};
-
-type CaseAttachmentType = {
-  createdAt: Date;
-  updatedAt: Date;
-  caseId: number;
-  attachmentId: number;
-};
-
-type RunCaseAttachmentType = {
-  createdAt: Date;
-  updatedAt: Date;
-  runCaseId: number;
-  attachmentId: number;
-};
-
-// An attachment belongs either to a test case or to a test case within a run,
-// so only the join table it came through is present.
-type AttachmentType = {
-  id: number;
-  title: string;
-  detail: string;
-  filename: string;
-  createdAt: Date;
-  updatedAt: Date;
-  caseAttachments?: CaseAttachmentType;
-  runCaseAttachments?: RunCaseAttachmentType;
-};
-
-type CasesMessages = {
+export type CasesMessages = {
   testCaseList: string;
   id: string;
   title: string;
@@ -118,9 +52,15 @@ type CasesMessages = {
   maxFileSize: string;
   casesImported: string;
   createMore: string;
+  duplicate: string;
+  caseDuplicated: string;
+  casesDeleted: string;
+  automationStatus: string;
+  externalId: string;
+  importErrors: string;
 };
 
-type CaseMessages = {
+export type CaseMessages = {
   backToCases: string;
   updating: string;
   update: string;
@@ -161,6 +101,13 @@ type CaseMessages = {
   errorUpdatingTestCase: string;
   searchOrCreateTag: string;
   noTagsSelected: string;
+  externalId: string;
+  automationStatus: string;
+  caseTemplate: string;
+  noTemplate: string;
+  customFields: string;
+  comments: string;
+  duplicate: string;
+  caseDuplicated: string;
+  lastUpdated: string;
 };
-
-export type { CaseType, StepType, AttachmentType, RunCaseAttachmentType, CasesMessages, CaseMessages };

@@ -8,14 +8,15 @@ import CaseMoveDialog from './CaseMoveDialog';
 import CaseImportDialog from './CaseImportDialog';
 import DeleteConfirmDialog from '@/components/DeleteConfirmDialog';
 import { TokenContext } from '@/utils/TokenProvider';
-import { fetchCases, createCase, deleteCases, exportCases } from '@/utils/caseControl';
+import { bulkCases, createCase, duplicateCase, exportCases, fetchFolderCases } from '@/lib/api/cases';
 import { CaseType, CasesMessages } from '@/types/case';
-import { PriorityMessages } from '@/types/priority';
-import { TestTypeMessages } from '@/types/testType';
+import { PriorityMessages, PriorityUidType } from '@/types/priority';
+import { TestTypeMessages, TestTypeUidType } from '@/types/testType';
 import { LocaleCodeType } from '@/types/locale';
 import { logError } from '@/utils/errorHandler';
 import { parseQueryParam } from '@/utils/parseQueryParam';
 import { onMoveEvent } from '@/utils/testCaseMoveEvent';
+import { priorities, testTypes } from '@/config/selection';
 
 type Props = {
   projectId: string;
@@ -25,6 +26,13 @@ type Props = {
   testTypeMessages: TestTypeMessages;
   locale: LocaleCodeType;
 };
+
+/** Ambil nilai enum yang valid dari query string "a,b,c". */
+function parseUidParam<T extends string>(param: string | null, allowed: readonly { uid: T }[]): T[] {
+  if (!param) return [];
+  const uids = allowed.map((entry) => entry.uid);
+  return param.split(',').filter((value): value is T => uids.includes(value as T));
+}
 
 export default function CasesPane({
   projectId,
@@ -37,8 +45,8 @@ export default function CasesPane({
   const [cases, setCases] = useState<CaseType[]>([]);
   const [isCaseDialogOpen, setIsCaseDialogOpen] = useState(false);
   const [searchFilter, setSearchFilter] = useState('');
-  const [priorityFilter, setPriorityFilter] = useState<number[]>([]);
-  const [typeFilter, setTypeFilter] = useState<number[]>([]);
+  const [priorityFilter, setPriorityFilter] = useState<PriorityUidType[]>([]);
+  const [typeFilter, setTypeFilter] = useState<TestTypeUidType[]>([]);
   const [tagFilter, setTagFilter] = useState<number[]>([]);
   const [isDeleteConfirmDialogOpen, setIsDeleteConfirmDialogOpen] = useState(false);
   const [deleteCaseIds, setDeleteCaseIds] = useState<number[]>([]);
@@ -46,44 +54,32 @@ export default function CasesPane({
   const context = useContext(TokenContext);
   const router = useRouter();
   const searchParams = useSearchParams();
+  const isDeveloper = context.isProjectDeveloper(Number(projectId));
 
-  const updateUrlParams = (updates: { search?: string; priority?: number[]; type?: number[]; tag?: number[] }) => {
+  const updateUrlParams = (updates: {
+    search?: string;
+    priority?: PriorityUidType[];
+    type?: TestTypeUidType[];
+    tag?: number[];
+  }) => {
     const currentParams = new URLSearchParams(searchParams.toString());
+    const setOrDelete = (key: string, value: string) =>
+      value ? currentParams.set(key, value) : currentParams.delete(key);
 
-    if (updates.search) {
-      currentParams.set('search', updates.search);
-    } else {
-      currentParams.delete('search');
-    }
+    setOrDelete('search', updates.search ?? '');
+    setOrDelete('priority', (updates.priority ?? []).join(','));
+    setOrDelete('type', (updates.type ?? []).join(','));
+    setOrDelete('tag', (updates.tag ?? []).join(','));
 
-    if (updates.priority && updates.priority.length > 0) {
-      currentParams.set('priority', updates.priority.join(','));
-    } else {
-      currentParams.delete('priority');
-    }
-
-    if (updates.type && updates.type.length > 0) {
-      currentParams.set('type', updates.type.join(','));
-    } else {
-      currentParams.delete('type');
-    }
-
-    if (updates.tag && updates.tag.length > 0) {
-      currentParams.set('tag', updates.tag.join(','));
-    } else {
-      currentParams.delete('tag');
-    }
-
-    const newUrl = `${window.location.pathname}?${currentParams.toString()}`;
-    router.push(newUrl, { scroll: false });
+    router.push(`${window.location.pathname}?${currentParams.toString()}`, { scroll: false });
   };
 
   const refreshCases = useCallback(async () => {
     if (!context.isSignedIn()) return;
 
     const searchParam = searchParams.get('search') || '';
-    const priorityParam = parseQueryParam(searchParams.get('priority'));
-    const typeParam = parseQueryParam(searchParams.get('type'));
+    const priorityParam = parseUidParam(searchParams.get('priority'), priorities);
+    const typeParam = parseUidParam(searchParams.get('type'), testTypes);
     const tagParam = parseQueryParam(searchParams.get('tag'));
 
     setSearchFilter(searchParam);
@@ -92,15 +88,14 @@ export default function CasesPane({
     setTagFilter(tagParam);
 
     try {
-      const data = await fetchCases(
-        context.token.access_token,
-        Number(folderId),
-        searchParam || undefined,
-        priorityParam.length > 0 ? priorityParam : undefined,
-        typeParam.length > 0 ? typeParam : undefined,
-        tagParam.length > 0 ? tagParam : undefined
-      );
-      setCases(data);
+      const res = await fetchFolderCases(Number(folderId), {
+        q: searchParam || undefined,
+        priority: priorityParam,
+        type: typeParam,
+        tag_ids: tagParam,
+        per_page: 500,
+      });
+      setCases(res.data);
     } catch (error: unknown) {
       logError('Error fetching cases:', error);
     }
@@ -113,10 +108,18 @@ export default function CasesPane({
   const closeDialog = () => setIsCaseDialogOpen(false);
 
   const onSubmit = async (title: string, description: string, createMore: boolean) => {
-    const newCase = await createCase(context.token.access_token, folderId, title, description);
-    setCases([...cases, newCase]);
-    if (!createMore) {
-      closeDialog();
+    try {
+      const newCase = await createCase(Number(folderId), {
+        title,
+        description: description ? `<p>${escapeHtml(description)}</p>` : null,
+      });
+      setCases((prev) => [...prev, newCase]);
+      if (!createMore) {
+        closeDialog();
+      }
+    } catch (error: unknown) {
+      logError('Error creating case:', error);
+      addToast({ title: 'Error', color: 'danger', description: String((error as Error).message) });
     }
   };
 
@@ -130,33 +133,57 @@ export default function CasesPane({
     setIsDeleteConfirmDialogOpen(true);
   };
 
-  const onDeleteCases = (deleteCaseIds: number[]) => {
-    setDeleteCaseIds(deleteCaseIds);
+  const onDeleteCases = (ids: number[]) => {
+    setDeleteCaseIds(ids);
     setIsDeleteConfirmDialogOpen(true);
   };
 
   const onConfirm = async () => {
-    if (deleteCaseIds.length > 0) {
-      await deleteCases(context.token.access_token, deleteCaseIds, Number(projectId));
+    if (deleteCaseIds.length === 0) return;
+    try {
+      await bulkCases(Number(projectId), 'delete', deleteCaseIds);
       setCases(cases.filter((entry) => !deleteCaseIds.includes(entry.id)));
+      addToast({ title: 'Success', color: 'success', description: messages.casesDeleted });
+    } catch (error: unknown) {
+      logError('Error deleting cases:', error);
+    } finally {
       closeDeleteConfirmDialog();
     }
   };
 
-  const onExportCases = async (type: string) => {
-    await exportCases(context.token.access_token, Number(folderId), type);
+  const onDuplicateCase = async (caseId: number) => {
+    try {
+      const copy = await duplicateCase(caseId);
+      setCases((prev) => [...prev, copy]);
+      addToast({ title: 'Success', color: 'success', description: messages.caseDuplicated });
+    } catch (error: unknown) {
+      logError('Error duplicating case:', error);
+    }
   };
 
-  const handleFilterChange = (search: string, priorities: number[], types: number[], tag: number[]) => {
+  const onExportCases = async (type: string) => {
+    try {
+      await exportCases(Number(folderId), type === 'json' ? 'json' : 'csv');
+    } catch (error: unknown) {
+      logError('Error exporting cases:', error);
+    }
+  };
+
+  const handleFilterChange = (
+    search: string,
+    selectedPriorities: PriorityUidType[],
+    types: TestTypeUidType[],
+    tag: number[]
+  ) => {
     setSearchFilter(search);
-    setPriorityFilter(priorities);
+    setPriorityFilter(selectedPriorities);
     setTypeFilter(types);
     setTagFilter(tag);
-    updateUrlParams({ search: search, priority: priorities, type: types, tag: tag });
+    updateUrlParams({ search, priority: selectedPriorities, type: types, tag });
   };
 
   // **************************************************************************
-  // Move/Clone cases
+  // Move/Clone cases (drag & drop ke folder)
   // **************************************************************************
   const [isMoveDialogOpen, setIsMoveDialogOpen] = useState(false);
   const [selectedCaseIds, setSelectedCaseIds] = useState<number[]>([]);
@@ -166,10 +193,6 @@ export default function CasesPane({
     setTargetFolderId(folderId);
     setIsMoveDialogOpen(true);
   }, []);
-
-  const handleMoved = () => {
-    setCases((prev) => prev.filter((c) => !selectedCaseIds.includes(c.id)));
-  };
 
   useEffect(() => {
     const unsubscribe = onMoveEvent(async (e) => {
@@ -183,25 +206,22 @@ export default function CasesPane({
   // Import cases
   // **************************************************************************
   const [isImportDialogOpen, setIsImportDialogOpen] = useState(false);
-  const handleImport = () => {
+  const handleImport = (imported: number) => {
     refreshCases();
     setIsImportDialogOpen(false);
-    addToast({
-      title: 'Success',
-      color: 'success',
-      description: messages.casesImported,
-    });
+    addToast({ title: 'Success', color: 'success', description: `${messages.casesImported}: ${imported}` });
   };
 
   return (
     <>
       <TestCaseTable
         projectId={projectId}
-        isDisabled={!context.isProjectDeveloper(Number(projectId))}
+        isDisabled={!isDeveloper}
         cases={cases}
         onCreateCase={() => setIsCaseDialogOpen(true)}
         onDeleteCase={onDeleteCase}
         onDeleteCases={onDeleteCases}
+        onDuplicateCase={onDuplicateCase}
         onShowImportDialog={() => setIsImportDialogOpen(true)}
         onExportCases={onExportCases}
         onFilterChange={handleFilterChange}
@@ -222,21 +242,19 @@ export default function CasesPane({
         testCaseIds={selectedCaseIds}
         projectId={projectId}
         targetFolderId={targetFolderId}
-        isDisabled={!context.isProjectDeveloper(Number(projectId))}
+        isDisabled={!isDeveloper}
         onCancel={() => setIsMoveDialogOpen(false)}
-        onMoved={handleMoved}
+        onMoved={refreshCases}
         messages={messages}
-        token={context.token.access_token}
       />
 
       <CaseImportDialog
         isOpen={isImportDialogOpen}
         folderId={Number(folderId)}
-        isDisabled={!context.isProjectDeveloper(Number(projectId))}
+        isDisabled={!isDeveloper}
         onImport={handleImport}
         onCancel={() => setIsImportDialogOpen(false)}
         messages={messages}
-        token={context.token.access_token}
       />
 
       <DeleteConfirmDialog
@@ -249,4 +267,13 @@ export default function CasesPane({
       />
     </>
   );
+}
+
+function escapeHtml(text: string): string {
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/\n/g, '<br>');
 }

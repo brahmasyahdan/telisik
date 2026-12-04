@@ -2,12 +2,16 @@
 
 namespace App\Enums;
 
+use App\Enums\Concerns\HasValues;
+
 /**
  * Peran anggota project. Urutan hak: Manager > Developer > Reporter.
  * Pemilik project selalu tercatat sebagai Manager.
  */
 enum ProjectRole: string
 {
+    use HasValues;
+
     case Manager = 'manager';
     case Developer = 'developer';
     case Reporter = 'reporter';
@@ -24,13 +28,5 @@ enum ProjectRole: string
     public function atLeast(self $minimum): bool
     {
         return $this->rank() >= $minimum->rank();
-    }
-
-    /**
-     * @return list<string>
-     */
-    public static function values(): array
-    {
-        return array_column(self::cases(), 'value');
     }
 }

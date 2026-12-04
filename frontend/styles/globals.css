@@ -1,3 +1,49 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* Rich text (Tiptap editor & tampilan HTML dari API) */
+.telisik-prose {
+  @apply text-sm leading-relaxed break-words;
+}
+.telisik-prose p {
+  @apply my-1;
+}
+.telisik-prose h2 {
+  @apply text-base font-semibold mt-3 mb-1;
+}
+.telisik-prose h3 {
+  @apply text-sm font-semibold mt-2 mb-1;
+}
+.telisik-prose ul {
+  @apply list-disc ps-5 my-1;
+}
+.telisik-prose ol {
+  @apply list-decimal ps-5 my-1;
+}
+.telisik-prose blockquote {
+  @apply border-s-4 border-default-300 ps-3 text-default-600 my-2;
+}
+.telisik-prose code {
+  @apply rounded bg-default-100 px-1 font-mono text-xs;
+}
+.telisik-prose pre {
+  @apply rounded-md bg-default-100 p-2 font-mono text-xs overflow-x-auto my-2;
+}
+.telisik-prose a {
+  @apply text-primary underline;
+}
+.telisik-prose img {
+  @apply max-w-full h-auto rounded;
+}
+.telisik-prose table {
+  @apply border-collapse my-2;
+}
+.telisik-prose th,
+.telisik-prose td {
+  @apply border border-default-300 px-2 py-1;
+}
+.telisik-prose p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  @apply text-default-400 float-start h-0 pointer-events-none;
+}

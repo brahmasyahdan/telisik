@@ -15,6 +15,8 @@ export default function FoldersLayout({
     newFolder: t('new_folder'),
     editFolder: t('edit_folder'),
     deleteFolder: t('delete_folder'),
+    duplicateFolder: t('duplicate_folder'),
+    folderDuplicated: t('folder_duplicated'),
     folderName: t('folder_name'),
     folderDetail: t('folder_detail'),
     close: t('close'),

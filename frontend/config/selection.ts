@@ -1,4 +1,4 @@
-import { AutomationStatusType, GlobalRoleType, MemberRoleType, TemplateType } from '@/types/base';
+import { AutomationStatusType, ContentModeType, GlobalRoleType, MemberRoleType } from '@/types/base';
 import { RunStatusType, TestRunCaseStatusType } from '@/types/status';
 import { TestTypeType } from '@/types/testType';
 import { PriorityType } from '@/types/priority';
@@ -53,7 +53,7 @@ const testTypes: TestTypeType[] = [
   { uid: 'functional', chartColor: categoricalPalette[4] },
   { uid: 'acceptance', chartColor: categoricalPalette[5] },
   { uid: 'usability', chartColor: categoricalPalette[6] },
-  { uid: 'smokeSanity', chartColor: categoricalPalette[7] },
+  { uid: 'smoke_sanity', chartColor: categoricalPalette[7] },
   { uid: 'compatibility', chartColor: categoricalPalette[0] },
   { uid: 'destructive', chartColor: categoricalPalette[1] },
   { uid: 'regression', chartColor: categoricalPalette[2] },
@@ -63,12 +63,18 @@ const testTypes: TestTypeType[] = [
 
 const automationStatus: AutomationStatusType[] = [
   { uid: 'automated' },
-  { uid: 'automation-not-required' },
-  { uid: 'cannot-be-automated' },
+  { uid: 'automation_not_required' },
+  { uid: 'cannot_be_automated' },
   { uid: 'obsolete' },
 ];
 
-const templates: TemplateType[] = [{ uid: 'text' }, { uid: 'step' }];
+/** Mode isi test case: teks bebas atau langkah-langkah. */
+const contentModes: ContentModeType[] = [{ uid: 'steps' }, { uid: 'text' }];
+
+/** Cari entri berdasarkan uid (nilai string dari API). */
+function findByUid<T extends { uid: string }>(list: T[], uid: string | null | undefined): T | undefined {
+  return list.find((entry) => entry.uid === uid);
+}
 
 export {
   roles,
@@ -77,7 +83,8 @@ export {
   priorities,
   testTypes,
   automationStatus,
-  templates,
+  contentModes,
+  findByUid,
   testRunStatus,
   testRunCaseStatus,
 };

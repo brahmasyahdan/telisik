@@ -5,3 +5,8 @@ export * as usersApi from './users';
 export * as healthApi from './health';
 export * as projectsApi from './projects';
 export * as tagsApi from './tags';
+export * as foldersApi from './folders';
+export * as casesApi from './cases';
+export * as attachmentsApi from './attachments';
+export * as commentsApi from './comments';
+export * as templatesApi from './templates';

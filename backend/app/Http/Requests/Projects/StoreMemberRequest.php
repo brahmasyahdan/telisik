@@ -19,7 +19,7 @@ class StoreMemberRequest extends FormRequest
             'user_id' => [
                 'required', 'integer',
                 Rule::exists('users', 'id')->whereNull('deleted_at'),
-                Rule::unique('project_members', 'user_id')->where('project_id', $project->id),
+                Rule::unique('project_members', 'user_id')->where('project_id', $project?->id),
             ],
             'role' => ['required', Rule::enum(ProjectRole::class)],
         ];

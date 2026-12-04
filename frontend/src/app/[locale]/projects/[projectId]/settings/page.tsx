@@ -1,6 +1,7 @@
 import { getTranslations } from 'next-intl/server';
 import { useTranslations } from 'next-intl';
 import SettingsPage from './SettingsPage';
+import type { TemplatesMessages } from '@/types/templates';
 import { LocaleCodeType } from '@/types/locale';
 import { ProjectDialogMessages } from '@/types/project';
 import { SettingsMessages } from '@/types/settings';
@@ -59,12 +60,50 @@ export default function Page({ params }: { params: { projectId: string; locale: 
     pleaseEnter: pt('please_enter'),
   };
 
+  const tm = useTranslations('Templates');
+  const templatesMessages: TemplatesMessages = {
+    customFields: tm('custom_fields'),
+    caseTemplates: tm('case_templates'),
+    label: tm('label'),
+    key: tm('key'),
+    type: tm('type'),
+    options: tm('options'),
+    optionsHint: tm('options_hint'),
+    required: tm('required'),
+    addField: tm('add_field'),
+    editField: tm('edit_field'),
+    noFields: tm('no_fields'),
+    name: tm('name'),
+    default: tm('default'),
+    isDefault: tm('is_default'),
+    fields: tm('fields'),
+    addTemplate: tm('add_template'),
+    editTemplate: tm('edit_template'),
+    noTemplates: tm('no_templates'),
+    save: tm('save'),
+    cancel: tm('cancel'),
+    delete: tm('delete'),
+    edit: tm('edit'),
+    saved: tm('saved'),
+    deleted: tm('deleted'),
+    confirmDeleteField: tm('confirm_delete_field'),
+    confirmDeleteTemplate: tm('confirm_delete_template'),
+    typeText: tm('type_text'),
+    typeNumber: tm('type_number'),
+    typeSelect: tm('type_select'),
+    typeMultiSelect: tm('type_multi_select'),
+    typeDate: tm('type_date'),
+    typeCheckbox: tm('type_checkbox'),
+    casesCount: tm('cases_count'),
+  };
+
   return (
     <>
       <SettingsPage
         projectId={params.projectId}
         messages={messages}
         projectDialogMessages={projectDialogMessages}
+        templatesMessages={templatesMessages}
         locale={params.locale}
       />
     </>

@@ -19,7 +19,7 @@ export default function FolderDialog({ isOpen, editingFolder, onCancel, onSubmit
   });
 
   const [folderDetail, setFolderDetail] = useState({
-    text: editingFolder ? editingFolder.detail : '',
+    text: editingFolder ? editingFolder.description || '' : '',
     isValid: false,
     errorMessage: '',
   });
@@ -33,7 +33,7 @@ export default function FolderDialog({ isOpen, editingFolder, onCancel, onSubmit
 
       setFolderDetail({
         ...folderDetail,
-        text: editingFolder.detail ? editingFolder.detail : '',
+        text: editingFolder.description || '',
       });
     } else {
       setFolderName({

@@ -103,6 +103,26 @@ class Project extends Model
         return $this->hasMany(Tag::class);
     }
 
+    public function folders(): HasMany
+    {
+        return $this->hasMany(Folder::class);
+    }
+
+    public function testCases(): HasMany
+    {
+        return $this->hasMany(TestCase::class);
+    }
+
+    public function customFields(): HasMany
+    {
+        return $this->hasMany(CustomField::class)->orderBy('position')->orderBy('id');
+    }
+
+    public function caseTemplates(): HasMany
+    {
+        return $this->hasMany(CaseTemplate::class);
+    }
+
     public function isOwnedBy(User $user): bool
     {
         return $this->owner_id === $user->id;

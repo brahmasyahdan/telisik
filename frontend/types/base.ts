@@ -1,3 +1,5 @@
+import type { AutomationStatusUid, ContentModeUid } from './api/testCase';
+
 export type PageType = {
   params: {
     locale: string;
@@ -15,9 +17,11 @@ export type MemberRoleType = {
 };
 
 export type AutomationStatusType = {
-  uid: 'automated' | 'automation-not-required' | 'cannot-be-automated' | 'obsolete';
+  uid: AutomationStatusUid;
 };
 
-export type TemplateType = {
-  uid: 'text' | 'step';
+export type ContentModeType = {
+  uid: ContentModeUid;
 };
+
+export type AutomationStatusMessages = Record<AutomationStatusUid, string>;

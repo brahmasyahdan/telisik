@@ -1,6 +1,6 @@
 import { describe, expect, test, assert } from 'vitest';
 import { changeStatus, includeExcludeTestCases } from './runsControl';
-import { CaseType } from '@/types/case';
+import { CaseType } from '@/types/legacyCase';
 
 const sampleTestCase: CaseType = {
   id: 1,

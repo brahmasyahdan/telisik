@@ -3,7 +3,8 @@ import { useState } from 'react';
 import { Button, Modal, ModalContent, ModalHeader, ModalBody, ModalFooter, Spinner, addToast } from '@heroui/react';
 import { Copy, Forward } from 'lucide-react';
 import { CasesMessages } from '@/types/case';
-import { moveCases, cloneCases } from '@/utils/caseControl';
+import { bulkCases } from '@/lib/api/cases';
+import { logError } from '@/utils/errorHandler';
 
 type Props = {
   isOpen: boolean;
@@ -14,10 +15,9 @@ type Props = {
   onCancel: () => void;
   onMoved: () => void;
   messages: CasesMessages;
-  token: string;
 };
 
-export default function CaseDialog({
+export default function CaseMoveDialog({
   isOpen,
   testCaseIds,
   projectId,
@@ -26,20 +26,26 @@ export default function CaseDialog({
   onCancel,
   onMoved,
   messages,
-  token,
 }: Props) {
   const [isProcessing, setIsProcessing] = useState(false);
 
-  const handleMove = async () => {
-    if (!targetFolderId) {
-      return;
-    }
-
+  const run = async (action: 'move' | 'duplicate') => {
+    if (!targetFolderId) return false;
     setIsProcessing(true);
-    const success = await moveCases(token, testCaseIds, targetFolderId, Number(projectId));
-    setIsProcessing(false);
+    try {
+      await bulkCases(Number(projectId), action, testCaseIds, targetFolderId);
+      return true;
+    } catch (error: unknown) {
+      logError(`Error running bulk ${action}`, error);
+      addToast({ title: 'Error', color: 'danger', description: String((error as Error).message) });
+      return false;
+    } finally {
+      setIsProcessing(false);
+    }
+  };
 
-    if (success) {
+  const handleMove = async () => {
+    if (await run('move')) {
       addToast({
         title: 'Success',
         color: 'success',
@@ -47,25 +53,14 @@ export default function CaseDialog({
       });
       onMoved();
       onCancel();
-    } else {
-      console.error('Error moving cases');
     }
   };
 
   const handleClone = async () => {
-    if (!targetFolderId) {
-      return;
-    }
-
-    setIsProcessing(true);
-    const success = await cloneCases(token, testCaseIds, targetFolderId, Number(projectId));
-    setIsProcessing(false);
-
-    if (success) {
+    if (await run('duplicate')) {
       addToast({ title: 'Success', color: 'success', description: messages.casesCloned });
+      onMoved();
       onCancel();
-    } else {
-      console.error('Error cloning cases');
     }
   };
 

@@ -47,15 +47,15 @@ import {
   assignRunCases,
   fetchProjectMembersForRun,
 } from '../runsControl';
-import { fetchFolders } from '../../folders/foldersControl';
 import RunProgressChart from './RunPregressDonutChart';
 import TestCaseSelector from './TestCaseSelector';
 import AssigneePicker from './AssigneePicker';
 import TestRunFilter from './TestRunFilter';
+import { fetchFolders } from '@/lib/api/folders';
 import { useRouter } from '@/src/i18n/routing';
 import { testRunStatus } from '@/config/selection';
 import { RunType, RunStatusCountType, RunMessages } from '@/types/run';
-import { CaseType } from '@/types/case';
+import { CaseType } from '@/types/legacyCase';
 import { TreeNodeData } from '@/types/folder';
 import { TokenContext } from '@/utils/TokenProvider';
 import { useFormGuard } from '@/utils/formGuard';
@@ -158,10 +158,10 @@ export default function RunEditor({
 
       try {
         await fetchRunAndStatusCount();
-        const foldersData = await fetchFolders(tokenContext.token.access_token, Number(projectId));
+        const foldersData = await fetchFolders(Number(projectId));
         const tree = buildFolderTree(foldersData);
         setTreeData(tree);
-        setSelectedFolder(foldersData[0]);
+        setSelectedFolder(tree[0] ?? null);
         initTestCases();
         const membersData = await fetchProjectMembersForRun(tokenContext.token.access_token, projectId);
         setMembers(membersData || []);

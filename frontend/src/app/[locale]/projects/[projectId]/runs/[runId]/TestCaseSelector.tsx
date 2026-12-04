@@ -20,7 +20,8 @@ import RunCaseStatus from './RunCaseStatus';
 import AssigneePicker from './AssigneePicker';
 import { Link, NextUiLinkClasses } from '@/src/i18n/routing';
 import { testRunCaseStatus } from '@/config/selection';
-import { CaseType } from '@/types/case';
+import { CaseType } from '@/types/legacyCase';
+import { legacyPriorityUid } from '@/types/legacyCase';
 import { RunMessages } from '@/types/run';
 import { PriorityMessages } from '@/types/priority';
 import TestCasePriority from '@/components/TestCasePriority';
@@ -168,7 +169,10 @@ export default function TestCaseSelector({
       case 'priority':
         return (
           <div className={isIncluded ? '' : notIncludedCaseClass}>
-            <TestCasePriority priorityValue={cellValue as number} priorityMessages={priorityMessages} />
+            <TestCasePriority
+              priorityValue={legacyPriorityUid(cellValue as number)}
+              priorityMessages={priorityMessages}
+            />
           </div>
         );
       case 'tags':

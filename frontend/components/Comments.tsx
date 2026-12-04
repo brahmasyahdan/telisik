@@ -1,18 +1,24 @@
 'use client';
 import { useEffect, useState, useContext } from 'react';
-import { Button, Textarea, Spinner, addToast } from '@heroui/react';
+import { Button, Spinner, addToast } from '@heroui/react';
 import CommentItem from './CommentItem';
+import RichTextEditor from './RichTextEditor';
 import { TokenContext } from '@/utils/TokenProvider';
-import { fetchComments, createComment, updateComment, deleteComment } from '@/utils/commentControl';
+import { fetchComments, createComment, updateComment, deleteComment, CommentableType } from '@/lib/api/comments';
 import { logError } from '@/utils/errorHandler';
 import type { CommentMessages, CommentType } from '@/types/comment';
 
 type Props = {
   projectId: string;
-  commentableType: 'RunCase' | 'Run' | 'Case';
+  /** Segmen URL parent komentar, mis. `cases`. */
+  commentableType: CommentableType;
   commentableId?: number;
   messages: CommentMessages;
 };
+
+function isBlank(html: string) {
+  return html.replace(/<[^>]*>/g, '').trim() === '';
+}
 
 export default function Comments({ projectId, commentableType, commentableId, messages }: Props) {
   const context = useContext(TokenContext);
@@ -25,12 +31,11 @@ export default function Comments({ projectId, commentableType, commentableId, me
 
   useEffect(() => {
     async function loadComments() {
-      if (!commentableType || !commentableId || !context.isSignedIn()) return;
+      if (!commentableId || !context.isSignedIn()) return;
 
       setIsLoading(true);
       try {
-        const data = await fetchComments(context.token.access_token, commentableType, commentableId);
-        setComments(data);
+        setComments(await fetchComments(commentableType, commentableId));
       } catch (error: unknown) {
         logError('Error fetching comments', error);
       } finally {
@@ -41,69 +46,39 @@ export default function Comments({ projectId, commentableType, commentableId, me
     loadComments();
   }, [commentableType, commentableId, context]);
 
+  const notify = (ok: boolean, description: string) =>
+    addToast({ title: ok ? 'Success' : 'Error', color: ok ? 'success' : 'danger', description });
+
   const handleAddComment = async () => {
-    if (!newComment.trim() || !commentableType || !commentableId) return;
+    if (isBlank(newComment) || !commentableId) return;
 
     setIsSubmitting(true);
     try {
-      const comment = await createComment(context.token.access_token, commentableType, commentableId, newComment);
-      if (!comment) {
-        throw new Error('Failed to create comment');
-      }
-      const updatedComments = [...comments, comment];
-      setComments(updatedComments);
+      const comment = await createComment(commentableType, commentableId, newComment);
+      setComments((prev) => [...prev, comment]);
       setNewComment('');
-      addToast({
-        title: 'Success',
-        color: 'success',
-        description: messages.commentAdded,
-      });
+      notify(true, messages.commentAdded);
     } catch (error: unknown) {
       logError('Error adding comment', error);
-      addToast({
-        title: 'Error',
-        color: 'danger',
-        description: messages.failedToAddComment,
-      });
+      notify(false, messages.failedToAddComment);
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  const handleStartEdit = (id: number, content: string) => {
-    setEditingId(id);
-    setEditContent(content);
-  };
-
-  const handleCancelEdit = () => {
-    setEditingId(null);
-    setEditContent('');
-  };
-
   const handleSaveEdit = async (id: number) => {
-    if (!editContent.trim()) return;
+    if (isBlank(editContent)) return;
 
     setIsSubmitting(true);
     try {
-      const updated = await updateComment(context.token.access_token, id, editContent);
-      if (!updated) {
-        throw new Error('Failed to update comment');
-      }
-      setComments(comments.map((c) => (c.id === id ? { ...c, content: editContent } : c)));
+      const updated = await updateComment(id, editContent);
+      setComments((prev) => prev.map((c) => (c.id === id ? updated : c)));
       setEditingId(null);
       setEditContent('');
-      addToast({
-        title: 'Success',
-        color: 'success',
-        description: messages.commentUpdated,
-      });
+      notify(true, messages.commentUpdated);
     } catch (error: unknown) {
       logError('Error updating comment', error);
-      addToast({
-        title: 'Error',
-        color: 'danger',
-        description: messages.failedToUpdateComment,
-      });
+      notify(false, messages.failedToUpdateComment);
     } finally {
       setIsSubmitting(false);
     }
@@ -112,30 +87,21 @@ export default function Comments({ projectId, commentableType, commentableId, me
   const handleDeleteComment = async (id: number) => {
     setIsSubmitting(true);
     try {
-      await deleteComment(context.token.access_token, id);
-      const updatedComments = comments.filter((c) => c.id !== id);
-      setComments(updatedComments);
-      addToast({
-        title: 'Success',
-        color: 'success',
-        description: messages.commentDeleted,
-      });
+      await deleteComment(id);
+      setComments((prev) => prev.filter((c) => c.id !== id));
+      notify(true, messages.commentDeleted);
     } catch (error: unknown) {
       logError('Error deleting comment', error);
-      addToast({
-        title: 'Error',
-        color: 'danger',
-        description: messages.failedToDeleteComment,
-      });
+      notify(false, messages.failedToDeleteComment);
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  if (!commentableType || !commentableId) {
+  if (!commentableId) {
     return (
       <div className="text-default-500 text-sm">
-        {commentableType === 'RunCase' && !commentableId ? <p>{messages.notIncludedInRun}</p> : <p>Unknown state</p>}
+        <p>{messages.notIncludedInRun}</p>
       </div>
     );
   }
@@ -148,7 +114,7 @@ export default function Comments({ projectId, commentableType, commentableId, me
     );
   }
 
-  const canComment = projectId && context.isProjectReporter(Number(projectId));
+  const canComment = context.isProjectReporter(Number(projectId));
 
   return (
     <div className="h-full flex flex-col justify-between">
@@ -163,13 +129,18 @@ export default function Comments({ projectId, commentableType, commentableId, me
               key={comment.id}
               comment={comment}
               isEditing={editingId === comment.id}
-              canEdit={comment.userId === context.token.user?.id}
               editContent={editContent}
               isSubmitting={isSubmitting}
               messages={messages}
               onEditContentChange={setEditContent}
-              onStartEdit={() => handleStartEdit(comment.id, comment.content)}
-              onCancelEdit={handleCancelEdit}
+              onStartEdit={() => {
+                setEditingId(comment.id);
+                setEditContent(comment.body);
+              }}
+              onCancelEdit={() => {
+                setEditingId(null);
+                setEditContent('');
+              }}
               onSave={() => handleSaveEdit(comment.id)}
               onDelete={() => handleDeleteComment(comment.id)}
             />
@@ -177,26 +148,27 @@ export default function Comments({ projectId, commentableType, commentableId, me
         </div>
       )}
 
-      <div className="mt-12">
-        <Textarea
-          placeholder={messages.placeholder}
-          value={newComment}
-          onValueChange={setNewComment}
-          minRows={3}
-          variant="bordered"
-          isDisabled={!canComment || isSubmitting}
-        />
-        <Button
-          color="primary"
-          size="sm"
-          className="mt-2"
-          onPress={handleAddComment}
-          isLoading={isSubmitting}
-          isDisabled={!newComment.trim() || !canComment}
-        >
-          {messages.addComment}
-        </Button>
-      </div>
+      {canComment && (
+        <div className="mt-6">
+          <RichTextEditor
+            value={newComment}
+            onChange={setNewComment}
+            placeholder={messages.placeholder}
+            isDisabled={isSubmitting}
+            aria-label={messages.addComment}
+          />
+          <Button
+            color="primary"
+            size="sm"
+            className="mt-2"
+            onPress={handleAddComment}
+            isLoading={isSubmitting}
+            isDisabled={isBlank(newComment)}
+          >
+            {messages.addComment}
+          </Button>
+        </div>
+      )}
     </div>
   );
 }

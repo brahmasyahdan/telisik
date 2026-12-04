@@ -1,17 +1,6 @@
-type TestTypeUidType =
-  | 'other'
-  | 'security'
-  | 'performance'
-  | 'accessibility'
-  | 'functional'
-  | 'acceptance'
-  | 'usability'
-  | 'smokeSanity'
-  | 'compatibility'
-  | 'destructive'
-  | 'regression'
-  | 'automated'
-  | 'manual';
+import type { TestTypeUid } from './api/testCase';
+
+type TestTypeUidType = TestTypeUid;
 
 type TestTypeType = {
   uid: TestTypeUidType;
@@ -26,7 +15,7 @@ type TestTypeMessages = {
   functional: string;
   acceptance: string;
   usability: string;
-  smokeSanity: string;
+  smoke_sanity: string;
   compatibility: string;
   destructive: string;
   regression: string;

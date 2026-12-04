@@ -279,23 +279,34 @@ PATCH|DELETE     /projects/{project}/members/{member}
 GET              /projects/{project}/member-candidates?q=
 GET|POST         /projects/{project}/tags         PATCH|DELETE /tags/{tag}
 ```
-### M3: Folder, test case, template
+### M3: Folder, test case, template (terimplementasi)
 ```
-GET|POST         /projects/{project}/folders      (pohon)
-PATCH|DELETE     /folders/{folder}                POST /folders/{folder}/duplicate
-GET|POST         /folders/{folder}/cases
-GET              /projects/{project}/cases        (filter lintas folder)
+GET|POST         /projects/{project}/folders      (daftar datar: parent_id, position, cases_count)
+GET|PATCH|DELETE /folders/{folder}                POST /folders/{folder}/duplicate (rekursif, tanpa lampiran)
+GET|POST         /folders/{folder}/cases          (q, priority[], type[], automation_status[], tag_ids[], include_subfolders, sort, per_page≤500)
+GET              /projects/{project}/cases        (lintas folder, filter sama + folder_id)
 GET|PATCH|DELETE /cases/{case}                    POST /cases/{case}/duplicate
-PUT              /cases/{case}/steps              PUT  /cases/{case}/tags
+                 PATCH /cases/{case} menerima `steps` (ganti semua), `tag_ids`, `folder_id`, `custom_values`
 POST             /projects/{project}/cases/bulk   (delete|duplicate|move)
-POST             /folders/{folder}/cases/import   GET  /folders/{folder}/cases/export?format=csv|json
-GET|POST         /cases/{case}/attachments        DELETE /attachments/{attachment}
-GET              /attachments/{attachment}/url    (signed URL, kedaluwarsa)
-GET              /files/{attachment}              (rute bertanda tangan, stream file)
+POST             /folders/{folder}/cases/import   GET /folders/{folder}/cases/export?format=csv|json
+GET              /test-cases/csv-template
+POST             /cases/{case}/attachments        DELETE /attachments/{attachment}
+GET              /attachments/{attachment}/url    (signed URL baru, 30 menit)
+GET              /files/{attachment}              (rute bertanda tangan, stream file; ?inline=1 untuk gambar/PDF)
 GET|POST         /projects/{project}/case-templates   PATCH|DELETE /case-templates/{template}
 GET|POST         /projects/{project}/custom-fields    PATCH|DELETE /custom-fields/{field}
-GET|POST         /{commentable}/{id}/comments     PATCH|DELETE /comments/{comment}
+GET|POST         /cases/{case}/comments           PATCH|DELETE /comments/{comment} (penulis/Admin)
 ```
+Catatan implementasi:
+- `PUT /cases/{case}/steps` dan `PUT /cases/{case}/tags` digabung ke `PATCH /cases/{case}` agar
+  satu klik "Simpan" = satu request atomik.
+- Lampiran GET dibaca dari `GET /cases/{case}` (field `attachments`).
+- Rich text (deskripsi, prakondisi, expected result, langkah, komentar) disanitasi di server
+  (`App\Support\RichText`, symfony/html-sanitizer); frontend memakai Tiptap.
+- CSV: satu baris = satu langkah; baris berurutan dengan `title`/`external_id` sama digabung.
+  Kolom: `external_id,title,description,preconditions,expected_result,priority,type,automation_status,content_mode,tags,step_action,step_expected`
+  (tag dipisah `|`). Import bersifat semua-atau-tidak-sama-sekali; error 422 berisi nomor baris.
+
 ### M4: Test run
 ```
 GET|POST         /projects/{project}/runs
