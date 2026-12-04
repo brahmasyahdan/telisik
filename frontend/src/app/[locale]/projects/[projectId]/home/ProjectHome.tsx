@@ -15,7 +15,7 @@ import { title, subtitle } from '@/components/primitives';
 import { TestRunCaseStatusMessages } from '@/types/status';
 import { TestTypeMessages } from '@/types/testType';
 import { PriorityMessages } from '@/types/priority';
-import { ProjectType } from '@/types/project';
+import { LegacyHomeProjectType as ProjectType } from '@/types/project';
 import { CasePriorityCountType, CaseTypeCountType } from '@/types/chart';
 import { logError } from '@/utils/errorHandler';
 

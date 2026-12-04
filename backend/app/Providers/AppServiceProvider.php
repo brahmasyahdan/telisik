@@ -2,9 +2,13 @@
 
 namespace App\Providers;
 
+use App\Models\Project;
+use App\Models\ProjectMember;
+use App\Models\Tag;
 use App\Models\User;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Foundation\DevCommands;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -23,6 +27,16 @@ class AppServiceProvider extends ServiceProvider
         Model::shouldBeStrict(! $this->app->isProduction());
 
         Gate::define('admin', fn (User $user) => $user->isAdmin());
+
+        // Admin global boleh melakukan semua aksi project.
+        Gate::before(fn (User $user, string $ability) => $user->isAdmin() && $ability !== 'admin' ? true : null);
+
+        Relation::enforceMorphMap([
+            'user' => User::class,
+            'project' => Project::class,
+            'project_member' => ProjectMember::class,
+            'tag' => Tag::class,
+        ]);
 
         RateLimiter::for('api', function (Request $request) {
             return Limit::perMinute(120)->by($request->user()?->id ?: $request->ip());

@@ -4,9 +4,11 @@ import { addToast, Button } from '@heroui/react';
 import { Plus } from 'lucide-react';
 import MembersTable from './MembersTable';
 import AddMemberDialog from './AddMemberDialog';
-import { fetchProjectMembers, addMember, deleteMember, updateMember } from './membersControl';
+import { fetchMembers, addMember, removeMember, updateMemberRole } from '@/lib/api/projects';
+import { isApiError } from '@/lib/api/client';
 import { MemberType, UserType } from '@/types/user';
 import { MembersMessages } from '@/types/member';
+import type { MemberRoleUid } from '@/types/base';
 import { TokenContext } from '@/utils/TokenProvider';
 import DeleteConfirmDialog from '@/components/DeleteConfirmDialog';
 import { logError } from '@/utils/errorHandler';
@@ -16,8 +18,18 @@ type Props = {
   messages: MembersMessages;
 };
 
+function toastError(error: unknown) {
+  addToast({
+    title: 'Error',
+    color: 'danger',
+    description: isApiError(error) ? (Object.values(error.errors)[0]?.[0] ?? error.message) : String(error),
+  });
+}
+
 export default function MembersPage({ projectId, messages }: Props) {
   const context = useContext(TokenContext);
+  const numericProjectId = Number(projectId);
+  const canManage = context.isAdmin() || context.isProjectManager(numericProjectId);
   const [members, setMembers] = useState<MemberType[]>([]);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
 
@@ -28,28 +40,23 @@ export default function MembersPage({ projectId, messages }: Props) {
       }
 
       try {
-        const data = await fetchProjectMembers(context.token.access_token, projectId);
-        setMembers(data);
+        setMembers(await fetchMembers(numericProjectId));
       } catch (error: unknown) {
         logError('Error fetching members:', error);
       }
     }
 
     fetchDataEffect();
-  }, [context, projectId]);
+  }, [context, numericProjectId]);
 
-  const handleAddMember = async (userAdded: UserType) => {
-    if (userAdded.id) {
-      const newMember = await addMember(context.token.access_token, userAdded.id, Number(projectId));
-      newMember.User = userAdded;
-      const updateMembers = [...members];
-      updateMembers.push(newMember);
-      setMembers(updateMembers);
-      addToast({
-        title: 'Success',
-        color: 'success',
-        description: messages.memberAdded,
-      });
+  const handleAddMember = async (userAdded: UserType, role: MemberRoleUid = 'reporter') => {
+    try {
+      const newMember = await addMember(numericProjectId, userAdded.id, role);
+      setMembers((prev) => [...prev, newMember]);
+      addToast({ title: 'Success', color: 'success', description: messages.memberAdded });
+    } catch (error: unknown) {
+      logError('Error adding member', error);
+      toastError(error);
     }
 
     setIsDialogOpen(false);
@@ -69,46 +76,39 @@ export default function MembersPage({ projectId, messages }: Props) {
   };
 
   const onConfirm = async () => {
-    if (deleteMemberId) {
-      await deleteMember(context.token.access_token, deleteMemberId, Number(projectId));
-      setMembers(members.filter((member) => member.User.id !== deleteMemberId));
+    if (!deleteMemberId) return;
+    try {
+      await removeMember(numericProjectId, deleteMemberId);
+      setMembers((prev) => prev.filter((member) => member.id !== deleteMemberId));
+      addToast({ title: 'Success', color: 'success', description: messages.memberDeleted });
+    } catch (error: unknown) {
+      logError('Error removing member', error);
+      toastError(error);
+    } finally {
       closeDeleteConfirmDialog();
-      addToast({
-        title: 'Success',
-        color: 'success',
-        description: messages.memberDeleted,
-      });
     }
   };
 
-  const handleChangeRole = async (userEdit: UserType, role: number) => {
-    if (userEdit.id) {
-      await updateMember(context.token.access_token, userEdit.id, Number(projectId), role);
-      addToast({
-        title: 'Success',
-        color: 'success',
-        description: messages.roleChanged,
-      });
-      setMembers((prevMembers) => {
-        return prevMembers.map((member) => {
-          if (member.User.id === userEdit.id) {
-            return { ...member, role: role };
-          }
-          return member;
-        });
-      });
+  const handleChangeRole = async (member: MemberType, role: MemberRoleUid) => {
+    try {
+      const updated = await updateMemberRole(numericProjectId, member.id, role);
+      setMembers((prev) => prev.map((m) => (m.id === updated.id ? updated : m)));
+      addToast({ title: 'Success', color: 'success', description: messages.roleChanged });
+    } catch (error: unknown) {
+      logError('Error changing member role', error);
+      toastError(error);
     }
   };
 
   return (
-    <div className="container mx-auto max-w-3xl pt-6 px-6 flex-grow">
+    <div className="container mx-auto max-w-3xl pt-6 px-4 sm:px-6 flex-grow">
       <div className="w-full p-3 flex items-center justify-between">
         <h3 className="font-bold">{messages.memberManagement}</h3>
         <Button
           startContent={<Plus size={16} />}
           size="sm"
           color="primary"
-          isDisabled={!context.isProjectManager(Number(projectId))}
+          isDisabled={!canManage}
           onPress={() => setIsDialogOpen(true)}
         >
           {messages.addMember}
@@ -117,7 +117,7 @@ export default function MembersPage({ projectId, messages }: Props) {
 
       <MembersTable
         members={members}
-        isDisabled={!context.isProjectManager(Number(projectId))}
+        isDisabled={!canManage}
         onChangeRole={handleChangeRole}
         onDeleteMember={onDeleteClick}
         messages={messages}

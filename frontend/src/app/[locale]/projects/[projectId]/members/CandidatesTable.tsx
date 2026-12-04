@@ -26,9 +26,9 @@ export default function MembersTable({ candidates, onAddPress, messages }: Props
         case 'avatar':
           return <UserAvatar size={24} username={candidate.name} avatarUrl={candidate.avatar_url} />;
         case 'email':
-          return cellValue;
+          return candidate.email ?? '—';
         case 'username':
-          return cellValue;
+          return candidate.name;
         case 'add':
           return (
             <Button color="primary" variant="faded" size="sm" onPress={() => onAddPress(candidate)}>
@@ -36,7 +36,7 @@ export default function MembersTable({ candidates, onAddPress, messages }: Props
             </Button>
           );
         default:
-          return cellValue;
+          return cellValue as React.ReactNode;
       }
     },
     [messages.add, onAddPress]

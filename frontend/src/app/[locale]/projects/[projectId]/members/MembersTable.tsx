@@ -14,7 +14,8 @@ import {
   DropdownItem,
 } from '@heroui/react';
 import { ChevronDown } from 'lucide-react';
-import { MemberType, UserType } from '@/types/user';
+import { MemberType } from '@/types/user';
+import type { MemberRoleUid } from '@/types/base';
 import { memberRoles } from '@/config/selection';
 import { MembersMessages } from '@/types/member';
 import UserAvatar from '@/components/UserAvatar';
@@ -22,8 +23,8 @@ import UserAvatar from '@/components/UserAvatar';
 type Props = {
   members: MemberType[];
   isDisabled: boolean;
-  onChangeRole: (userEdit: UserType, role: number) => void;
-  onDeleteMember: (deletedUserId: number) => void;
+  onChangeRole: (member: MemberType, role: MemberRoleUid) => void;
+  onDeleteMember: (memberId: number) => void;
   messages: MembersMessages;
 };
 
@@ -43,8 +44,20 @@ export default function MembersTable({ members, isDisabled, onChangeRole, onDele
 
   const sortedItems = useMemo(() => {
     return [...members].sort((a: MemberType, b: MemberType) => {
-      const first = a[sortDescriptor.column as keyof MemberType] as number;
-      const second = b[sortDescriptor.column as keyof MemberType] as number;
+      const valueOf = (m: MemberType) => {
+        switch (sortDescriptor.column) {
+          case 'email':
+            return m.user?.email ?? '';
+          case 'username':
+            return m.user?.name ?? '';
+          case 'role':
+            return String(memberRoles.findIndex((r) => r.uid === m.role));
+          default:
+            return String(m.id);
+        }
+      };
+      const first = valueOf(a);
+      const second = valueOf(b);
       const cmp = first < second ? -1 : first > second ? 1 : 0;
 
       return sortDescriptor.direction === 'descending' ? -cmp : cmp;
@@ -52,26 +65,31 @@ export default function MembersTable({ members, isDisabled, onChangeRole, onDele
   }, [sortDescriptor, members]);
 
   const renderCell = (member: MemberType, columnKey: string) => {
-    const cellValue = member[columnKey as keyof MemberType];
+    const isOwner = member.is_owner === true;
 
     switch (columnKey) {
       case 'avatar':
-        return <UserAvatar size={24} username={member.User.name} avatarUrl={member.User.avatar_url} />;
+        return <UserAvatar size={24} username={member.user?.name} avatarUrl={member.user?.avatar_url} />;
       case 'email':
-        return member.User.email;
+        return member.user?.email ?? '—';
       case 'username':
-        return member.User.name;
+        return member.user?.name;
       case 'role':
         return (
           <Dropdown>
             <DropdownTrigger>
-              <Button size="sm" isDisabled={isDisabled} variant="light" endContent={<ChevronDown size={16} />}>
-                <span className="w-12">{messages[memberRoles[cellValue as number].uid]}</span>
+              <Button
+                size="sm"
+                isDisabled={isDisabled || isOwner}
+                variant="light"
+                endContent={<ChevronDown size={16} />}
+              >
+                <span className="w-12">{messages[member.role]}</span>
               </Button>
             </DropdownTrigger>
-            <DropdownMenu aria-label="test case actions">
-              {memberRoles.map((role, index) => (
-                <DropdownItem key={index} onPress={() => onChangeRole(member.User, index)}>
+            <DropdownMenu aria-label="member role actions">
+              {memberRoles.map((role) => (
+                <DropdownItem key={role.uid} onPress={() => onChangeRole(member, role.uid)}>
                   {messages[role.uid]}
                 </DropdownItem>
               ))}
@@ -82,26 +100,22 @@ export default function MembersTable({ members, isDisabled, onChangeRole, onDele
         return (
           <Button
             size="sm"
-            isDisabled={isDisabled}
+            isDisabled={isDisabled || isOwner}
             color="danger"
             variant="light"
-            onPress={() => {
-              if (member.User.id) {
-                onDeleteMember(member.User.id);
-              }
-            }}
+            onPress={() => onDeleteMember(member.id)}
           >
             {messages.deleteMember}
           </Button>
         );
       default:
-        return cellValue;
+        return null;
     }
   };
 
   const classNames = useMemo(
     () => ({
-      wrapper: ['max-w-3xl'],
+      wrapper: ['max-w-3xl', 'overflow-x-auto'],
       th: ['bg-transparent', 'text-default-500', 'border-b', 'border-divider'],
       td: [
         // changing the rows border radius

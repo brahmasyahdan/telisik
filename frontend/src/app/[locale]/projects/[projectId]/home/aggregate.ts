@@ -1,4 +1,4 @@
-import { ProjectType } from '@/types/project';
+import { LegacyHomeProjectType as ProjectType } from '@/types/project';
 import { testTypes, priorities, testRunCaseStatus } from '@/config/selection';
 import { TestRunCaseStatusMessages } from '@/types/status';
 import { CasePriorityCountType, CaseTypeCountType } from '@/types/chart';

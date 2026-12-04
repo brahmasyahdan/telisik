@@ -3,6 +3,7 @@ import { logError } from '@/utils/errorHandler';
 import { CaseType } from '@/types/case';
 import { RunType, RunCaseType } from '@/types/run';
 import Config from '@/config/config';
+import { fetchMembers } from '@/lib/api/projects';
 import { testRunCaseStatus } from '@/config/selection';
 const apiServer = Config.apiServer;
 
@@ -396,23 +397,9 @@ async function assignRunCases(jwt: string, runId: number, runCaseIds: number[], 
   }
 }
 
-async function fetchProjectMembersForRun(jwt: string, projectId: string) {
-  const url = `${apiServer}/members?projectId=${projectId}&includeOwner=true`;
-
+async function fetchProjectMembersForRun(_jwt: string, projectId: string) {
   try {
-    const response = await fetch(url, {
-      method: 'GET',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${jwt}`,
-      },
-    });
-
-    if (!response.ok) {
-      throw new Error(`HTTP error! Status: ${response.status}`);
-    }
-
-    return await response.json();
+    return await fetchMembers(Number(projectId));
   } catch (error: unknown) {
     logError('Error fetching project members:', error);
     return [];

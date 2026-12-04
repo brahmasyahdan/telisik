@@ -102,8 +102,8 @@ export default function TestRunFilter({
     if (!selectedAssignee) return messages.selectAssignee;
     if (selectedAssignee === ASSIGNEE_ME) return messages.assignedToMe;
     if (selectedAssignee === ASSIGNEE_UNASSIGNED) return messages.unassigned;
-    const m = members.find((m) => String(m.User?.id) === selectedAssignee);
-    return m?.User?.name ?? messages.selectAssignee;
+    const m = members.find((m) => String(m.user?.id) === selectedAssignee);
+    return m?.user?.name ?? messages.selectAssignee;
   };
 
   const handleApplyFilter = () => {
@@ -234,8 +234,8 @@ export default function TestRunFilter({
                   {messages.unassigned}
                 </DropdownItem>
                 {members.map((m) => (
-                  <DropdownItem key={String(m.User?.id)} textValue={m.User?.name}>
-                    {m.User?.name}
+                  <DropdownItem key={String(m.user?.id)} textValue={m.user?.name}>
+                    {m.user?.name}
                   </DropdownItem>
                 ))}
               </>

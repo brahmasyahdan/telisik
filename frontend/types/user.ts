@@ -1,7 +1,7 @@
 import { LocaleCodeType } from './locale';
 import { ToastMessages } from './toast';
 import type { MemberRoleUid } from './base';
-import type { ApiUser } from './api';
+import type { ApiProjectMember, ApiUser } from './api';
 
 /** User sebagaimana dikirim API (`UserResource`). */
 export type UserType = ApiUser;
@@ -94,10 +94,5 @@ export type AccountDropDownMessages = {
   signOut: string;
 };
 
-export type MemberType = {
-  id: number | null;
-  userId: number;
-  projectId: number;
-  role: number;
-  User: UserType;
-};
+/** Anggota project dari API (`ProjectMemberResource`). */
+export type MemberType = ApiProjectMember;

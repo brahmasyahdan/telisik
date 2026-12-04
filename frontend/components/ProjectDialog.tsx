@@ -29,12 +29,12 @@ export default function ProjectDialog({ isOpen, editingProject, onCancel, onSubm
   });
 
   const [projectDetail, setProjectDetail] = useState({
-    text: editingProject ? editingProject.detail : '',
+    text: editingProject ? (editingProject.description ?? '') : '',
     isInvalid: false,
     errorMessage: '',
   });
 
-  const [isProjectPublic, setIsProjectPublic] = useState(editingProject ? editingProject.isPublic : true);
+  const [isProjectPublic, setIsProjectPublic] = useState(editingProject ? editingProject.is_public : false);
 
   useEffect(() => {
     if (editingProject) {
@@ -45,10 +45,10 @@ export default function ProjectDialog({ isOpen, editingProject, onCancel, onSubm
 
       setProjectDetail({
         ...projectDetail,
-        text: editingProject.detail ? editingProject.detail : '',
+        text: editingProject.description ?? '',
       });
 
-      setIsProjectPublic(editingProject.isPublic);
+      setIsProjectPublic(editingProject.is_public);
     } else {
       setProjectName({
         ...projectName,
@@ -60,7 +60,7 @@ export default function ProjectDialog({ isOpen, editingProject, onCancel, onSubm
         text: '',
       });
 
-      setIsProjectPublic(true);
+      setIsProjectPublic(false);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editingProject]);

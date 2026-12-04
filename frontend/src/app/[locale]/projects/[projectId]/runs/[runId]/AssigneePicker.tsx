@@ -30,22 +30,22 @@ export default function AssigneePicker({
 
   const currentMember = useMemo(() => {
     if (!assigneeUserId) return null;
-    return members.find((m) => m.User?.id === assigneeUserId) ?? null;
+    return members.find((m) => m.user?.id === assigneeUserId) ?? null;
   }, [assigneeUserId, members]);
 
   const assigneeName = !assigneeUserId
     ? (triggerLabel ?? unassignedLabel)
-    : (currentMember?.User?.name ?? unassignedLabel);
+    : (currentMember?.user?.name ?? unassignedLabel);
 
   const filteredMembers = useMemo(() => {
     if (!search) return members;
-    return members.filter((m) => m.User?.name?.toLowerCase().includes(search.toLowerCase()));
+    return members.filter((m) => m.user?.name?.toLowerCase().includes(search.toLowerCase()));
   }, [search, members]);
 
   if (isDisabled) {
     return (
       <Button isIconOnly radius="full" size="sm" variant="light" title={assigneeName}>
-        <UserAvatar size={14} username={currentMember?.User?.name} avatarUrl={currentMember?.User?.avatar_url} />
+        <UserAvatar size={14} username={currentMember?.user?.name} avatarUrl={currentMember?.user?.avatar_url} />
       </Button>
     );
   }
@@ -59,7 +59,7 @@ export default function AssigneePicker({
       <DropdownTrigger>
         {isAvatarOnly ? (
           <Button isIconOnly radius="full" size="sm" variant="light" title={assigneeName}>
-            <UserAvatar size={14} username={currentMember?.User?.name} avatarUrl={currentMember?.User?.avatar_url} />
+            <UserAvatar size={14} username={currentMember?.user?.name} avatarUrl={currentMember?.user?.avatar_url} />
           </Button>
         ) : (
           <Button
@@ -68,7 +68,7 @@ export default function AssigneePicker({
             variant="bordered"
             endContent={<ChevronDown size={14} />}
             startContent={
-              <UserAvatar size={14} username={currentMember?.User?.name} avatarUrl={currentMember?.User?.avatar_url} />
+              <UserAvatar size={14} username={currentMember?.user?.name} avatarUrl={currentMember?.user?.avatar_url} />
             }
           >
             <span className="max-w-24 truncate">{assigneeName}</span>
@@ -97,8 +97,8 @@ export default function AssigneePicker({
             <span className="text-default-500">{unassignedLabel}</span>
           </DropdownItem>
           {filteredMembers.map((m) => (
-            <DropdownItem key={String(m.User?.id)} textValue={m.User?.name}>
-              {m.User?.name}
+            <DropdownItem key={String(m.user?.id)} textValue={m.user?.name}>
+              {m.user?.name}
             </DropdownItem>
           ))}
         </>

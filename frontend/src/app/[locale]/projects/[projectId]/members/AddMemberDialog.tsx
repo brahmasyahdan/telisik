@@ -4,7 +4,7 @@ import { Button, Input, Modal, ModalContent, ModalHeader, ModalBody, ModalFooter
 import CandidatesTable from './CandidatesTable';
 import { TokenContext } from '@/utils/TokenProvider';
 import { UserType } from '@/types/user';
-import { searchUsers } from '@/utils/usersControl';
+import { searchMemberCandidates } from '@/lib/api/projects';
 import { MembersMessages } from '@/types/member';
 import { logError } from '@/utils/errorHandler';
 
@@ -20,10 +20,17 @@ export default function AddMemberDialog({ isOpen, projectId, onCancel, onAddMemb
   const context = useContext(TokenContext);
   const [searchText, setSearchText] = useState('');
   const [candidates, setCandidates] = useState<UserType[]>([]);
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedSearch(searchText), 300);
+    return () => clearTimeout(timer);
+  }, [searchText]);
 
   useEffect(() => {
     async function fetchDataEffect() {
-      if (!searchText) {
+      if (debouncedSearch.trim().length < 2) {
+        setCandidates([]);
         return;
       }
 
@@ -32,15 +39,14 @@ export default function AddMemberDialog({ isOpen, projectId, onCancel, onAddMemb
       }
 
       try {
-        const data = await searchUsers(context.token.access_token, Number(projectId), searchText);
-        setCandidates(data);
+        setCandidates(await searchMemberCandidates(Number(projectId), debouncedSearch.trim()));
       } catch (error: unknown) {
         logError('Error fetching data:', error);
       }
     }
 
     fetchDataEffect();
-  }, [context, projectId, searchText]);
+  }, [context, projectId, debouncedSearch]);
 
   const handleExit = () => {
     setSearchText('');

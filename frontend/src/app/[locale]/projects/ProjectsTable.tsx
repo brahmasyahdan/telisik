@@ -15,9 +15,9 @@ type Props = {
 export default function ProjectsTable({ projects, messages, locale }: Props) {
   const headerColumns = [
     { name: messages.id, uid: 'id', sortable: true },
-    { name: messages.publicity, uid: 'isPublic', sortable: true },
+    { name: messages.publicity, uid: 'is_public', sortable: true },
     { name: messages.name, uid: 'name', sortable: true },
-    { name: messages.lastUpdate, uid: 'updatedAt', sortable: true },
+    { name: messages.lastUpdate, uid: 'updated_at', sortable: true },
   ];
 
   const [sortDescriptor, setSortDescriptor] = useState<SortDescriptor>({
@@ -27,8 +27,12 @@ export default function ProjectsTable({ projects, messages, locale }: Props) {
 
   const sortedItems = useMemo(() => {
     return [...projects].sort((a: ProjectType, b: ProjectType) => {
-      const first = a[sortDescriptor.column as keyof ProjectType] as number;
-      const second = b[sortDescriptor.column as keyof ProjectType] as number;
+      const first = String(a[sortDescriptor.column as keyof ProjectType] ?? '');
+      const second = String(b[sortDescriptor.column as keyof ProjectType] ?? '');
+      if (sortDescriptor.column === 'id') {
+        const cmpId = a.id - b.id;
+        return sortDescriptor.direction === 'descending' ? -cmpId : cmpId;
+      }
       const cmp = first < second ? -1 : first > second ? 1 : 0;
 
       return sortDescriptor.direction === 'descending' ? -cmp : cmp;
@@ -46,7 +50,7 @@ export default function ProjectsTable({ projects, messages, locale }: Props) {
       switch (columnKey) {
         case 'id':
           return <span>{cellValue as number}</span>;
-        case 'isPublic':
+        case 'is_public':
           return (
             <PublicityChip
               isPublic={cellValue as boolean}
@@ -56,7 +60,7 @@ export default function ProjectsTable({ projects, messages, locale }: Props) {
           );
         case 'name': {
           const maxLength = 30;
-          const truncatedDetail = truncateText(project.detail, maxLength);
+          const truncatedDetail = truncateText(project.description ?? '', maxLength);
           return (
             <div>
               <Link href={`/projects/${project.id}/home`} locale={locale} className={NextUiLinkClasses}>
@@ -68,8 +72,8 @@ export default function ProjectsTable({ projects, messages, locale }: Props) {
             </div>
           );
         }
-        case 'updatedAt':
-          return <span>{dayjs(cellValue as number).format('YYYY/MM/DD HH:mm')}</span>;
+        case 'updated_at':
+          return <span>{cellValue ? dayjs(cellValue as string).format('YYYY/MM/DD HH:mm') : '-'}</span>;
         default:
           return cellValue as string;
       }
@@ -79,7 +83,7 @@ export default function ProjectsTable({ projects, messages, locale }: Props) {
 
   const classNames = useMemo(
     () => ({
-      wrapper: ['max-w-3xl'],
+      wrapper: ['max-w-3xl', 'overflow-x-auto'],
       th: ['bg-transparent', 'text-default-500', 'border-b', 'border-divider'],
       td: [
         // changing the rows border radius

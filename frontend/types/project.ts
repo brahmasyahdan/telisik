@@ -1,7 +1,16 @@
 import { FolderType } from './folder';
 import { RunType } from './run';
 
-export type ProjectType = {
+import type { ApiProject } from './api';
+
+/** Project dari API (`ProjectResource`). */
+export type ProjectType = ApiProject;
+
+/**
+ * @deprecated Bentuk data dashboard lama (`GET /home/:id`). Diganti endpoint
+ * `GET /projects/{id}/dashboard` di M4.
+ */
+export type LegacyHomeProjectType = {
   id: number;
   name: string;
   detail: string;
@@ -9,8 +18,8 @@ export type ProjectType = {
   userId: number;
   createdAt: string;
   updatedAt: string;
-  Folders: FolderType[]; // additional property
-  Runs: RunType[]; // additional property
+  Folders: FolderType[];
+  Runs: RunType[];
 };
 
 export type ProjectDialogMessages = {

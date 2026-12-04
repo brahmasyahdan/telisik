@@ -4,7 +4,7 @@ import { Button, Card, CardHeader, CardFooter } from '@heroui/react';
 import { ArrowRight, Settings } from 'lucide-react';
 import { Link, NextUiLinkClasses } from '@/src/i18n/routing';
 import { TokenContext } from '@/utils/TokenProvider';
-import { fetchMyProjects } from '@/utils/projectsControl';
+import { fetchProjects } from '@/lib/api/projects';
 import { ProjectType } from '@/types/project';
 import PublicityChip from '@/components/PublicityChip';
 import UserAvatar from '@/components/UserAvatar';
@@ -36,8 +36,8 @@ export default function AccountPage({ messages, locale }: Props) {
       }
 
       try {
-        const data = await fetchMyProjects(context.token.access_token);
-        setMyProjects(data);
+        const res = await fetchProjects({ scope: 'mine', per_page: 100 });
+        setMyProjects(res.data);
       } catch (error: unknown) {
         logError('Error fetching data:', error);
       }
@@ -49,9 +49,9 @@ export default function AccountPage({ messages, locale }: Props) {
   return (
     <>
       {context.isSignedIn() && (
-        <div className="container mx-auto max-w-3xl pt-6 px-6 flex-grow">
+        <div className="container mx-auto max-w-3xl pt-6 px-4 sm:px-6 flex-grow">
           <div className="w-full p-3 flex items-center justify-between">
-            <Card className="w-[600px]">
+            <Card className="w-full max-w-[600px]">
               <CardHeader className="flex gap-6 justify-between">
                 <div className="flex gap-6">
                   <UserAvatar
@@ -83,16 +83,16 @@ export default function AccountPage({ messages, locale }: Props) {
             {myProjects.length > 0 ? (
               myProjects.map((myProject, myProjectsIndex) => {
                 return (
-                  <Card key={myProject.id} className={`w-[600px] ${myProjectsIndex !== 0 ? 'mt-2' : ''}`}>
+                  <Card key={myProject.id} className={`w-full max-w-[600px] ${myProjectsIndex !== 0 ? 'mt-2' : ''}`}>
                     <CardHeader className="flex gap-6 pb-0">
                       <Link href={`/projects/${myProject.id}/home`} locale={locale} className={NextUiLinkClasses}>
                         {myProject.name}
                       </Link>
                     </CardHeader>
                     <CardFooter className="justify-between pt-0">
-                      <p className="text-small text-default-500">{myProject.detail}</p>
+                      <p className="text-small text-default-500">{myProject.description}</p>
                       <PublicityChip
-                        isPublic={myProject.isPublic}
+                        isPublic={myProject.is_public}
                         publicText={messages.public}
                         privateText={messages.private}
                       />

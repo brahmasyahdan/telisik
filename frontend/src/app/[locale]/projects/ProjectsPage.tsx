@@ -6,7 +6,7 @@ import ProjectsTable from './ProjectsTable';
 import { TokenContext } from '@/utils/TokenProvider';
 import { ProjectDialogMessages, ProjectType, ProjectsMessages } from '@/types/project';
 import ProjectDialog from '@/components/ProjectDialog';
-import { fetchProjects, createProject } from '@/utils/projectsControl';
+import { fetchProjects, createProject } from '@/lib/api/projects';
 import { LocaleCodeType } from '@/types/locale';
 import { logError } from '@/utils/errorHandler';
 
@@ -26,8 +26,8 @@ export default function ProjectsPage({ messages, projectDialogMessages, locale }
         return;
       }
       try {
-        const data = await fetchProjects(context.token.access_token);
-        setProjects(data);
+        const res = await fetchProjects({ scope: 'all', per_page: 100 });
+        setProjects(res.data);
       } catch (error: unknown) {
         logError('Error fetching data:', error);
       }
@@ -49,17 +49,20 @@ export default function ProjectsPage({ messages, projectDialogMessages, locale }
     setEditingProject(null);
   };
 
-  const onSubmit = async (name: string, detail: string, isPublic: boolean) => {
-    const newProject = await createProject(context.token.access_token, name, detail, isPublic);
-    setProjects([...projects, newProject]);
-
-    // refresh project roles
-    context.refreshProjectRoles();
-    closeDialog();
+  const onSubmit = async (name: string, description: string, isPublic: boolean) => {
+    try {
+      const newProject = await createProject({ name, description, is_public: isPublic });
+      setProjects([newProject, ...projects]);
+      // refresh project roles
+      context.refreshProjectRoles();
+      closeDialog();
+    } catch (error: unknown) {
+      logError('Error creating project', error);
+    }
   };
 
   return (
-    <div className="container mx-auto max-w-3xl pt-16 px-6 flex-grow">
+    <div className="container mx-auto max-w-3xl pt-16 px-4 sm:px-6 flex-grow">
       <div className="w-full p-3 flex items-center justify-between">
         <h3 className="font-bold">{messages.projectList}</h3>
         <div>
