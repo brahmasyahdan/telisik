@@ -128,6 +128,11 @@ class Project extends Model
         return $this->hasMany(Bug::class);
     }
 
+    public function issueTrackerConnections(): HasMany
+    {
+        return $this->hasMany(IssueTrackerConnection::class);
+    }
+
     public function caseTemplates(): HasMany
     {
         return $this->hasMany(CaseTemplate::class);

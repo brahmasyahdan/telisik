@@ -3,8 +3,9 @@
 Telisik adalah Test Case Management System (TCMS) self-hosted untuk mengelola test case, test run,
 bug, dan sesi exploratory testing, dengan integrasi Jira Cloud.
 
-> **Status:** M5 selesai (auth, project & anggota, folder, test case, template/custom field,
-> lampiran, komentar, import/export CSV, test run & eksekusi, dashboard project, manajemen bug). Lihat
+> **Status:** M6 selesai (auth, project & anggota, folder, test case, template/custom field,
+> lampiran, komentar, import/export CSV, test run & eksekusi, dashboard project, manajemen bug,
+> integrasi Jira Cloud). Lihat
 > [docs/ANALISIS.md](docs/ANALISIS.md) untuk rancangan lengkap dan daftar milestone.
 
 ## Struktur repository
@@ -126,6 +127,25 @@ Buka http://localhost:8000/docs (OpenAPI: http://localhost:8000/docs.openapi).
 | `FILESYSTEM_DISK`, `ATTACHMENTS_DISK` | `local` | `s3` untuk storage S3-compatible (`AWS_*`, `AWS_ENDPOINT`) |
 | `SANCTUM_TOKEN_EXPIRATION` | `10080` | Masa berlaku token login (menit) |
 | `TELISIK_ALLOW_REGISTRATION` | `true` | Registrasi mandiri |
+| `TELISIK_JIRA_ALLOWED_HOSTS` | `*.atlassian.net,*.jira.com` | Host base URL Jira yang diizinkan (`*` = semua host https) |
+| `TELISIK_TRACKER_TIMEOUT` | `20` | Timeout request ke Jira (detik) |
+| `TELISIK_TRACKER_POLL_MINUTES` | `10` | Interval polling status issue Jira (menit) |
+
+### Integrasi Jira Cloud
+
+Diatur per project oleh Manager di **Pengaturan project → Integrasi Jira Cloud**:
+
+1. Buat API token di https://id.atlassian.com/manage-profile/security/api-tokens.
+2. Isi URL situs (`https://perusahaan.atlassian.net`), email akun, API token, project key, dan issue type,
+   lalu klik **Test koneksi**. Hasil test menampilkan issue type, status, dan prioritas yang tersedia.
+3. Atur mapping severity → prioritas Jira dan status Jira → status bug, aktifkan, lalu simpan.
+4. (Opsional) Buat webhook di Jira (Settings → System → WebHooks) dengan URL dan secret dari halaman
+   pengaturan, event *Issue updated*, JQL `project = KEY`. URL API harus bisa diakses dari internet.
+   Tanpa webhook, status tetap diperbarui oleh polling terjadwal.
+
+Pengiriman bug ke Jira diproses oleh **queue worker** dan polling oleh **scheduler**, jadi keduanya harus
+berjalan (`make dev` sudah menjalankannya; di server: `php artisan queue:work` dan cron
+`* * * * * php artisan schedule:run`). Polling manual: `php artisan telisik:trackers-poll`.
 
 ### Frontend (`frontend/.env.local`)
 
@@ -153,6 +173,7 @@ Catatan modifikasi:
 | 2026-12-04 | Folder & test case memakai API baru: enum string, editor rich text (Tiptap), langkah dapat diurutkan, template & custom field, lampiran via signed URL, komentar pada test case, import/export CSV (template XLSX lama dihapus). |
 | 2026-12-04 | Test run memakai API baru: status run/case berbasis string (tambah `blocked`), pilih case per folder lalu simpan sekali, catat hasil langsung (status, durasi, catatan) termasuk bulk, assignee, lampiran bukti, riwayat hasil lintas run, export CSV/JSON/JUnit. Dashboard project memakai endpoint agregat baru. |
 | 2026-12-05 | Halaman Bug baru (daftar dengan filter/urutan, form buat/ubah, lampiran, komentar), tombol "Buat bug" dari hasil run case yang gagal dengan isian otomatis, menu Bug di sidebar project, ringkasan bug aktif di dashboard. |
+| 2026-12-05 | Pengaturan integrasi Jira Cloud di halaman Pengaturan project (test koneksi, mapping prioritas & status, webhook), panel Jira di detail bug (buat issue / tambah komentar dengan autocomplete issue, status sinkron, coba ulang, lepas tautan). |
 
 ### Referensi fitur
 

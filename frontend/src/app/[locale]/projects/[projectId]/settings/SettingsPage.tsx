@@ -4,6 +4,9 @@ import { Button, Table, TableHeader, TableColumn, TableBody, TableRow, TableCell
 import { Pencil, Trash } from 'lucide-react';
 import ProjectTagsManager from './ProjectTagsManager';
 import CaseTemplatesManager from './CaseTemplatesManager';
+import JiraIntegrationSettings from './JiraIntegrationSettings';
+import type { JiraMessages } from '@/types/integration';
+import type { BugSeverityMessages, BugStatusMessages } from '@/types/bug';
 import type { TemplatesMessages } from '@/types/templates';
 import { SettingsMessages } from '@/types/settings';
 import { TokenContext } from '@/utils/TokenProvider';
@@ -20,10 +23,22 @@ type Props = {
   messages: SettingsMessages;
   projectDialogMessages: ProjectDialogMessages;
   templatesMessages: TemplatesMessages;
+  jiraMessages: JiraMessages;
+  severityMessages: BugSeverityMessages;
+  statusMessages: BugStatusMessages;
   locale: string;
 };
 
-export default function SettingsPage({ projectId, messages, projectDialogMessages, templatesMessages, locale }: Props) {
+export default function SettingsPage({
+  projectId,
+  messages,
+  projectDialogMessages,
+  templatesMessages,
+  jiraMessages,
+  severityMessages,
+  statusMessages,
+  locale,
+}: Props) {
   const context = useContext(TokenContext);
   const router = useRouter();
   const [project, setProject] = useState<ProjectType | null>(null);
@@ -141,6 +156,17 @@ export default function SettingsPage({ projectId, messages, projectDialogMessage
       <div className="w-full p-3">
         <CaseTemplatesManager projectId={projectId} messages={templatesMessages} />
       </div>
+
+      {canEdit && (
+        <div id="jira" className="w-full p-3 scroll-mt-20">
+          <JiraIntegrationSettings
+            projectId={numericProjectId}
+            messages={jiraMessages}
+            severityMessages={severityMessages}
+            statusMessages={statusMessages}
+          />
+        </div>
+      )}
 
       <ProjectDialog
         isOpen={isProjectDialogOpen}

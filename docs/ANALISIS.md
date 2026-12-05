@@ -364,16 +364,47 @@ Catatan implementasi:
 - Dashboard project menambah `bugs` (total, aktif, per status, aktif per severity); run case menambah
   `bugs_count`.
 - Frontend: form bug disimpan dengan tombol Simpan dan hanya mengirim field yang berubah.
-### M6: Jira
+### M6: Jira (terimplementasi)
 ```
-GET|PUT          /projects/{project}/integrations/jira
-POST             /projects/{project}/integrations/jira/test
-GET              /projects/{project}/integrations/jira/issues?q=   (autocomplete key)
-POST             /bugs/{bug}/jira                 (mode: create|comment, issue_key)
-GET              /bugs/{bug}/external-links
-POST             /external-links/{link}/retry
+GET|PUT          /projects/{project}/integrations/jira          (Manager+; api_token tidak pernah dikembalikan)
+POST             /projects/{project}/integrations/jira/test     (Manager+; isian form menimpa pengaturan tersimpan)
+GET              /projects/{project}/integrations/jira/issues?q= (Reporter+; autocomplete key/teks)
+POST             /bugs/{bug}/jira                 (Reporter+; mode: create|comment, issue_key, include_attachments) → 202
+GET              /bugs/{bug}/external-links       (meta.tracker.enabled untuk tombol kirim)
+POST             /external-links/{link}/retry     (Reporter+; hanya yang gagal)
+DELETE           /external-links/{link}           (Manager+; lepas tautan, issue Jira tidak dihapus)
 POST             /webhooks/jira/{connection}      (tanpa auth Sanctum, verifikasi secret)
 ```
+Catatan implementasi:
+- Adapter: `App\Contracts\IssueTracker\IssueTrackerProvider` → `JiraProvider` (REST API v3, Basic auth
+  email + API token), dipilih oleh `IssueTrackerManager` berdasarkan `provider`. Domain (`IssueTrackerService`,
+  `external_issue_links`) tidak bergantung pada Jira; tracker lain cukup menambah enum `IssueTrackerType` dan
+  implementasi provider.
+- `api_token` dan `webhook_secret` memakai cast `encrypted`, disembunyikan dari JSON dan audit log.
+  `base_url` wajib https dan host-nya dibatasi `TELISIK_JIRA_ALLOWED_HOSTS` (default `*.atlassian.net,*.jira.com`)
+  untuk mencegah SSRF.
+- Isi issue/komentar: ADF (`Adf::fromHtml` mengubah HTML rich text: paragraf, heading, list, quote, code,
+  tabel, link) + tautan balik `FRONTEND_URL/{APP_LOCALE}/projects/{p}/bugs/{id}` + ringkasan severity,
+  prioritas, status, environment, modul, test case, test run. Mode create memakai `severity_priority_map` dan
+  label `telisik`; bila Jira menolak field `priority`/`labels` (tidak ada di layar create) issue dikirim ulang
+  tanpa field tersebut.
+- Pengiriman lewat job `SyncExternalIssueLink` (unik per tautan, 5 percobaan, backoff 30s/2m/10m/30m).
+  Gangguan sementara (koneksi, 429, 5xx) dicoba ulang; error lain langsung `failed` dengan pesan di UI.
+  Progres disimpan di `meta` (comment_id, uploaded_attachment_ids) sehingga retry tidak menduplikasi
+  issue, komentar, atau lampiran. Satu bug hanya punya satu issue mode create; mode comment ke issue yang sama
+  memakai tautan yang sama (komentar baru).
+- Sinkron status: webhook (`X-Hub-Signature: sha256=HMAC(body)` dari fitur Secret webhook Jira, atau
+  `?secret=`) dan polling terjadwal `PollIssueTrackers` setiap `TELISIK_TRACKER_POLL_MINUTES` (default 10,
+  `POST issue/bulkfetch`, perintah manual `php artisan telisik:trackers-poll`). Status bug lokal hanya diubah
+  untuk issue mode create dan bila status Jira ada di `status_map` (tanpa beda huruf besar/kecil); mode
+  comment hanya menampilkan status issue. Error polling tersimpan di `last_error` koneksi.
+- Tambahan skema: `external_issue_links.project_id` (otorisasi), `include_attachments`, `meta jsonb`,
+  `created_by`; `issue_tracker_connections.last_error_at`. `status_map` disimpan sebagai daftar
+  `[{external, status}]`.
+- Frontend: kartu "Integrasi Jira Cloud" di Pengaturan project (Manager), dengan Test koneksi yang
+  menampilkan issue type, status, dan prioritas Jira sebagai saran. Panel "Jira" di detail bug menyediakan
+  dialog kirim (buat issue / komentar dengan autocomplete), status sinkron (dimuat ulang tiap 3 detik selama
+  pending), coba ulang, dan lepas tautan.
 ### M7: Publik (tanpa login, rate limit dan cache)
 ```
 GET /public/projects/{slug}

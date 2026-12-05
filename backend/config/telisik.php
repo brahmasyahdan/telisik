@@ -24,4 +24,15 @@ return [
     'avatars' => [
         'max_kb' => 5120,
     ],
+
+    /*
+    | Integrasi issue tracker (Jira Cloud). allowed_hosts membatasi base URL yang boleh dipakai
+    | (mencegah server diarahkan ke host internal); pola `*.atlassian.net`, pisahkan dengan koma,
+    | `*` = semua host https.
+    */
+    'issue_trackers' => [
+        'allowed_hosts' => array_values(array_filter(array_map('trim', explode(',', (string) env('TELISIK_JIRA_ALLOWED_HOSTS', '*.atlassian.net,*.jira.com'))))),
+        'timeout' => (int) env('TELISIK_TRACKER_TIMEOUT', 20),
+        'poll_minutes' => (int) env('TELISIK_TRACKER_POLL_MINUTES', 10),
+    ],
 ];

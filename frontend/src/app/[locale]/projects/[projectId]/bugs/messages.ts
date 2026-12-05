@@ -4,6 +4,7 @@ import type { PriorityMessages } from '@/types/priority';
 import type { CommentMessages } from '@/types/comment';
 import type { AttachmentMessages } from '@/types/attachment';
 import { pickMessages } from '@/utils/messages';
+import { JIRA_MESSAGE_KEYS } from '@/types/integration';
 
 /** Semua pesan yang dipakai halaman bug (daftar, form, detail). Dipanggil dari server component. */
 export function useBugPageMessages() {
@@ -59,7 +60,17 @@ export function useBugPageMessages() {
     'failed_to_delete_attachment',
   ] as const);
 
-  return { messages, severityMessages, statusMessages, priorityMessages, commentMessages, attachmentMessages };
+  const jiraMessages = pickMessages(useTranslations('Jira'), JIRA_MESSAGE_KEYS);
+
+  return {
+    messages,
+    severityMessages,
+    statusMessages,
+    priorityMessages,
+    commentMessages,
+    attachmentMessages,
+    jiraMessages,
+  };
 }
 
 export type BugPageMessages = ReturnType<typeof useBugPageMessages>;

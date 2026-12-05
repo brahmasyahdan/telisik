@@ -5,6 +5,9 @@ import type { TemplatesMessages } from '@/types/templates';
 import { LocaleCodeType } from '@/types/locale';
 import { ProjectDialogMessages } from '@/types/project';
 import { SettingsMessages } from '@/types/settings';
+import { JIRA_MESSAGE_KEYS } from '@/types/integration';
+import type { BugSeverityMessages, BugStatusMessages } from '@/types/bug';
+import { pickMessages } from '@/utils/messages';
 
 export async function generateMetadata({ params: { locale } }: { params: { locale: LocaleCodeType } }) {
   const t = await getTranslations({ locale, namespace: 'Settings' });
@@ -97,6 +100,22 @@ export default function Page({ params }: { params: { projectId: string; locale: 
     casesCount: tm('cases_count'),
   };
 
+  const jiraMessages = pickMessages(useTranslations('Jira'), JIRA_MESSAGE_KEYS);
+  const severityMessages: BugSeverityMessages = pickMessages(useTranslations('BugSeverity'), [
+    'critical',
+    'major',
+    'minor',
+    'trivial',
+  ] as const);
+  const st = useTranslations('BugStatus');
+  const statusMessages: BugStatusMessages = {
+    open: st('open'),
+    in_progress: st('in_progress'),
+    resolved: st('resolved'),
+    closed: st('closed'),
+    reopened: st('reopened'),
+  };
+
   return (
     <>
       <SettingsPage
@@ -104,6 +123,9 @@ export default function Page({ params }: { params: { projectId: string; locale: 
         messages={messages}
         projectDialogMessages={projectDialogMessages}
         templatesMessages={templatesMessages}
+        jiraMessages={jiraMessages}
+        severityMessages={severityMessages}
+        statusMessages={statusMessages}
         locale={params.locale}
       />
     </>

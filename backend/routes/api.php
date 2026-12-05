@@ -6,6 +6,8 @@ use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\Bugs\BugController;
 use App\Http\Controllers\Api\V1\CommentController;
 use App\Http\Controllers\Api\V1\HealthController;
+use App\Http\Controllers\Api\V1\Integrations\ExternalIssueLinkController;
+use App\Http\Controllers\Api\V1\Integrations\JiraIntegrationController;
 use App\Http\Controllers\Api\V1\MeController;
 use App\Http\Controllers\Api\V1\MyProjectRolesController;
 use App\Http\Controllers\Api\V1\Projects\DashboardController;
@@ -21,6 +23,7 @@ use App\Http\Controllers\Api\V1\TestCases\TestCaseTransferController;
 use App\Http\Controllers\Api\V1\TestRuns\TestRunCaseController;
 use App\Http\Controllers\Api\V1\TestRuns\TestRunController;
 use App\Http\Controllers\Api\V1\UserController;
+use App\Http\Controllers\Api\V1\Webhooks\JiraWebhookController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -35,6 +38,10 @@ Route::prefix('v1')->name('v1.')->group(function () {
     // File lampiran privat: akses lewat signed URL berumur pendek (tanpa token)
     Route::get('files/{attachment}', [AttachmentController::class, 'file'])
         ->middleware('signed')->name('files.show');
+
+    // Webhook issue tracker (tanpa token; diverifikasi dengan secret koneksi)
+    Route::post('webhooks/jira/{connection}', JiraWebhookController::class)
+        ->middleware('throttle:webhooks')->name('webhooks.jira');
 
     // Auth (publik, rate limited)
     Route::middleware('throttle:auth')->prefix('auth')->name('auth.')->group(function () {
@@ -143,6 +150,16 @@ Route::prefix('v1')->name('v1.')->group(function () {
         Route::get('run-cases/{runCase}/bugs', [BugController::class, 'indexForRunCase'])->name('run-cases.bugs.index');
         Route::get('run-cases/{runCase}/bugs/draft', [BugController::class, 'draftFromRunCase'])->name('run-cases.bugs.draft');
         Route::post('run-cases/{runCase}/bugs', [BugController::class, 'storeFromRunCase'])->name('run-cases.bugs.store');
+
+        // M6 — Integrasi Jira
+        Route::get('projects/{project}/integrations/jira', [JiraIntegrationController::class, 'show'])->name('projects.integrations.jira.show');
+        Route::put('projects/{project}/integrations/jira', [JiraIntegrationController::class, 'update'])->name('projects.integrations.jira.update');
+        Route::post('projects/{project}/integrations/jira/test', [JiraIntegrationController::class, 'test'])->name('projects.integrations.jira.test');
+        Route::get('projects/{project}/integrations/jira/issues', [JiraIntegrationController::class, 'issues'])->name('projects.integrations.jira.issues');
+        Route::get('bugs/{bug}/external-links', [ExternalIssueLinkController::class, 'index'])->name('bugs.external-links.index');
+        Route::post('bugs/{bug}/jira', [ExternalIssueLinkController::class, 'store'])->name('bugs.jira.store');
+        Route::post('external-links/{link}/retry', [ExternalIssueLinkController::class, 'retry'])->name('external-links.retry');
+        Route::delete('external-links/{link}', [ExternalIssueLinkController::class, 'destroy'])->name('external-links.destroy');
 
         Route::middleware('can:admin')->prefix('admin')->name('admin.')->group(function () {
             Route::get('users', [AdminUserController::class, 'index'])->name('users.index');

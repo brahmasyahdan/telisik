@@ -30,6 +30,7 @@ import {
   toPayload,
 } from './bugForm';
 import type { BugPageMessages } from './messages';
+import BugJiraPanel from './BugJiraPanel';
 import { BugSeverityChip, BugStatusChip } from '@/components/BugChips';
 import RichTextEditor from '@/components/RichTextEditor';
 import AttachmentsEditor from '@/components/AttachmentsEditor';
@@ -98,6 +99,7 @@ export default function BugEditor({
   priorityMessages,
   commentMessages,
   attachmentMessages,
+  jiraMessages,
 }: Props) {
   const context = useContext(TokenContext);
   const router = useRouter();
@@ -392,184 +394,196 @@ export default function BugEditor({
           )}
         </div>
 
-        <Card shadow="none" className="border-1 border-divider h-fit">
-          <CardBody className="space-y-3">
-            <Select
-              size="sm"
-              label={messages.status}
-              selectedKeys={[form.status]}
-              disallowEmptySelection
-              isDisabled={isReadOnly}
-              onSelectionChange={(keys) => update('status', Array.from(keys)[0] as BugFormState['status'])}
-            >
-              {bugStatuses.map((entry) => (
-                <SelectItem key={entry.uid}>{statusMessages[entry.uid]}</SelectItem>
-              ))}
-            </Select>
-            <Select
-              size="sm"
-              label={messages.severity}
-              selectedKeys={[form.severity]}
-              disallowEmptySelection
-              isDisabled={isReadOnly}
-              onSelectionChange={(keys) => update('severity', Array.from(keys)[0] as BugFormState['severity'])}
-            >
-              {bugSeverities.map((entry) => (
-                <SelectItem key={entry.uid}>{severityMessages[entry.uid]}</SelectItem>
-              ))}
-            </Select>
-            <Select
-              size="sm"
-              label={messages.priority}
-              selectedKeys={[form.priority]}
-              disallowEmptySelection
-              isDisabled={isReadOnly}
-              onSelectionChange={(keys) => update('priority', Array.from(keys)[0] as BugFormState['priority'])}
-            >
-              {priorities.map((entry) => (
-                <SelectItem key={entry.uid}>{priorityMessages[entry.uid]}</SelectItem>
-              ))}
-            </Select>
-            <Select
-              size="sm"
-              label={messages.assignee}
-              placeholder={messages.unassigned}
-              selectedKeys={form.assignee_id ? [String(form.assignee_id)] : []}
-              isDisabled={isReadOnly}
-              onSelectionChange={(keys) => {
-                const key = Array.from(keys)[0];
-                update('assignee_id', key ? Number(key) : null);
-              }}
-            >
-              {memberOptions.map((user) => (
-                <SelectItem key={String(user.id)} textValue={user.name}>
-                  <div className="flex items-center gap-2">
-                    <UserAvatar size={20} username={user.name} avatarUrl={user.avatar_url} />
-                    {user.name}
-                  </div>
-                </SelectItem>
-              ))}
-            </Select>
-            <Select
-              size="sm"
-              label={messages.module}
-              placeholder={messages.noModule}
-              selectedKeys={form.folder_id ? [String(form.folder_id)] : []}
-              isDisabled={isReadOnly}
-              onSelectionChange={(keys) => {
-                const key = Array.from(keys)[0];
-                update('folder_id', key ? Number(key) : null);
-              }}
-            >
-              {folderOptions.map(({ folder, depth }) => (
-                <SelectItem key={String(folder.id)} textValue={folder.name}>
-                  <span style={{ paddingLeft: `${depth * 12}px` }}>{folder.name}</span>
-                </SelectItem>
-              ))}
-            </Select>
-            <Input
-              size="sm"
-              label={messages.environment}
-              placeholder={messages.environmentPlaceholder}
-              maxLength={255}
-              isReadOnly={isReadOnly}
-              value={form.environment}
-              onValueChange={(value) => update('environment', value)}
-            />
+        <div className="space-y-4 h-fit">
+          <Card shadow="none" className="border-1 border-divider h-fit">
+            <CardBody className="space-y-3">
+              <Select
+                size="sm"
+                label={messages.status}
+                selectedKeys={[form.status]}
+                disallowEmptySelection
+                isDisabled={isReadOnly}
+                onSelectionChange={(keys) => update('status', Array.from(keys)[0] as BugFormState['status'])}
+              >
+                {bugStatuses.map((entry) => (
+                  <SelectItem key={entry.uid}>{statusMessages[entry.uid]}</SelectItem>
+                ))}
+              </Select>
+              <Select
+                size="sm"
+                label={messages.severity}
+                selectedKeys={[form.severity]}
+                disallowEmptySelection
+                isDisabled={isReadOnly}
+                onSelectionChange={(keys) => update('severity', Array.from(keys)[0] as BugFormState['severity'])}
+              >
+                {bugSeverities.map((entry) => (
+                  <SelectItem key={entry.uid}>{severityMessages[entry.uid]}</SelectItem>
+                ))}
+              </Select>
+              <Select
+                size="sm"
+                label={messages.priority}
+                selectedKeys={[form.priority]}
+                disallowEmptySelection
+                isDisabled={isReadOnly}
+                onSelectionChange={(keys) => update('priority', Array.from(keys)[0] as BugFormState['priority'])}
+              >
+                {priorities.map((entry) => (
+                  <SelectItem key={entry.uid}>{priorityMessages[entry.uid]}</SelectItem>
+                ))}
+              </Select>
+              <Select
+                size="sm"
+                label={messages.assignee}
+                placeholder={messages.unassigned}
+                selectedKeys={form.assignee_id ? [String(form.assignee_id)] : []}
+                isDisabled={isReadOnly}
+                onSelectionChange={(keys) => {
+                  const key = Array.from(keys)[0];
+                  update('assignee_id', key ? Number(key) : null);
+                }}
+              >
+                {memberOptions.map((user) => (
+                  <SelectItem key={String(user.id)} textValue={user.name}>
+                    <div className="flex items-center gap-2">
+                      <UserAvatar size={20} username={user.name} avatarUrl={user.avatar_url} />
+                      {user.name}
+                    </div>
+                  </SelectItem>
+                ))}
+              </Select>
+              <Select
+                size="sm"
+                label={messages.module}
+                placeholder={messages.noModule}
+                selectedKeys={form.folder_id ? [String(form.folder_id)] : []}
+                isDisabled={isReadOnly}
+                onSelectionChange={(keys) => {
+                  const key = Array.from(keys)[0];
+                  update('folder_id', key ? Number(key) : null);
+                }}
+              >
+                {folderOptions.map(({ folder, depth }) => (
+                  <SelectItem key={String(folder.id)} textValue={folder.name}>
+                    <span style={{ paddingLeft: `${depth * 12}px` }}>{folder.name}</span>
+                  </SelectItem>
+                ))}
+              </Select>
+              <Input
+                size="sm"
+                label={messages.environment}
+                placeholder={messages.environmentPlaceholder}
+                maxLength={255}
+                isReadOnly={isReadOnly}
+                value={form.environment}
+                onValueChange={(value) => update('environment', value)}
+              />
 
-            <Divider />
-            <Switch
-              size="sm"
-              isSelected={form.is_public}
-              isDisabled={!canManage}
-              onValueChange={(value) => update('is_public', value)}
-            >
-              {messages.showOnPublicPage}
-            </Switch>
-            <Textarea
-              size="sm"
-              label={messages.publicSummary}
-              description={canManage ? messages.publicSummaryHint : messages.publicManagerOnly}
-              minRows={2}
-              maxLength={5000}
-              isReadOnly={!canManage}
-              value={form.public_summary}
-              onValueChange={(value) => update('public_summary', value)}
-            />
+              <Divider />
+              <Switch
+                size="sm"
+                isSelected={form.is_public}
+                isDisabled={!canManage}
+                onValueChange={(value) => update('is_public', value)}
+              >
+                {messages.showOnPublicPage}
+              </Switch>
+              <Textarea
+                size="sm"
+                label={messages.publicSummary}
+                description={canManage ? messages.publicSummaryHint : messages.publicManagerOnly}
+                minRows={2}
+                maxLength={5000}
+                isReadOnly={!canManage}
+                value={form.public_summary}
+                onValueChange={(value) => update('public_summary', value)}
+              />
 
-            {bug && (
-              <>
-                <Divider />
-                <dl className="grid grid-cols-[auto,1fr] gap-x-3 gap-y-2 text-sm">
-                  {(bug.test_case || bug.run_case) && (
-                    <>
-                      <dt className="text-default-500">{messages.source}</dt>
-                      <dd className="space-y-1 min-w-0">
-                        {bug.test_case && (
-                          <div className="truncate">
-                            {messages.testCase}:{' '}
-                            {bug.test_case.is_deleted ? (
-                              <span>
-                                {bug.test_case.title} {messages.deleted}
-                              </span>
-                            ) : (
-                              <Link
-                                href={`/projects/${projectId}/folders/${bug.test_case.folder_id}/cases/${bug.test_case.id}`}
-                                locale={locale}
-                                className={NextUiLinkClasses}
-                              >
-                                {bug.test_case.title}
-                              </Link>
-                            )}
-                          </div>
-                        )}
-                        {bug.run_case && (
-                          <div className="truncate">
-                            {messages.testRun}:{' '}
-                            {bug.run_case.run.is_deleted ? (
-                              <span>
-                                {bug.run_case.run.name} {messages.deleted}
-                              </span>
-                            ) : (
-                              <Link
-                                href={`/projects/${projectId}/runs/${bug.run_case.run.id}/cases/${bug.run_case.id}`}
-                                locale={locale}
-                                className={NextUiLinkClasses}
-                              >
-                                {bug.run_case.run.name}
-                              </Link>
-                            )}
-                          </div>
-                        )}
-                      </dd>
-                    </>
-                  )}
-                  <dt className="text-default-500">{messages.reporter}</dt>
-                  <dd className="flex items-center gap-2 min-w-0">
-                    {bug.reporter ? (
+              {bug && (
+                <>
+                  <Divider />
+                  <dl className="grid grid-cols-[auto,1fr] gap-x-3 gap-y-2 text-sm">
+                    {(bug.test_case || bug.run_case) && (
                       <>
-                        <UserAvatar size={20} username={bug.reporter.name} avatarUrl={bug.reporter.avatar_url} />
-                        <span className="truncate">{bug.reporter.name}</span>
+                        <dt className="text-default-500">{messages.source}</dt>
+                        <dd className="space-y-1 min-w-0">
+                          {bug.test_case && (
+                            <div className="truncate">
+                              {messages.testCase}:{' '}
+                              {bug.test_case.is_deleted ? (
+                                <span>
+                                  {bug.test_case.title} {messages.deleted}
+                                </span>
+                              ) : (
+                                <Link
+                                  href={`/projects/${projectId}/folders/${bug.test_case.folder_id}/cases/${bug.test_case.id}`}
+                                  locale={locale}
+                                  className={NextUiLinkClasses}
+                                >
+                                  {bug.test_case.title}
+                                </Link>
+                              )}
+                            </div>
+                          )}
+                          {bug.run_case && (
+                            <div className="truncate">
+                              {messages.testRun}:{' '}
+                              {bug.run_case.run.is_deleted ? (
+                                <span>
+                                  {bug.run_case.run.name} {messages.deleted}
+                                </span>
+                              ) : (
+                                <Link
+                                  href={`/projects/${projectId}/runs/${bug.run_case.run.id}/cases/${bug.run_case.id}`}
+                                  locale={locale}
+                                  className={NextUiLinkClasses}
+                                >
+                                  {bug.run_case.run.name}
+                                </Link>
+                              )}
+                            </div>
+                          )}
+                        </dd>
                       </>
-                    ) : (
-                      '-'
                     )}
-                  </dd>
-                  <dt className="text-default-500">{messages.createdAt}</dt>
-                  <dd>{formatDate(bug.created_at)}</dd>
-                  <dt className="text-default-500">{messages.lastUpdate}</dt>
-                  <dd>{formatDate(bug.updated_at)}</dd>
-                  {bug.resolved_at && (
-                    <>
-                      <dt className="text-default-500">{messages.resolvedAt}</dt>
-                      <dd>{formatDate(bug.resolved_at)}</dd>
-                    </>
-                  )}
-                </dl>
-              </>
-            )}
-          </CardBody>
-        </Card>
+                    <dt className="text-default-500">{messages.reporter}</dt>
+                    <dd className="flex items-center gap-2 min-w-0">
+                      {bug.reporter ? (
+                        <>
+                          <UserAvatar size={20} username={bug.reporter.name} avatarUrl={bug.reporter.avatar_url} />
+                          <span className="truncate">{bug.reporter.name}</span>
+                        </>
+                      ) : (
+                        '-'
+                      )}
+                    </dd>
+                    <dt className="text-default-500">{messages.createdAt}</dt>
+                    <dd>{formatDate(bug.created_at)}</dd>
+                    <dt className="text-default-500">{messages.lastUpdate}</dt>
+                    <dd>{formatDate(bug.updated_at)}</dd>
+                    {bug.resolved_at && (
+                      <>
+                        <dt className="text-default-500">{messages.resolvedAt}</dt>
+                        <dd>{formatDate(bug.resolved_at)}</dd>
+                      </>
+                    )}
+                  </dl>
+                </>
+              )}
+            </CardBody>
+          </Card>
+          {bug && (
+            <BugJiraPanel
+              projectId={projectId}
+              bugId={bug.id}
+              attachmentsCount={bug.attachments?.length ?? 0}
+              canReport={canReport}
+              canManage={canManage}
+              messages={jiraMessages}
+            />
+          )}
+        </div>
       </div>
 
       <DeleteConfirmDialog

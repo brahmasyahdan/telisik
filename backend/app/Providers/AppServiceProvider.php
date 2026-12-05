@@ -7,7 +7,9 @@ use App\Models\Bug;
 use App\Models\CaseTemplate;
 use App\Models\Comment;
 use App\Models\CustomField;
+use App\Models\ExternalIssueLink;
 use App\Models\Folder;
+use App\Models\IssueTrackerConnection;
 use App\Models\Project;
 use App\Models\ProjectMember;
 use App\Models\Tag;
@@ -54,6 +56,8 @@ class AppServiceProvider extends ServiceProvider
             'test_run' => TestRun::class,
             'test_run_case' => TestRunCase::class,
             'bug' => Bug::class,
+            'issue_tracker_connection' => IssueTrackerConnection::class,
+            'external_issue_link' => ExternalIssueLink::class,
         ]);
 
         RateLimiter::for('api', function (Request $request) {
@@ -65,6 +69,10 @@ class AppServiceProvider extends ServiceProvider
                 Limit::perMinute(10)->by($request->ip()),
                 Limit::perMinute(5)->by(mb_strtolower((string) $request->input('email')).'|'.$request->ip()),
             ];
+        });
+
+        RateLimiter::for('webhooks', function (Request $request) {
+            return Limit::perMinute(300)->by($request->ip());
         });
 
         $this->registerDevCommands();

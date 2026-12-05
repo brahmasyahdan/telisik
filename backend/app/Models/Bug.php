@@ -149,6 +149,11 @@ class Bug extends Model implements BelongsToProject
         return $this->morphMany(Comment::class, 'commentable');
     }
 
+    public function externalLinks(): MorphMany
+    {
+        return $this->morphMany(ExternalIssueLink::class, 'linkable')->latest('id');
+    }
+
     public function isActive(): bool
     {
         return in_array($this->status, BugStatus::active(), true);
