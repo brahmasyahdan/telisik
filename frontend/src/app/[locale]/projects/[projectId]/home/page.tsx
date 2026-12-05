@@ -5,6 +5,8 @@ import { LocaleCodeType } from '@/types/locale';
 import { PriorityMessages } from '@/types/priority';
 import { TestTypeMessages } from '@/types/testType';
 import { TestRunCaseStatusMessages } from '@/types/status';
+import type { BugSeverityMessages } from '@/types/bug';
+import { pickMessages } from '@/utils/messages';
 
 export type HomeMessages = {
   folders: string;
@@ -19,6 +21,10 @@ export type HomeMessages = {
   recentRuns: string;
   noRuns: string;
   activity: string;
+  bugs: string;
+  activeBugs: string;
+  bugsBySeverity: string;
+  noActiveBugs: string;
 };
 
 export async function generateMetadata({ params: { locale } }: { params: { locale: LocaleCodeType } }) {
@@ -44,6 +50,10 @@ export default function Page({ params }: { params: { projectId: string; locale: 
     recentRuns: t('recent_runs'),
     noRuns: t('no_runs'),
     activity: t('activity'),
+    bugs: t('bugs'),
+    activeBugs: t('active_bugs'),
+    bugsBySeverity: t('bugs_by_severity'),
+    noActiveBugs: t('no_active_bugs'),
   };
 
   const rcst = useTranslations('RunCaseStatus');
@@ -81,6 +91,13 @@ export default function Page({ params }: { params: { projectId: string; locale: 
     low: pt('low'),
   };
 
+  const severityMessages: BugSeverityMessages = pickMessages(useTranslations('BugSeverity'), [
+    'critical',
+    'major',
+    'minor',
+    'trivial',
+  ] as const);
+
   return (
     <>
       <ProjectHome
@@ -90,6 +107,7 @@ export default function Page({ params }: { params: { projectId: string; locale: 
         testRunCaseStatusMessages={testRunCaseStatusMessages}
         testTypeMessages={testTypeMessages}
         priorityMessages={priorityMessages}
+        severityMessages={severityMessages}
       />
     </>
   );

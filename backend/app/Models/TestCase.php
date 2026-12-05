@@ -78,6 +78,11 @@ class TestCase extends Model implements BelongsToProject
         return $this->belongsTo(CaseTemplate::class, 'case_template_id');
     }
 
+    public function bugs(): HasMany
+    {
+        return $this->hasMany(Bug::class);
+    }
+
     public function steps(): HasMany
     {
         return $this->hasMany(TestCaseStep::class)->orderBy('position');

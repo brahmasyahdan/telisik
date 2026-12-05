@@ -115,6 +115,10 @@ type RunDetailMessages = {
   unassigned: string;
   parameters: string;
   notFound: string;
+  bugs: string;
+  createBug: string;
+  noLinkedBugs: string;
+  failedCreateBugHint: string;
 };
 
 export type { RunCaseRow, RunsMessages, RunMessages, RunDetailMessages };

@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Models\Attachment;
+use App\Models\Bug;
 use App\Models\CaseTemplate;
 use App\Models\Comment;
 use App\Models\CustomField;
@@ -52,6 +53,7 @@ class AppServiceProvider extends ServiceProvider
             'comment' => Comment::class,
             'test_run' => TestRun::class,
             'test_run_case' => TestRunCase::class,
+            'bug' => Bug::class,
         ]);
 
         RateLimiter::for('api', function (Request $request) {

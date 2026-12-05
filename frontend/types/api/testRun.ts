@@ -1,4 +1,5 @@
 import type { ApiUser } from './user';
+import type { ApiBugSummary } from './bug';
 import type { ApiTag } from './project';
 import type { ApiAttachment, ApiTestCase, AutomationStatusUid, PriorityUid, TestTypeUid } from './testCase';
 
@@ -73,6 +74,7 @@ export type ApiTestRunCase = {
   results?: ApiTestRunResult[];
   attachments?: ApiAttachment[];
   comments_count?: number;
+  bugs_count?: number;
   updated_at: string | null;
 };
 
@@ -100,6 +102,7 @@ export type ApiDashboard = {
     active: number;
     recent: { id: number; name: string; status: RunStatusUid; updated_at: string | null; progress: ApiRunProgress }[];
   };
+  bugs: ApiBugSummary;
   activity: ({ date: string } & Record<Exclude<RunCaseStatusUid, 'untested'>, number>)[];
   folders_count: number;
   tags_count: number;

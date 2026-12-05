@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\V1\Admin\UserController as AdminUserController;
 use App\Http\Controllers\Api\V1\AttachmentController;
 use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\Bugs\BugController;
 use App\Http\Controllers\Api\V1\CommentController;
 use App\Http\Controllers\Api\V1\HealthController;
 use App\Http\Controllers\Api\V1\MeController;
@@ -128,6 +129,20 @@ Route::prefix('v1')->name('v1.')->group(function () {
         Route::get('run-cases/{runCase}/comments', [CommentController::class, 'indexForRunCase'])->name('run-cases.comments.index');
         Route::post('run-cases/{runCase}/comments', [CommentController::class, 'storeForRunCase'])->name('run-cases.comments.store');
         Route::get('cases/{testCase}/history', [TestRunCaseController::class, 'caseHistory'])->name('cases.history');
+
+        // M5 — Bug
+        Route::get('projects/{project}/bugs', [BugController::class, 'index'])->name('projects.bugs.index');
+        Route::post('projects/{project}/bugs', [BugController::class, 'store'])->name('projects.bugs.store');
+        Route::get('bugs/{bug}', [BugController::class, 'show'])->name('bugs.show');
+        Route::patch('bugs/{bug}', [BugController::class, 'update'])->name('bugs.update');
+        Route::delete('bugs/{bug}', [BugController::class, 'destroy'])->name('bugs.destroy');
+        Route::get('bugs/{bug}/attachments', [AttachmentController::class, 'indexForBug'])->name('bugs.attachments.index');
+        Route::post('bugs/{bug}/attachments', [AttachmentController::class, 'storeForBug'])->name('bugs.attachments.store');
+        Route::get('bugs/{bug}/comments', [CommentController::class, 'indexForBug'])->name('bugs.comments.index');
+        Route::post('bugs/{bug}/comments', [CommentController::class, 'storeForBug'])->name('bugs.comments.store');
+        Route::get('run-cases/{runCase}/bugs', [BugController::class, 'indexForRunCase'])->name('run-cases.bugs.index');
+        Route::get('run-cases/{runCase}/bugs/draft', [BugController::class, 'draftFromRunCase'])->name('run-cases.bugs.draft');
+        Route::post('run-cases/{runCase}/bugs', [BugController::class, 'storeFromRunCase'])->name('run-cases.bugs.store');
 
         Route::middleware('can:admin')->prefix('admin')->name('admin.')->group(function () {
             Route::get('users', [AdminUserController::class, 'index'])->name('users.index');

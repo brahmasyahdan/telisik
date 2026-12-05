@@ -123,6 +123,11 @@ class Project extends Model
         return $this->hasMany(TestRun::class);
     }
 
+    public function bugs(): HasMany
+    {
+        return $this->hasMany(Bug::class);
+    }
+
     public function caseTemplates(): HasMany
     {
         return $this->hasMany(CaseTemplate::class);

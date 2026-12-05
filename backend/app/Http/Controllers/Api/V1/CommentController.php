@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Contracts\BelongsToProject;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\CommentResource;
+use App\Models\Bug;
 use App\Models\Comment;
 use App\Models\TestCase;
 use App\Models\TestRunCase;
@@ -59,6 +60,26 @@ class CommentController extends Controller
         $this->authorizeProject('report', $runCase);
 
         return $this->storeFor($request, $runCase);
+    }
+
+    /**
+     * Komentar internal bug (terlama dulu). Tidak pernah tampil di halaman publik.
+     */
+    public function indexForBug(Bug $bug): AnonymousResourceCollection
+    {
+        $this->authorizeProject('view', $bug);
+
+        return $this->listFor($bug);
+    }
+
+    /**
+     * Tambah komentar pada bug (Reporter+).
+     */
+    public function storeForBug(Request $request, Bug $bug): JsonResponse
+    {
+        $this->authorizeProject('report', $bug);
+
+        return $this->storeFor($request, $bug);
     }
 
     /**

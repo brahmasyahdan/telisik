@@ -6,6 +6,7 @@ import CaseDetail from './CaseDetail';
 import RunCaseAttachments from './RunCaseAttachments';
 import RecordResultForm from './RecordResultForm';
 import ResultHistory from './ResultHistory';
+import RunCaseBugs, { CreateBugButton } from './RunCaseBugs';
 import Comments from '@/components/Comments';
 import { TokenContext } from '@/utils/TokenProvider';
 import { fetchRunCase } from '@/lib/api/runs';
@@ -17,6 +18,7 @@ import type { TestTypeMessages } from '@/types/testType';
 import type { CommentMessages } from '@/types/comment';
 import type { AttachmentMessages } from '@/types/attachment';
 import type { TestRunCaseStatusMessages } from '@/types/status';
+import type { BugSeverityMessages, BugStatusMessages } from '@/types/bug';
 
 type Props = {
   projectId: string;
@@ -28,9 +30,11 @@ type Props = {
   statusMessages: TestRunCaseStatusMessages;
   commentMessages: CommentMessages;
   attachmentMessages: AttachmentMessages;
+  severityMessages: BugSeverityMessages;
+  bugStatusMessages: BugStatusMessages;
 };
 
-const TABS = ['caseDetail', 'comments', 'attachments', 'history'];
+const TABS = ['caseDetail', 'comments', 'attachments', 'history', 'bugs'];
 
 export default function RunCaseDetailPane({
   projectId,
@@ -42,6 +46,8 @@ export default function RunCaseDetailPane({
   statusMessages,
   commentMessages,
   attachmentMessages,
+  severityMessages,
+  bugStatusMessages,
 }: Props) {
   const context = useContext(TokenContext);
   const searchParams = useSearchParams();
@@ -114,6 +120,22 @@ export default function RunCaseDetailPane({
       >
         <Tab key="caseDetail" title={messages.caseDetail}>
           <div className="p-1 sm:p-4 space-y-6">
+            {runCase.status === 'failed' && canReport && (
+              <Alert
+                color="danger"
+                variant="faded"
+                title={messages.failedCreateBugHint}
+                endContent={
+                  <CreateBugButton
+                    projectId={projectId}
+                    runCaseId={runCase.id}
+                    locale={locale}
+                    isDisabled={!canReport}
+                    label={messages.createBug}
+                  />
+                }
+              />
+            )}
             <RecordResultForm
               runCase={runCase}
               isDisabled={!canReport}
@@ -156,6 +178,17 @@ export default function RunCaseDetailPane({
             projectId={projectId}
             messages={messages}
             statusMessages={statusMessages}
+          />
+        </Tab>
+        <Tab key="bugs" title={`${messages.bugs} (${runCase.bugs_count ?? 0})`}>
+          <RunCaseBugs
+            projectId={projectId}
+            runCaseId={runCase.id}
+            locale={locale}
+            canReport={canReport}
+            messages={messages}
+            severityMessages={severityMessages}
+            bugStatusMessages={bugStatusMessages}
           />
         </Tab>
       </Tabs>

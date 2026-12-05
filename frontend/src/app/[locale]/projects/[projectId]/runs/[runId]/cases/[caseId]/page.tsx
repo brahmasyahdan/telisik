@@ -5,6 +5,8 @@ import type { PriorityMessages } from '@/types/priority';
 import type { TestTypeMessages } from '@/types/testType';
 import type { AttachmentMessages } from '@/types/attachment';
 import type { TestRunCaseStatusMessages } from '@/types/status';
+import type { BugSeverityMessages, BugStatusMessages } from '@/types/bug';
+import { pickMessages } from '@/utils/messages';
 
 export default function Page({
   params,
@@ -43,6 +45,10 @@ export default function Page({
     unassigned: t('unassigned'),
     parameters: t('parameters'),
     notFound: t('not_found'),
+    bugs: t('bugs'),
+    createBug: t('create_bug'),
+    noLinkedBugs: t('no_linked_bugs'),
+    failedCreateBugHint: t('failed_create_bug_hint'),
   };
 
   const pt = useTranslations('Priority');
@@ -114,6 +120,21 @@ export default function Page({
     failedToDeleteAttachment: at('failed_to_delete_attachment'),
   };
 
+  const severityMessages: BugSeverityMessages = pickMessages(useTranslations('BugSeverity'), [
+    'critical',
+    'major',
+    'minor',
+    'trivial',
+  ] as const);
+  const bst = useTranslations('BugStatus');
+  const bugStatusMessages: BugStatusMessages = {
+    open: bst('open'),
+    in_progress: bst('in_progress'),
+    resolved: bst('resolved'),
+    closed: bst('closed'),
+    reopened: bst('reopened'),
+  };
+
   return (
     <DetailPane
       projectId={params.projectId}
@@ -125,6 +146,8 @@ export default function Page({
       statusMessages={statusMessages}
       commentMessages={commentMessages}
       attachmentMessages={attachmentMessages}
+      severityMessages={severityMessages}
+      bugStatusMessages={bugStatusMessages}
     />
   );
 }

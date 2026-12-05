@@ -6,12 +6,14 @@ use App\Contracts\BelongsToProject;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\AttachmentResource;
 use App\Models\Attachment;
+use App\Models\Bug;
 use App\Models\TestCase;
 use App\Models\TestRunCase;
 use App\Services\AttachmentService;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
@@ -47,6 +49,29 @@ class AttachmentController extends Controller
         $this->authorizeProject('report', $runCase);
 
         return $this->storeFiles($request, $runCase);
+    }
+
+    /**
+     * Daftar lampiran bug (terbaru dulu).
+     */
+    public function indexForBug(Bug $bug): AnonymousResourceCollection
+    {
+        $this->authorizeProject('view', $bug);
+
+        return AttachmentResource::collection($bug->attachments()->with('uploader')->get());
+    }
+
+    /**
+     * Unggah lampiran bug (Reporter+).
+     *
+     * @bodyParam files file[] required File lampiran.
+     * @bodyParam title string Judul opsional (dipakai untuk semua file).
+     */
+    public function storeForBug(Request $request, Bug $bug): JsonResponse
+    {
+        $this->authorizeProject('report', $bug);
+
+        return $this->storeFiles($request, $bug);
     }
 
     /**

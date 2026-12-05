@@ -3,6 +3,7 @@ import { RunStatusType, TestRunCaseStatusType } from '@/types/status';
 import { TestTypeType } from '@/types/testType';
 import { PriorityType } from '@/types/priority';
 import { LocaleType } from '@/types/locale';
+import { BugSeverityType, BugStatusType } from '@/types/bug';
 
 const roles: GlobalRoleType[] = [{ uid: 'administrator' }, { uid: 'user' }];
 const memberRoles: MemberRoleType[] = [{ uid: 'manager' }, { uid: 'developer' }, { uid: 'reporter' }];
@@ -72,6 +73,23 @@ const automationStatus: AutomationStatusType[] = [
 /** Mode isi test case: teks bebas atau langkah-langkah. */
 const contentModes: ContentModeType[] = [{ uid: 'steps' }, { uid: 'text' }];
 
+/** Severity bug, dari yang paling parah. */
+const bugSeverities: BugSeverityType[] = [
+  { uid: 'critical', color: 'danger', chartColor: '#dc2626' },
+  { uid: 'major', color: 'warning', chartColor: '#f97316' },
+  { uid: 'minor', color: 'primary', chartColor: '#3b82f6' },
+  { uid: 'trivial', color: 'default', chartColor: '#a1a1aa' },
+];
+
+/** Status bug sesuai alur kerja: open → in_progress → resolved → closed (atau reopened). */
+const bugStatuses: BugStatusType[] = [
+  { uid: 'open', color: 'primary' },
+  { uid: 'in_progress', color: 'warning' },
+  { uid: 'resolved', color: 'success' },
+  { uid: 'closed', color: 'default' },
+  { uid: 'reopened', color: 'danger' },
+];
+
 /** Cari entri berdasarkan uid (nilai string dari API). */
 function findByUid<T extends { uid: string }>(list: T[], uid: string | null | undefined): T | undefined {
   return list.find((entry) => entry.uid === uid);
@@ -88,4 +106,6 @@ export {
   findByUid,
   testRunStatus,
   testRunCaseStatus,
+  bugSeverities,
+  bugStatuses,
 };

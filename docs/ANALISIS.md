@@ -334,14 +334,36 @@ Catatan implementasi:
 - Frontend: perubahan isi run (include/exclude) dan field run disimpan dengan tombol Simpan;
   status dan assignee langsung tersimpan per klik.
 
-### M5: Bug
+### M5: Bug (terimplementasi)
 ```
-GET|POST         /projects/{project}/bugs         (filter severity/status/assignee/q)
+GET|POST         /projects/{project}/bugs         (GET: q (judul/isi FTS, atau `12`/`#12`), severity[], status[] (`active` =
+                                                   open+in_progress+reopened), priority[], assignee_id (0 = kosong), reporter_id,
+                                                   folder_id, test_case_id, is_public, sort (number|created_at|updated_at|
+                                                   severity|priority|status, awalan `-` = menurun), per_page≤100)
 GET|PATCH|DELETE /bugs/{bug}
-POST             /run-cases/{runCase}/bugs        (auto-fill dari hasil Failed)
-POST             /session-entries/{entry}/bug
 GET|POST         /bugs/{bug}/attachments
+GET|POST         /bugs/{bug}/comments             (komentar internal)
+GET              /run-cases/{runCase}/bugs        (bug yang dibuat dari run case)
+GET              /run-cases/{runCase}/bugs/draft  (isian awal, belum disimpan)
+POST             /run-cases/{runCase}/bugs        (auto-fill dari hasil Failed; copy_attachments default true)
+POST             /session-entries/{entry}/bug     (menyusul di M9)
 ```
+Catatan implementasi:
+- `number` urut per project dan tidak dipakai ulang setelah bug dihapus (baris project dikunci saat
+  alokasi nomor). Halaman publik (M7) memakai nomor ini.
+- Priority bug memakai enum prioritas test case (`critical, high, medium, low`).
+- `resolved_at` terisi saat status `resolved`/`closed`, `closed_at` saat `closed`; status lain mengosongkan
+  keduanya (dipakai laporan "waktu rata-rata sampai resolved" di M10).
+- Auto-fill dari run case: judul & deskripsi dari test case, langkah reproduksi = precondition + daftar
+  langkah, expected dari langkah/expected result case, actual result dari catatan hasil Failed terakhir,
+  severity dari prioritas case (critical→critical, high/medium→major, low→minor), environment dari parameter
+  run case, modul = folder case. Lampiran bukti run case disalin (file baru, bukan dipindah).
+- Hak akses: buat/ubah = Reporter+; mengubah `is_public`/`public_summary` = Manager+; hapus = pelapor
+  (Reporter+) atau Manager+. `public_summary` berupa teks biasa.
+- `search_vector` (tsvector + GIN) sudah dibuat sekarang; pencarian lintas entitas menyusul di M11.
+- Dashboard project menambah `bugs` (total, aktif, per status, aktif per severity); run case menambah
+  `bugs_count`.
+- Frontend: form bug disimpan dengan tombol Simpan dan hanya mengirim field yang berubah.
 ### M6: Jira
 ```
 GET|PUT          /projects/{project}/integrations/jira

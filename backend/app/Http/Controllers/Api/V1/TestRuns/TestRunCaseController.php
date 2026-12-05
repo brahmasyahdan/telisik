@@ -71,7 +71,7 @@ class TestRunCaseController extends Controller
                     });
             })
             ->with(['testCase.tags', 'assignee', 'lastExecutor'])
-            ->withCount('comments')
+            ->withCount(['comments', 'bugs'])
             ->orderBy('id');
 
         return TestRunCaseResource::collection($query->paginate($this->perPage($request, 500, 5000)));
@@ -152,7 +152,7 @@ class TestRunCaseController extends Controller
         return new TestRunCaseResource($runCase->load([
             'testCase.steps', 'testCase.tags', 'testCase.attachments',
             'assignee', 'lastExecutor', 'results.executor', 'attachments.uploader',
-        ])->loadCount('comments'));
+        ])->loadCount(['comments', 'bugs']));
     }
 
     /**

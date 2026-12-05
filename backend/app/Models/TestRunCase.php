@@ -76,6 +76,11 @@ class TestRunCase extends Model implements BelongsToProject
         return $this->morphMany(Attachment::class, 'attachable')->latest('id');
     }
 
+    public function bugs(): HasMany
+    {
+        return $this->hasMany(Bug::class);
+    }
+
     public function comments(): MorphMany
     {
         return $this->morphMany(Comment::class, 'commentable');

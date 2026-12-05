@@ -11,3 +11,4 @@ export * as attachmentsApi from './attachments';
 export * as commentsApi from './comments';
 export * as templatesApi from './templates';
 export * as runsApi from './runs';
+export * as bugsApi from './bugs';

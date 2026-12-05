@@ -3,9 +3,9 @@ import type { ApiComment, ApiResource } from '@/types/api';
 
 /**
  * Jenis parent komentar → segmen URL.
- * `run-cases` aktif mulai M4 (eksekusi test run).
+ * `run-cases` aktif mulai M4 (eksekusi test run), `bugs` mulai M5.
  */
-export type CommentableType = 'cases' | 'run-cases';
+export type CommentableType = 'cases' | 'run-cases' | 'bugs';
 
 export async function fetchComments(type: CommentableType, parentId: number) {
   const res = await api.get<ApiResource<ApiComment[]>>(`${type}/${parentId}/comments`);

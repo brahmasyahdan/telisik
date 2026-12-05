@@ -1,7 +1,7 @@
 'use client';
 import { useState, useEffect, useContext, useMemo } from 'react';
 import { Card, CardBody, Chip, Divider } from '@heroui/react';
-import { Folder, Clipboard, FlaskConical, Tag } from 'lucide-react';
+import { Folder, Clipboard, FlaskConical, Tag, Bug } from 'lucide-react';
 import { useTheme } from 'next-themes';
 import dayjs from 'dayjs';
 import { HomeMessages } from './page';
@@ -14,11 +14,12 @@ import { fetchDashboard } from '@/lib/api/runs';
 import { title, subtitle } from '@/components/primitives';
 import RunProgressBar from '@/components/RunProgressBar';
 import { Link, NextUiLinkClasses } from '@/src/i18n/routing';
-import { testRunCaseStatus } from '@/config/selection';
+import { bugSeverities, testRunCaseStatus } from '@/config/selection';
 import { TestRunCaseStatusMessages } from '@/types/status';
 import { TestTypeMessages } from '@/types/testType';
 import { PriorityMessages } from '@/types/priority';
 import type { ApiDashboard, ApiProject } from '@/types/api';
+import type { BugSeverityMessages } from '@/types/bug';
 import { logError } from '@/utils/errorHandler';
 
 type Props = {
@@ -28,6 +29,7 @@ type Props = {
   testRunCaseStatusMessages: TestRunCaseStatusMessages;
   testTypeMessages: TestTypeMessages;
   priorityMessages: PriorityMessages;
+  severityMessages: BugSeverityMessages;
 };
 
 export function ProjectHome({
@@ -37,6 +39,7 @@ export function ProjectHome({
   testRunCaseStatusMessages,
   testTypeMessages,
   priorityMessages,
+  severityMessages,
 }: Props) {
   const context = useContext(TokenContext);
   const { theme } = useTheme();
@@ -54,6 +57,8 @@ export function ProjectHome({
       })
       .catch((error: unknown) => logError('Error fetching dashboard', error));
   }, [isSignedIn, projectId]);
+
+  const activeBugs = dashboard?.bugs.active ?? 0;
 
   const { progressSeries, progressCategories } = useMemo(() => {
     const activity = dashboard?.activity ?? [];
@@ -83,6 +88,16 @@ export function ProjectHome({
         </Chip>
         <Chip variant="flat" startContent={<Tag size={16} />} className="px-3">
           {dashboard?.tags_count ?? 0} {messages.tags}
+        </Chip>
+        <Chip
+          variant="flat"
+          color={activeBugs > 0 ? 'danger' : 'default'}
+          startContent={<Bug size={16} />}
+          className="px-3"
+        >
+          <Link href={`/projects/${projectId}/bugs`} locale={locale}>
+            {activeBugs} {messages.activeBugs}
+          </Link>
         </Chip>
       </div>
 
@@ -117,6 +132,29 @@ export function ProjectHome({
           </li>
         ))}
       </ul>
+
+      <Divider className="my-8" />
+      <h2 className={subtitle()}>{messages.bugsBySeverity}</h2>
+      {dashboard && activeBugs === 0 && <p className="text-sm text-default-500">{messages.noActiveBugs}</p>}
+      {activeBugs > 0 && (
+        <div className="space-y-2 max-w-xl">
+          {bugSeverities.map((severity) => {
+            const count = dashboard?.bugs.active_by_severity[severity.uid] ?? 0;
+            return (
+              <div key={severity.uid} className="flex items-center gap-3 text-sm">
+                <span className="w-20 shrink-0">{severityMessages[severity.uid]}</span>
+                <div className="h-2 flex-grow rounded-full bg-default-100 overflow-hidden">
+                  <div
+                    className="h-full rounded-full"
+                    style={{ width: `${(count / activeBugs) * 100}%`, backgroundColor: severity.chartColor }}
+                  />
+                </div>
+                <span className="w-8 text-right text-default-500">{count}</span>
+              </div>
+            );
+          })}
+        </div>
+      )}
 
       <Divider className="my-8" />
       <h2 className={subtitle()}>{messages.activity}</h2>

@@ -30,6 +30,7 @@ class TestRunCaseResource extends JsonResource
             'results' => TestRunResultResource::collection($this->whenLoaded('results')),
             'attachments' => AttachmentResource::collection($this->whenLoaded('attachments')),
             'comments_count' => $this->whenCounted('comments'),
+            'bugs_count' => $this->whenCounted('bugs'),
             'updated_at' => $this->updated_at?->toIso8601String(),
         ];
     }
