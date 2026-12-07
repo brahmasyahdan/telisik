@@ -31,6 +31,7 @@ import {
 import { table } from '@heroui/theme';
 import TestCaseFilter from './TestCaseFilter';
 import AsyncButton from '@/components/AsyncButton';
+import MobileCardList from '@/components/MobileCardList';
 import { Link, NextUiLinkClasses } from '@/src/i18n/routing';
 import { CaseType, CasesMessages } from '@/types/case';
 import { PriorityMessages, PriorityUidType } from '@/types/priority';
@@ -311,9 +312,9 @@ export default function TestCaseTable({
   return (
     <>
       <div className="border-b-1 dark:border-neutral-700 w-full ">
-        <div className="flex items-center justify-between p-3 ">
+        <div className="flex flex-wrap items-center justify-between gap-2 p-3">
           <h3 className="font-bold">{messages.testCaseList}</h3>
-          <div className="flex items-center">
+          <div className="flex flex-wrap items-center gap-y-2">
             {((selectedKeys !== 'all' && selectedKeys.size > 0) || selectedKeys === 'all') && (
               <AsyncButton
                 startContent={<Trash size={16} />}
@@ -412,7 +413,26 @@ export default function TestCaseTable({
         </div>
       </div>
 
-      <div>
+      <div className="p-2 md:hidden">
+        <MobileCardList
+          items={sortedItems}
+          getKey={(item) => item.id}
+          columns={headerColumns}
+          renderCell={renderCell}
+          titleKey="title"
+          leadKeys={['id']}
+          actionsKey="actions"
+          ariaLabel={messages.testCaseList}
+          emptyContent={messages.noCasesFound}
+          selection={{
+            isSelected: (item) => isSelected(item.id),
+            onToggle: (item) => handleSelectRow(item.id),
+            label: (item) => item.title,
+          }}
+        />
+      </div>
+
+      <div className="hidden md:block">
         <table className={heroUITableClasses.table()}>
           <thead className={heroUITableClasses.thead()}>
             <tr className={heroUITableClasses.tr()}>
@@ -464,7 +484,7 @@ export default function TestCaseTable({
       </div>
 
       {sortedItems.length === 0 && (
-        <div className="flex justify-center items-center w-full h-48 text-neutral-500">
+        <div className="hidden md:flex justify-center items-center w-full h-48 text-neutral-500">
           <div>{messages.noCasesFound}</div>
         </div>
       )}

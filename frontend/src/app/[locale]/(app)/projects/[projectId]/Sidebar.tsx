@@ -1,6 +1,6 @@
 'use client';
 import { useState, useEffect } from 'react';
-import { Tooltip } from '@heroui/react';
+import { Drawer, DrawerBody, DrawerContent, DrawerHeader, Tooltip } from '@heroui/react';
 import {
   PanelLeftClose,
   PanelLeftOpen,
@@ -10,7 +10,9 @@ import {
   Bug,
   UserRound,
   Settings,
+  Menu,
 } from 'lucide-react';
+import { NAV_PATHS, navKeyFromPath, type NavKey } from './projectNav';
 import AsyncButton from '@/components/AsyncButton';
 import { usePathname, useRouter } from '@/src/i18n/routing';
 import useGetCurrentIds from '@/utils/useGetCurrentIds';
@@ -21,121 +23,120 @@ export type Props = {
   locale: string;
 };
 
+const ICON_STROKE_WIDTH = 1;
+const ICON_SIZE = 26;
+const TOGGLE_ICON_SIZE = 18;
+
 export default function Sidebar({ messages, locale }: Props) {
   const { projectId } = useGetCurrentIds();
   const router = useRouter();
   const pathname = usePathname();
+  const currentKey = navKeyFromPath(pathname);
 
-  const [currentKey, setCurrentKey] = useState('home');
+  // Tablet: ringkas (ikon saja) agar konten mendapat ruang; desktop: lengkap.
   const [isSideBarOpen, setIsSideBarOpen] = useState(true);
+  const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+  useEffect(() => {
+    setIsSideBarOpen(window.matchMedia('(min-width: 1024px)').matches);
+  }, []);
 
-  const TOGGLE_ICON_STROKE_WIDTH = 1;
-  const TOGGLE_ICON_SIZE = 18;
-  const ICON_STROKE_WIDTH = 1;
-  const ICON_SIZE = 26;
-
-  const handleClick = (key: string) => {
-    if (key === 'home') {
-      router.push(`/projects/${projectId}/home`, { locale: locale });
-    } else if (key === 'cases') {
-      router.push(`/projects/${projectId}/folders`, { locale: locale });
-    } else if (key === 'runs') {
-      router.push(`/projects/${projectId}/runs`, { locale: locale });
-    } else if (key === 'bugs') {
-      router.push(`/projects/${projectId}/bugs`, { locale: locale });
-    } else if (key === 'members') {
-      router.push(`/projects/${projectId}/members`, { locale: locale });
-    } else if (key === 'settings') {
-      router.push(`/projects/${projectId}/settings`, { locale: locale });
-    }
+  const go = (key: NavKey) => {
+    setIsDrawerOpen(false);
+    router.push(`/projects/${projectId}/${NAV_PATHS[key]}`, { locale });
   };
 
-  useEffect(() => {
-    const handleRouteChange = (currentPath: string) => {
-      if (currentPath.includes('home')) {
-        setCurrentKey('home');
-      } else if (currentPath.includes('folders')) {
-        setCurrentKey('cases');
-      } else if (currentPath.includes('runs')) {
-        setCurrentKey('runs');
-      } else if (currentPath.includes('/bugs')) {
-        setCurrentKey('bugs');
-      } else if (currentPath.includes('members')) {
-        setCurrentKey('members');
-      } else if (currentPath.includes('settings')) {
-        setCurrentKey('settings');
-      }
-    };
-
-    handleRouteChange(pathname);
-  }, [pathname]);
-
-  const tabItems = [
-    {
-      key: 'home',
-      text: messages.home,
-      startContent: <ChartColumnStacked strokeWidth={ICON_STROKE_WIDTH} size={ICON_SIZE} />,
-    },
+  const tabItems: { key: NavKey; text: string; icon: React.ReactNode }[] = [
+    { key: 'home', text: messages.home, icon: <ChartColumnStacked strokeWidth={ICON_STROKE_WIDTH} size={ICON_SIZE} /> },
     {
       key: 'cases',
       text: messages.testCases,
-      startContent: <ClipboardList strokeWidth={ICON_STROKE_WIDTH} size={ICON_SIZE} />,
+      icon: <ClipboardList strokeWidth={ICON_STROKE_WIDTH} size={ICON_SIZE} />,
     },
-    {
-      key: 'runs',
-      text: messages.testRuns,
-      startContent: <FlaskConical strokeWidth={ICON_STROKE_WIDTH} size={ICON_SIZE} />,
-    },
-    {
-      key: 'bugs',
-      text: messages.bugs,
-      startContent: <Bug strokeWidth={ICON_STROKE_WIDTH} size={ICON_SIZE} />,
-    },
-    {
-      key: 'members',
-      text: messages.members,
-      startContent: <UserRound strokeWidth={ICON_STROKE_WIDTH} size={ICON_SIZE} />,
-    },
-    {
-      key: 'settings',
-      text: messages.settings,
-      startContent: <Settings strokeWidth={ICON_STROKE_WIDTH} size={ICON_SIZE} />,
-    },
+    { key: 'runs', text: messages.testRuns, icon: <FlaskConical strokeWidth={ICON_STROKE_WIDTH} size={ICON_SIZE} /> },
+    { key: 'bugs', text: messages.bugs, icon: <Bug strokeWidth={ICON_STROKE_WIDTH} size={ICON_SIZE} /> },
+    { key: 'members', text: messages.members, icon: <UserRound strokeWidth={ICON_STROKE_WIDTH} size={ICON_SIZE} /> },
+    { key: 'settings', text: messages.settings, icon: <Settings strokeWidth={ICON_STROKE_WIDTH} size={ICON_SIZE} /> },
   ];
+  const current = tabItems.find((item) => item.key === currentKey);
 
   return (
-    <div className="border-r-1 dark:border-neutral-700">
-      <div className="w-full flex justify-end">
-        <Tooltip content={messages.toggleSidebar} placement="right">
-          <AsyncButton size="lg" isIconOnly variant="light" onPress={() => setIsSideBarOpen(!isSideBarOpen)}>
-            {isSideBarOpen ? (
-              <PanelLeftClose strokeWidth={TOGGLE_ICON_STROKE_WIDTH} size={TOGGLE_ICON_SIZE} />
-            ) : (
-              <PanelLeftOpen strokeWidth={TOGGLE_ICON_STROKE_WIDTH} size={TOGGLE_ICON_SIZE} />
-            )}
-          </AsyncButton>
-        </Tooltip>
+    <>
+      {/* Mobile: bilah dengan nama menu aktif; tombol membuka drawer navigasi. */}
+      <div className="md:hidden flex items-center gap-2 border-b-1 dark:border-neutral-700 px-2 py-1">
+        <AsyncButton
+          isIconOnly
+          variant="light"
+          aria-label={messages.menu}
+          aria-expanded={isDrawerOpen}
+          onPress={() => setIsDrawerOpen(true)}
+        >
+          <Menu size={20} />
+        </AsyncButton>
+        <span className="font-semibold text-sm">{current?.text}</span>
       </div>
+      <Drawer isOpen={isDrawerOpen} onOpenChange={setIsDrawerOpen} placement="left" size="xs">
+        <DrawerContent>
+          <DrawerHeader>{messages.menu}</DrawerHeader>
+          <DrawerBody className="px-2">
+            <nav aria-label={messages.menu}>
+              {tabItems.map((item) => (
+                <AsyncButton
+                  key={item.key}
+                  size="lg"
+                  variant={item.key === currentKey ? 'flat' : 'light'}
+                  aria-current={item.key === currentKey ? 'page' : undefined}
+                  startContent={item.icon}
+                  className="w-full justify-start"
+                  onPress={() => go(item.key)}
+                >
+                  {item.text}
+                </AsyncButton>
+              ))}
+            </nav>
+          </DrawerBody>
+        </DrawerContent>
+      </Drawer>
 
-      <div className="border-t-1 dark:border-neutral-700">
-        {tabItems.map((itr) => (
-          <div key={itr.key}>
-            <Tooltip hidden={isSideBarOpen} content={itr.text} placement="right">
-              <AsyncButton
-                size="lg"
-                isIconOnly={!isSideBarOpen}
-                startContent={itr.startContent}
-                isDisabled={itr.key === currentKey}
-                variant="light"
-                className={isSideBarOpen ? 'w-full justify-start' : ''}
-                onPress={() => handleClick(itr.key)}
-              >
-                {isSideBarOpen ? itr.text : ''}
-              </AsyncButton>
-            </Tooltip>
-          </div>
-        ))}
+      <div className="hidden md:block shrink-0 border-r-1 dark:border-neutral-700">
+        <div className="w-full flex justify-end">
+          <Tooltip content={messages.toggleSidebar} placement="right">
+            <AsyncButton
+              size="lg"
+              isIconOnly
+              variant="light"
+              aria-label={messages.toggleSidebar}
+              onPress={() => setIsSideBarOpen(!isSideBarOpen)}
+            >
+              {isSideBarOpen ? (
+                <PanelLeftClose strokeWidth={ICON_STROKE_WIDTH} size={TOGGLE_ICON_SIZE} />
+              ) : (
+                <PanelLeftOpen strokeWidth={ICON_STROKE_WIDTH} size={TOGGLE_ICON_SIZE} />
+              )}
+            </AsyncButton>
+          </Tooltip>
+        </div>
+
+        <nav aria-label={messages.menu} className="border-t-1 dark:border-neutral-700">
+          {tabItems.map((item) => (
+            <div key={item.key}>
+              <Tooltip hidden={isSideBarOpen} content={item.text} placement="right">
+                <AsyncButton
+                  size="lg"
+                  isIconOnly={!isSideBarOpen}
+                  startContent={item.icon}
+                  isDisabled={item.key === currentKey}
+                  aria-label={item.text}
+                  variant="light"
+                  className={isSideBarOpen ? 'w-full justify-start' : ''}
+                  onPress={() => go(item.key)}
+                >
+                  {isSideBarOpen ? item.text : ''}
+                </AsyncButton>
+              </Tooltip>
+            </div>
+          ))}
+        </nav>
       </div>
-    </div>
+    </>
   );
 }

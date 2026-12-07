@@ -15,6 +15,7 @@ import {
   DropdownItem,
 } from '@heroui/react';
 import { ChevronDown } from 'lucide-react';
+import MobileCardList from '@/components/MobileCardList';
 import AsyncButton from '@/components/AsyncButton';
 import { MemberType } from '@/types/user';
 import type { MemberRoleUid } from '@/types/base';
@@ -145,37 +146,51 @@ export default function MembersTable({
 
   return (
     <>
-      <Table
-        isCompact
-        aria-label="Users table"
-        classNames={classNames}
-        sortDescriptor={sortDescriptor}
-        onSortChange={setSortDescriptor}
-      >
-        <TableHeader columns={headerColumns}>
-          {(column) => (
-            <TableColumn
-              key={column.uid}
-              align={column.uid === 'actions' ? 'center' : 'start'}
-              allowsSorting={column.sortable}
-            >
-              {column.name}
-            </TableColumn>
-          )}
-        </TableHeader>
-        <TableBody
-          isLoading={isLoading}
-          loadingContent={<Spinner />}
-          emptyContent={isLoading ? ' ' : messages.noMembersFound}
-          items={sortedItems}
+      <MobileCardList
+        items={sortedItems}
+        getKey={(item) => item.id}
+        columns={headerColumns}
+        renderCell={(item, key) => renderCell(item, key) as ReactNode}
+        titleKey="username"
+        leadKeys={['avatar']}
+        actionsKey="delete"
+        ariaLabel="Members"
+        isLoading={isLoading}
+        emptyContent={messages.noMembersFound}
+      />
+      <div className="hidden md:block">
+        <Table
+          isCompact
+          aria-label="Users table"
+          classNames={classNames}
+          sortDescriptor={sortDescriptor}
+          onSortChange={setSortDescriptor}
         >
-          {(item) => (
-            <TableRow key={item.id}>
-              {(columnKey) => <TableCell>{renderCell(item, columnKey as string) as ReactNode}</TableCell>}
-            </TableRow>
-          )}
-        </TableBody>
-      </Table>
+          <TableHeader columns={headerColumns}>
+            {(column) => (
+              <TableColumn
+                key={column.uid}
+                align={column.uid === 'actions' ? 'center' : 'start'}
+                allowsSorting={column.sortable}
+              >
+                {column.name}
+              </TableColumn>
+            )}
+          </TableHeader>
+          <TableBody
+            isLoading={isLoading}
+            loadingContent={<Spinner />}
+            emptyContent={isLoading ? ' ' : messages.noMembersFound}
+            items={sortedItems}
+          >
+            {(item) => (
+              <TableRow key={item.id}>
+                {(columnKey) => <TableCell>{renderCell(item, columnKey as string) as ReactNode}</TableCell>}
+              </TableRow>
+            )}
+          </TableBody>
+        </Table>
+      </div>
     </>
   );
 }

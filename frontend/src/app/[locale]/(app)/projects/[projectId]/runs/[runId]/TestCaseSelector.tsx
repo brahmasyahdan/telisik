@@ -18,6 +18,8 @@ import {
 import { MoreVertical, CopyPlus, CopyMinus, MessageCircle } from 'lucide-react';
 import RunCaseStatus from './RunCaseStatus';
 import AssigneePicker from './AssigneePicker';
+import { isKeySelected, toggleKey } from '@/utils/selection';
+import MobileCardList from '@/components/MobileCardList';
 import { Link, NextUiLinkClasses } from '@/src/i18n/routing';
 import { priorities, testRunCaseStatus } from '@/config/selection';
 import type { RunCaseStatusUid } from '@/types/api';
@@ -256,37 +258,65 @@ export default function TestCaseSelector({
   );
 
   return (
-    <Table
-      isCompact
-      removeWrapper
-      aria-label="Test cases in run"
-      classNames={classNames}
-      selectedKeys={selectedKeys}
-      selectionMode="multiple"
-      sortDescriptor={sortDescriptor}
-      onSelectionChange={onSelectionChange}
-      onSortChange={setSortDescriptor}
-    >
-      <TableHeader columns={headerColumns}>
-        {(column) => (
-          <TableColumn
-            key={column.uid}
-            align={column.uid === 'actions' ? 'center' : 'start'}
-            allowsSorting={column.sortable}
-          >
-            {column.name}
-          </TableColumn>
-        )}
-      </TableHeader>
-      <TableBody emptyContent={messages.noCasesFound}>
-        {sortedRows.map((row) => (
-          <TableRow key={row.testCase.id}>
-            {headerColumns.map((column) => (
-              <TableCell key={column.uid}>{renderCell(row, column.uid)}</TableCell>
+    <>
+      <MobileCardList
+        items={sortedRows}
+        getKey={(row) => row.testCase.id}
+        columns={headerColumns}
+        renderCell={renderCell}
+        titleKey="title"
+        leadKeys={['id']}
+        actionsKey="actions"
+        ariaLabel="Test cases in run"
+        emptyContent={messages.noCasesFound}
+        selection={{
+          isSelected: (row) => isKeySelected(selectedKeys, row.testCase.id),
+          onToggle: (row, selected) =>
+            onSelectionChange(
+              toggleKey(
+                selectedKeys,
+                row.testCase.id,
+                selected,
+                sortedRows.map((r) => r.testCase.id)
+              )
+            ),
+          label: (row) => row.testCase.title,
+        }}
+      />
+      <div className="hidden md:block">
+        <Table
+          isCompact
+          removeWrapper
+          aria-label="Test cases in run"
+          classNames={classNames}
+          selectedKeys={selectedKeys}
+          selectionMode="multiple"
+          sortDescriptor={sortDescriptor}
+          onSelectionChange={onSelectionChange}
+          onSortChange={setSortDescriptor}
+        >
+          <TableHeader columns={headerColumns}>
+            {(column) => (
+              <TableColumn
+                key={column.uid}
+                align={column.uid === 'actions' ? 'center' : 'start'}
+                allowsSorting={column.sortable}
+              >
+                {column.name}
+              </TableColumn>
+            )}
+          </TableHeader>
+          <TableBody emptyContent={messages.noCasesFound}>
+            {sortedRows.map((row) => (
+              <TableRow key={row.testCase.id}>
+                {headerColumns.map((column) => (
+                  <TableCell key={column.uid}>{renderCell(row, column.uid)}</TableCell>
+                ))}
+              </TableRow>
             ))}
-          </TableRow>
-        ))}
-      </TableBody>
-    </Table>
+          </TableBody>
+        </Table>
+      </div>
+    </>
   );
 }

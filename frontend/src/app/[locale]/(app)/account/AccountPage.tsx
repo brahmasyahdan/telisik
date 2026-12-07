@@ -53,16 +53,16 @@ export default function AccountPage({ messages, locale }: Props) {
         <div className="container mx-auto max-w-3xl pt-6 px-4 sm:px-6 flex-grow">
           <div className="w-full p-3 flex items-center justify-between">
             <Card className="w-full max-w-[600px]">
-              <CardHeader className="flex gap-6 justify-between">
-                <div className="flex gap-6">
+              <CardHeader className="flex flex-wrap gap-4 justify-between">
+                <div className="flex min-w-0 gap-4">
                   <UserAvatar
                     size={48}
                     username={context.token?.user?.name}
                     avatarUrl={context.token?.user?.avatar_url}
                   />
-                  <div className="flex flex-col">
-                    <p className="text-xl font-bold">{context.token?.user?.name}</p>
-                    <p className="text-lg text-default-500">{context.token?.user?.email}</p>
+                  <div className="flex min-w-0 flex-col">
+                    <p className="text-xl font-bold break-words">{context.token?.user?.name}</p>
+                    <p className="text-lg text-default-500 break-all">{context.token?.user?.email}</p>
                   </div>
                 </div>
                 <Button

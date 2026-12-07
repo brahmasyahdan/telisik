@@ -1,0 +1,45 @@
+<?php
+
+use App\Models\Bug;
+use App\Models\Project;
+use App\Models\TestCase;
+use App\Models\TestRun;
+use App\Models\User;
+use Database\Seeders\DatabaseSeeder;
+use Database\Seeders\DemoSeeder;
+use Illuminate\Support\Facades\Hash;
+
+it('seeds a complete demo project', function () {
+    $this->seed(DatabaseSeeder::class);
+
+    $project = Project::sole();
+    expect(TestCase::count())->toBe(20)
+        ->and(TestCase::where('is_parameterized', true)->count())->toBe(2)
+        ->and(TestRun::count())->toBe(2)
+        ->and(Bug::count())->toBe(10)
+        ->and(Bug::where('is_public', true)->whereNotNull('public_summary')->count())->toBe(5)
+        ->and($project->public_bugs_enabled)->toBeTrue()
+        ->and($project->members()->count())->toBe(3)
+        ->and(Bug::pluck('number')->sort()->values()->all())->toBe(range(1, 10));
+
+    $admin = User::where('email', 'admin@telisik.test')->sole();
+    expect($admin->is_admin)->toBeTrue()
+        ->and(Hash::check(DemoSeeder::PASSWORD, $admin->password))->toBeTrue();
+
+    // bug dari run case tertaut ke run case asalnya; satu bug tertaut ke dua run
+    expect(Bug::whereNotNull('test_run_case_id')->count())->toBe(5)
+        ->and(Bug::has('runCases', '>=', 2)->count())->toBe(1);
+
+    // data demo terbaca lewat API seperti di aplikasi
+    actingAsUser($admin);
+    $this->getJson("/api/v1/projects/{$project->id}/dashboard")->assertOk();
+    $this->getJson("/api/v1/public/projects/{$project->slug}/bugs")->assertOk()->assertJsonCount(5, 'data');
+});
+
+it('skips demo data in production', function () {
+    app()->detectEnvironment(fn () => 'production');
+
+    $this->seed(DatabaseSeeder::class);
+
+    expect(User::count())->toBe(0);
+});

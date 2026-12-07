@@ -14,8 +14,8 @@
     "test": "vitest",
     "test:backend": "composer --working-dir=backend test",
     "coverage": "vitest run --coverage",
-    "e2e:dev": "playwright test --config playwright.dev.config.ts",
-    "report": "playwright show-report",
+    "e2e": "playwright test",
+    "e2e:report": "playwright show-report",
     "lint": "eslint frontend",
     "lint:fix": "eslint frontend --fix"
   },

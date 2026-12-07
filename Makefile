@@ -1,5 +1,5 @@
 # Telisik — perintah pengembangan lokal (tanpa Docker)
-.PHONY: help setup db dev backend frontend preview queue scheduler test test-backend test-frontend lint docs fresh
+.PHONY: help setup db dev backend frontend preview queue scheduler test test-backend test-frontend e2e lint docs fresh seed
 
 help: ## Tampilkan daftar perintah
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-15s\033[0m %s\n", $$1, $$2}'
@@ -31,8 +31,11 @@ queue: ## Worker queue (driver database)
 scheduler: ## Scheduler Laravel
 	cd backend && php artisan schedule:work
 
-fresh: ## Reset database + seeder
+fresh: ## Reset database + data demo (MENGHAPUS semua data)
 	cd backend && php artisan migrate:fresh --seed
+
+seed: ## Tambah data demo ke database yang sudah dimigrasi
+	cd backend && php artisan db:seed
 
 test: test-backend test-frontend ## Semua test
 
@@ -42,6 +45,9 @@ test-backend: ## Test Pest (database telisik_test)
 test-frontend: ## Test Vitest + typecheck
 	npx vitest run
 	cd frontend && npm run typecheck
+
+e2e: ## Playwright E2E (menjalankan API :8100 & frontend :3100, database telisik_test DIRESET)
+	npm run e2e
 
 lint: ## Pint + ESLint + Prettier
 	cd backend && vendor/bin/pint --test

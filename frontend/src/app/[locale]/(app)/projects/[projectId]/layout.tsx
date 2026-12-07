@@ -18,14 +18,18 @@ export default function SidebarLayout({
     bugs: t('bugs'),
     members: t('members'),
     settings: t('settings'),
+    menu: t('menu'),
+    back: t('back'),
   };
 
   return (
     <>
-      <div className="flex border-t-1 dark:border-neutral-700 min-h-[calc(100vh-64px)]">
+      {/* Mobile: bilah menu di atas konten; md+: sidebar di kiri. min-w-0 agar tabel lebar
+          menggulir di dalam kontennya sendiri, bukan melebarkan seluruh halaman. */}
+      <div className="flex flex-col md:flex-row border-t-1 dark:border-neutral-700 min-h-[calc(100vh-64px)]">
         <Sidebar messages={messages} locale={locale} />
-        <div className="flex w-full">
-          <div className="flex-grow">{children}</div>
+        <div className="flex min-w-0 flex-1">
+          <div className="min-w-0 flex-grow">{children}</div>
         </div>
       </div>
     </>

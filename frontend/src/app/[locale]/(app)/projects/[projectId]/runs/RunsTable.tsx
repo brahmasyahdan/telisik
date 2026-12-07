@@ -16,6 +16,7 @@ import {
 } from '@heroui/react';
 import { MoreVertical } from 'lucide-react';
 import dayjs from 'dayjs';
+import MobileCardList from '@/components/MobileCardList';
 import { Link, NextUiLinkClasses } from '@/src/i18n/routing';
 import RunProgressBar from '@/components/RunProgressBar';
 import { testRunStatus, findByUid } from '@/config/selection';
@@ -126,26 +127,42 @@ export default function RunsTable({
   );
 
   return (
-    <Table isCompact aria-label="Runs table" classNames={classNames}>
-      <TableHeader columns={headerColumns}>
-        {(column) => (
-          <TableColumn key={column.uid} align={column.uid === 'actions' ? 'center' : 'start'}>
-            {column.name}
-          </TableColumn>
-        )}
-      </TableHeader>
-      <TableBody
-        isLoading={isLoading}
-        loadingContent={<Spinner />}
-        emptyContent={isLoading ? ' ' : messages.noRunsFound}
+    <>
+      <MobileCardList
         items={runs}
-      >
-        {(item) => (
-          <TableRow key={item.id}>
-            {(columnKey) => <TableCell>{renderCell(item, columnKey as string)}</TableCell>}
-          </TableRow>
-        )}
-      </TableBody>
-    </Table>
+        getKey={(item) => item.id}
+        columns={headerColumns}
+        renderCell={(item, key) => renderCell(item, key) as ReactNode}
+        titleKey="name"
+        leadKeys={['id']}
+        actionsKey="actions"
+        ariaLabel="Runs"
+        isLoading={isLoading}
+        emptyContent={messages.noRunsFound}
+      />
+      <div className="hidden md:block">
+        <Table isCompact aria-label="Runs table" classNames={classNames}>
+          <TableHeader columns={headerColumns}>
+            {(column) => (
+              <TableColumn key={column.uid} align={column.uid === 'actions' ? 'center' : 'start'}>
+                {column.name}
+              </TableColumn>
+            )}
+          </TableHeader>
+          <TableBody
+            isLoading={isLoading}
+            loadingContent={<Spinner />}
+            emptyContent={isLoading ? ' ' : messages.noRunsFound}
+            items={runs}
+          >
+            {(item) => (
+              <TableRow key={item.id}>
+                {(columnKey) => <TableCell>{renderCell(item, columnKey as string)}</TableCell>}
+              </TableRow>
+            )}
+          </TableBody>
+        </Table>
+      </div>
+    </>
   );
 }

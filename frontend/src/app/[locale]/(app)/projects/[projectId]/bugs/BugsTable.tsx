@@ -16,6 +16,7 @@ import {
 } from '@heroui/react';
 import { Globe, MoreVertical, Paperclip, MessageSquare } from 'lucide-react';
 import dayjs from 'dayjs';
+import MobileCardList from '@/components/MobileCardList';
 import { Link, NextUiLinkClasses } from '@/src/i18n/routing';
 import { BugSeverityChip, BugStatusChip } from '@/components/BugChips';
 import TestCasePriority from '@/components/TestCasePriority';
@@ -151,26 +152,42 @@ export default function BugsTable({
   );
 
   return (
-    <Table isCompact aria-label="Bugs table" classNames={classNames}>
-      <TableHeader columns={columns}>
-        {(column) => (
-          <TableColumn key={column.uid} align={column.uid === 'actions' ? 'center' : 'start'}>
-            {column.name}
-          </TableColumn>
-        )}
-      </TableHeader>
-      <TableBody
-        isLoading={isLoading}
-        loadingContent={<Spinner />}
-        emptyContent={isLoading ? ' ' : messages.noBugsFound}
+    <>
+      <MobileCardList
         items={bugs}
-      >
-        {(item) => (
-          <TableRow key={item.id}>
-            {(columnKey) => <TableCell>{renderCell(item, columnKey as string)}</TableCell>}
-          </TableRow>
-        )}
-      </TableBody>
-    </Table>
+        getKey={(item) => item.id}
+        columns={columns}
+        renderCell={(item, key) => renderCell(item, key) as ReactNode}
+        titleKey="title"
+        leadKeys={['number']}
+        actionsKey="actions"
+        ariaLabel="Bugs"
+        isLoading={isLoading}
+        emptyContent={messages.noBugsFound}
+      />
+      <div className="hidden md:block">
+        <Table isCompact aria-label="Bugs table" classNames={classNames}>
+          <TableHeader columns={columns}>
+            {(column) => (
+              <TableColumn key={column.uid} align={column.uid === 'actions' ? 'center' : 'start'}>
+                {column.name}
+              </TableColumn>
+            )}
+          </TableHeader>
+          <TableBody
+            isLoading={isLoading}
+            loadingContent={<Spinner />}
+            emptyContent={isLoading ? ' ' : messages.noBugsFound}
+            items={bugs}
+          >
+            {(item) => (
+              <TableRow key={item.id}>
+                {(columnKey) => <TableCell>{renderCell(item, columnKey as string)}</TableCell>}
+              </TableRow>
+            )}
+          </TableBody>
+        </Table>
+      </div>
+    </>
   );
 }

@@ -1,85 +1,97 @@
-name: E2E Test
+name: E2E (Playwright)
 
 on:
+  push:
+    branches: ["main"]
   pull_request:
-    branches: [ "main", "develop" ]
+    branches: ["main"]
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
-  # This job runs the E2E tests using the docker containers defined in the docker-compose file.
-  e2e-docker:
+  e2e:
+    name: Playwright (API Laravel + Next.js, tanpa Docker)
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: telisik
+          POSTGRES_PASSWORD: telisik
+          POSTGRES_DB: telisik_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U telisik"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      DB_CONNECTION: pgsql
+      DB_HOST: 127.0.0.1
+      DB_PORT: 5432
+      DB_DATABASE: telisik_test
+      DB_USERNAME: telisik
+      DB_PASSWORD: telisik
 
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
         with:
-          node-version-file: .nvmrc
+          php-version: "8.4"
+          extensions: pdo_pgsql, pgsql, mbstring, intl, zip, bcmath, gd
+          coverage: none
 
-      - name: Install Docker Compose
-        run: |
-          sudo apt install -y docker-compose
-
-      - name: Install dependencies
-        run: npm install
-
-      - name: Install Playwright
-        run: npx playwright install --with-deps
-
-      - name: Start docker containers
-        run: docker-compose up --build -d
-
-      - name: Run E2E tests
-        run: npm run e2e:docker
-
-      - uses: actions/upload-artifact@v4
-        if: always()
+      - name: Cache Composer
+        uses: actions/cache@v6
         with:
-          name: e2e-docker-report
-          path: |
-            playwright-report/
-            playwright-screenshots/
-
-  # This job runs the E2E tests by building and running the backend and frontend from source.
-  e2e-dev:
-    runs-on: ubuntu-24.04
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version-file: .nvmrc
-
-      - name: Install root dependencies
-        run: npm install
+          path: ~/.composer/cache/files
+          key: composer-${{ hashFiles('backend/composer.lock') }}
 
       - name: Install backend dependencies
-        run: npm install
+        run: composer install --no-interaction --prefer-dist --no-progress
         working-directory: backend
 
+      - name: Prepare backend environment
+        working-directory: backend
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            frontend/package-lock.json
+
+      - name: Install root tooling
+        run: npm ci
+
       - name: Install frontend dependencies
-        run: npm install
+        run: npm ci
         working-directory: frontend
 
-      - name: Install Playwright
-        run: npx playwright install --with-deps
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
 
-      - name: Run E2E tests (dev mode)
-        run: npm run e2e:dev
+      - name: Run E2E tests
+        run: npm run e2e
 
-      - uses: actions/upload-artifact@v4
-        if: always()
+      - uses: actions/upload-artifact@v7
+        if: failure()
         with:
-          name: e2e-dev-report
+          name: playwright-report
           path: |
             playwright-report/
-            playwright-screenshots/
+            test-results/
+          retention-days: 7

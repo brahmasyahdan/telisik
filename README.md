@@ -3,9 +3,9 @@
 Telisik adalah Test Case Management System (TCMS) self-hosted untuk mengelola test case, test run,
 bug, dan sesi exploratory testing, dengan integrasi Jira Cloud.
 
-> **Status:** M7 selesai (auth, project & anggota, folder, test case, template/custom field,
+> **Status:** M8 selesai (auth, project & anggota, folder, test case, template/custom field,
 > lampiran, komentar, import/export CSV, test run & eksekusi, dashboard project, manajemen bug,
-> integrasi Jira Cloud, halaman bug publik). Lihat
+> integrasi Jira Cloud, halaman bug publik, tampilan responsif, data demo, test E2E). Lihat
 > [docs/ANALISIS.md](docs/ANALISIS.md) untuk rancangan lengkap dan daftar milestone.
 
 ## Struktur repository
@@ -15,11 +15,9 @@ telisik/
 ├── backend/      Laravel 13 (API-only, PostgreSQL) — REST API /api/v1
 ├── frontend/     Next.js 14 + HeroUI — dimodifikasi dari frontend UnitTCMS
 ├── docs/         Dokumen rancangan Telisik (analisis, ERD, daftar endpoint)
-├── reference/    Kode lama UnitTCMS, HANYA referensi (dihapus di milestone M8)
-│   ├── unittcms-backend/   backend Node.js/Express lama (jangan dijalankan/di-deploy)
-│   ├── unittcms-docker/    Dockerfile, docker-compose, entrypoint lama (tidak dipakai)
-│   └── unittcms-docs/      situs dokumentasi Docusaurus lama (tidak dipakai)
+├── e2e/          Test end-to-end Playwright
 ├── Makefile                perintah pengembangan (make help)
+├── playwright.config.ts    konfigurasi E2E (menjalankan API & frontend sendiri)
 ├── TELISIK-SPEC.md         spesifikasi proyek
 └── LICENSE                 GNU GPL v3
 ```
@@ -31,8 +29,23 @@ Pengembangan lokal berjalan langsung di host, tanpa Docker (Docker menyusul di m
 - Ubuntu 24.04 / Pop!_OS
 - PHP 8.3+ dengan ekstensi `pdo_pgsql`, `mbstring`, `xml`, `curl`, `zip`, `bcmath`, `intl`, `gd`
 - Composer 2
-- Node.js 24+
+- Node.js 24+ (lihat `.nvmrc`)
 - PostgreSQL 16+
+
+Install di Ubuntu 24.04 / Pop!_OS 24.04 (paket bawaan memberi PHP 8.3 dan PostgreSQL 16):
+
+```bash
+sudo apt update
+sudo apt install -y git unzip curl postgresql \
+  php-cli php-pgsql php-mbstring php-xml php-curl php-zip php-bcmath php-intl php-gd
+
+# Composer 2 (installer resmi: https://getcomposer.org/download/)
+php -r "copy('https://getcomposer.org/installer', 'composer-setup.php');"
+php composer-setup.php && sudo mv composer.phar /usr/local/bin/composer && rm composer-setup.php
+
+# Node.js 24 lewat nvm (https://github.com/nvm-sh/nvm), dari root repository:
+nvm install && nvm use
+```
 
 Cek cepat:
 
@@ -103,14 +116,55 @@ di terminal lain serta `make preview` (build produksi + `next start` di port 300
 User **pertama** yang mendaftar di http://localhost:3000/id/account/signup otomatis menjadi Admin.
 Registrasi mandiri bisa dimatikan dengan `TELISIK_ALLOW_REGISTRATION=false`.
 
-### 4. Test & lint
+### 4. Data demo (opsional)
+
+```bash
+make seed       # tambah data demo ke database yang sudah dimigrasi
+make fresh      # atau: kosongkan database lalu isi data demo (semua data lama HILANG)
+```
+
+Seeder membuat project **Toko Daring** (slug `toko-daring`) berisi 5 folder, 20 test case (2 di
+antaranya berparameter), 2 test run dengan hasil eksekusi, dan 10 bug (5 tampil di halaman bug
+publik http://localhost:3000/id/public/toko-daring/bugs). Akun demo, semuanya ber-password `password`:
+
+| Email | Peran |
+|-------|-------|
+| `admin@telisik.test` | Admin aplikasi, Manager project |
+| `developer@telisik.test` | Developer |
+| `reporter@telisik.test` | Reporter |
+
+Seeder tidak berjalan bila `APP_ENV=production`. Jangan pakai akun demo di server yang bisa diakses
+orang lain.
+
+### 5. Test & lint
 
 ```bash
 make test       # Pest (backend, database telisik_test) + Vitest + typecheck (frontend)
 make lint       # Pint + ESLint + Prettier
 ```
 
-### 5. Dokumentasi API
+### 6. Test end-to-end (Playwright)
+
+```bash
+npx playwright install --with-deps chromium   # sekali saja
+make e2e                                       # atau: npm run e2e
+```
+
+Playwright menjalankan sendiri API Laravel di port 8100 (setelah `migrate:fresh --seed` pada
+database **`telisik_test`**, yang isinya dihapus) dan build produksi frontend di port 3100 (folder
+`frontend/.next-e2e`, tidak mengganggu `.next` milik `make dev`). Database dan port dev
+(8000/3000) tidak tersentuh. Skenario di `e2e/`:
+
+- daftar akun baru dan membuat project; login akun demo; password salah ditolak
+- alur QA: project → folder → test case → test run → hasil Failed → bug dari kegagalan
+- halaman bug publik tanpa login (bug internal tidak tampil, slug tidak dikenal → halaman 404)
+- layar 360px: menu project lewat drawer, daftar berupa kartu, tanpa scroll horizontal
+
+Laporan HTML: `npm run e2e:report`. Variabel opsional: `E2E_DB_DATABASE`, `E2E_API_PORT`,
+`E2E_WEB_PORT`, dan `E2E_CHROMIUM` (path Chromium lain). Workflow GitHub Actions
+`.github/workflows/e2e.yml` menjalankan skenario yang sama dengan service PostgreSQL.
+
+### 7. Dokumentasi API
 
 ```bash
 make docs       # php artisan scribe:generate
@@ -121,6 +175,8 @@ Buka http://localhost:8000/docs (OpenAPI: http://localhost:8000/docs.openapi).
 ## Konfigurasi
 
 ### Backend (`backend/.env`)
+
+Salin dari `backend/.env.example` (`make setup` melakukannya otomatis).
 
 | Variabel | Default | Keterangan |
 |----------|---------|------------|
@@ -160,9 +216,17 @@ Halaman ini tidak diindeks mesin pencari kecuali opsi noindex dimatikan.
 
 ### Frontend (`frontend/.env.local`)
 
+Salin dari `frontend/.env.example` (`make setup` melakukannya otomatis).
+
 | Variabel | Default | Keterangan |
 |----------|---------|------------|
-| `NEXT_PUBLIC_API_URL` | `http://localhost:8000/api/v1` | Base URL API |
+| `NEXT_PUBLIC_API_URL` | `http://localhost:8000/api/v1` | Base URL API (dibaca saat build: build ulang bila diubah) |
+
+### Tampilan responsif
+
+UI diuji di lebar 360, 768, dan 1280 px. Di bawah 768 px sidebar project menjadi drawer (tombol
+**Menu project**), tabel menjadi daftar kartu, dan panel dua kolom (folder/test case, run/detail case)
+ditampilkan bergantian dengan tombol kembali.
 
 ## Lisensi
 
@@ -178,7 +242,7 @@ Catatan modifikasi:
 
 | Tanggal    | Perubahan |
 |------------|-----------|
-| 2026-12-04 | Fork dari UnitTCMS commit `85513a2`. Backend Node.js lama, Dockerfile/docker-compose, dan situs docs dipindah ke `reference/`. Backend baru Laravel dibuat di `backend/`. |
+| 2026-12-04 | Fork dari UnitTCMS commit `85513a2`. Backend Node.js lama, Dockerfile/docker-compose, dan situs docs dipindah ke `reference/` (folder ini dihapus pada 2026-12-07). Backend baru Laravel dibuat di `backend/`. |
 | 2026-12-04 | Lapisan API frontend diganti API client terpusat (`frontend/lib/api`) untuk backend Laravel + Sanctum. Bahasa dikurangi menjadi Indonesia (default) dan Inggris. Branding menjadi Telisik, SSO OIDC dan mode demo dihapus, port dev frontend menjadi 3000. |
 | 2026-12-04 | Halaman project, anggota, dan tag memakai API baru (peran manager/developer/reporter). |
 | 2026-12-04 | Folder & test case memakai API baru: enum string, editor rich text (Tiptap), langkah dapat diurutkan, template & custom field, lampiran via signed URL, komentar pada test case, import/export CSV (template XLSX lama dihapus). |
@@ -188,6 +252,7 @@ Catatan modifikasi:
 | 2026-12-07 | Halaman bug publik tanpa login (`/[locale]/public/[slug]/bugs`, daftar dengan cari/filter/urutan/pagination dan detail) dengan layout publik terpisah; halaman aplikasi dipindah ke route group `(app)` (URL tetap); `DropdownLanguage` dipindah ke `components/`; kartu pengaturan halaman bug publik. |
 | 2026-12-07 | Indikator loading: progress bar navigasi, `loading.tsx` per segmen, spinner di tabel/dashboard/pohon folder, dan `AsyncButton` (tombol otomatis loading & non-aktif selama aksi berjalan). Performa: context token dimemo dan efek halaman hanya bergantung pada status login (data tidak dimuat ulang 4–6×), GET identik yang sedang berjalan dibagi satu request, pohon folder tidak dimuat ulang saat berpindah folder, `optimizePackageImports` untuk HeroUI & lucide-react. |
 | 2026-12-07 | Relasi bug ↔ test case/run case diperluas: tab Bug di run case bisa menautkan bug yang sudah ada dan melepas tautan, tawaran "Buat bug / Tautkan bug" setelah case ditandai Failed, buat bug massal untuk case gagal tanpa bug di editor run, bagian "Bug terkait" di halaman test case, pilihan test case dan daftar "Gagal di run" di form bug, serta kartu pengaturan "Bug otomatis" (default mati). |
+| 2026-12-07 | Tampilan responsif: sidebar project menjadi drawer di layar kecil (komponen `projectNav`), tabel project/bug/run/anggota/pengguna/test case menjadi daftar kartu (`MobileCardList`), `ResizablePane` menumpuk panel dengan tombol kembali di mobile, toolbar dan header akun bisa membungkus. Test E2E lama UnitTCMS (`e2e/*.spec.ts`, `playwright.dev.config.ts`, workflow berbasis Docker) diganti skenario Playwright baru tanpa Docker; folder `reference/` dihapus. |
 
 ### Referensi fitur
 

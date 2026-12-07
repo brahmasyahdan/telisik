@@ -37,4 +37,6 @@ export type ProjectMessages = {
   bugs: string;
   members: string;
   settings: string;
+  menu: string;
+  back: string;
 };

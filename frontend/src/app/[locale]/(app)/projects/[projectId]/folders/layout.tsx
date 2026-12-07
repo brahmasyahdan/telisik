@@ -32,6 +32,9 @@ export default function FoldersLayout({
       minLeftWidth={15}
       minRightWidth={40}
       defaultLeftWidth={20}
+      mobileDetailPattern={String.raw`(?<=/cases)/\d+$`}
+      mobileBackLabel={t('back_to_cases')}
+      mobileStackIdle
       leftPane={<FoldersPane projectId={params.projectId} messages={messages} locale={params.locale} />}
       rightPane={children}
     />

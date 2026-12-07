@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { useState, useMemo } from 'react';
 import {
   Spinner,
@@ -15,6 +16,7 @@ import {
   DropdownItem,
 } from '@heroui/react';
 import { ChevronDown, MoreVertical } from 'lucide-react';
+import MobileCardList from '@/components/MobileCardList';
 import { UserType, AdminMessages } from '@/types/user';
 import { roles } from '@/config/selection';
 import type { GlobalRoleType } from '@/types/base';
@@ -151,37 +153,51 @@ export default function UsersTable({
 
   return (
     <>
-      <Table
-        isCompact
-        aria-label="Users table"
-        classNames={classNames}
-        sortDescriptor={sortDescriptor}
-        onSortChange={setSortDescriptor}
-      >
-        <TableHeader columns={headerColumns}>
-          {(column) => (
-            <TableColumn
-              key={column.uid}
-              align={column.uid === 'actions' ? 'center' : 'start'}
-              allowsSorting={column.sortable}
-            >
-              {column.name}
-            </TableColumn>
-          )}
-        </TableHeader>
-        <TableBody
-          isLoading={isLoading}
-          loadingContent={<Spinner />}
-          emptyContent={isLoading ? ' ' : messages.noUsersFound}
-          items={sortedItems}
+      <MobileCardList
+        items={sortedItems}
+        getKey={(item) => item.id}
+        columns={headerColumns}
+        renderCell={(item, key) => renderCell(item, key) as ReactNode}
+        titleKey="name"
+        leadKeys={['avatar']}
+        actionsKey="actions"
+        ariaLabel="Users"
+        isLoading={isLoading}
+        emptyContent={messages.noUsersFound}
+      />
+      <div className="hidden md:block">
+        <Table
+          isCompact
+          aria-label="Users table"
+          classNames={classNames}
+          sortDescriptor={sortDescriptor}
+          onSortChange={setSortDescriptor}
         >
-          {(item) => (
-            <TableRow key={item.id}>
-              {(columnKey) => <TableCell>{renderCell(item, columnKey as string)}</TableCell>}
-            </TableRow>
-          )}
-        </TableBody>
-      </Table>
+          <TableHeader columns={headerColumns}>
+            {(column) => (
+              <TableColumn
+                key={column.uid}
+                align={column.uid === 'actions' ? 'center' : 'start'}
+                allowsSorting={column.sortable}
+              >
+                {column.name}
+              </TableColumn>
+            )}
+          </TableHeader>
+          <TableBody
+            isLoading={isLoading}
+            loadingContent={<Spinner />}
+            emptyContent={isLoading ? ' ' : messages.noUsersFound}
+            items={sortedItems}
+          >
+            {(item) => (
+              <TableRow key={item.id}>
+                {(columnKey) => <TableCell>{renderCell(item, columnKey as string)}</TableCell>}
+              </TableRow>
+            )}
+          </TableBody>
+        </Table>
+      </div>
     </>
   );
 }

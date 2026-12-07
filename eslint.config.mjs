@@ -10,7 +10,7 @@ import eslintPluginNext from '@next/eslint-plugin-next';
 export default tseslint.config(
   {
     name: 'telisik/ignore-globally',
-    ignores: ['**/node_modules/', '**/.next/', '**/coverage/', '**/dist/', 'backend/', 'reference/'],
+    ignores: ['**/node_modules/', '**/.next/', '**/.next-e2e/', '**/coverage/', '**/dist/', 'backend/'],
   },
   {
     name: 'telisik/load-plugins',

@@ -188,7 +188,9 @@
     "test_runs": "Test Runs",
     "members": "Members",
     "settings": "Settings",
-    "bugs": "Bugs"
+    "bugs": "Bugs",
+    "menu": "Project menu",
+    "back": "Back"
   },
   "Home": {
     "home": "Home",
@@ -225,7 +227,8 @@
     "are_you_sure": "Are you sure you want to delete the folder?",
     "no_folders_found": "No folders found",
     "duplicate_folder": "Duplicate Folder",
-    "folder_duplicated": "Folder duplicated"
+    "folder_duplicated": "Folder duplicated",
+    "back_to_cases": "Back to test cases"
   },
   "Cases": {
     "test_case_list": "Test Case List",
@@ -423,7 +426,8 @@
     "bugs": "Bugs",
     "create_bug": "Create bug",
     "no_linked_bugs": "No bugs have been created from this run case yet",
-    "failed_create_bug_hint": "This case failed. Report it as a bug with the result prefilled."
+    "failed_create_bug_hint": "This case failed. Report it as a bug with the result prefilled.",
+    "back_to_run": "Back to test run"
   },
   "Comments": {
     "comments": "Comments",

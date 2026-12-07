@@ -188,7 +188,9 @@
     "test_runs": "Test Run",
     "members": "Anggota",
     "settings": "Pengaturan",
-    "bugs": "Bug"
+    "bugs": "Bug",
+    "menu": "Menu project",
+    "back": "Kembali"
   },
   "Home": {
     "home": "Beranda",
@@ -225,7 +227,8 @@
     "are_you_sure": "Yakin ingin menghapus folder ini?",
     "no_folders_found": "Tidak ada folder",
     "duplicate_folder": "Duplikasi Folder",
-    "folder_duplicated": "Folder berhasil diduplikasi"
+    "folder_duplicated": "Folder berhasil diduplikasi",
+    "back_to_cases": "Kembali ke daftar test case"
   },
   "Cases": {
     "test_case_list": "Daftar Test Case",
@@ -423,7 +426,8 @@
     "bugs": "Bug",
     "create_bug": "Buat bug",
     "no_linked_bugs": "Belum ada bug yang dibuat dari run case ini",
-    "failed_create_bug_hint": "Case ini gagal. Laporkan sebagai bug dengan isian otomatis dari hasilnya."
+    "failed_create_bug_hint": "Case ini gagal. Laporkan sebagai bug dengan isian otomatis dari hasilnya.",
+    "back_to_run": "Kembali ke test run"
   },
   "Comments": {
     "comments": "Komentar",

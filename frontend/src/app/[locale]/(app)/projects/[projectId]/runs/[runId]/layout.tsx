@@ -94,6 +94,8 @@ export default function RunLayout({
 
   return (
     <ResizablePanes
+      mobileDetailPattern={String.raw`/cases/\d+$`}
+      mobileBackLabel={t('back_to_run')}
       leftPane={
         <RunEditor
           projectId={projectId}

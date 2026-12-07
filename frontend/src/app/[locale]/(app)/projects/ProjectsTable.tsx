@@ -10,6 +10,7 @@ import {
   SortDescriptor,
 } from '@heroui/react';
 import dayjs from 'dayjs';
+import MobileCardList from '@/components/MobileCardList';
 import { Link, NextUiLinkClasses } from '@/src/i18n/routing';
 import { ProjectType, ProjectsMessages } from '@/types/project';
 import PublicityChip from '@/components/PublicityChip';
@@ -113,37 +114,51 @@ export default function ProjectsTable({ isLoading = false, projects, messages, l
 
   return (
     <>
-      <Table
-        isCompact
-        aria-label="Projects table"
-        classNames={classNames}
-        sortDescriptor={sortDescriptor}
-        onSortChange={setSortDescriptor}
-      >
-        <TableHeader columns={headerColumns}>
-          {(column) => (
-            <TableColumn
-              key={column.uid}
-              align={column.uid === 'actions' ? 'center' : 'start'}
-              allowsSorting={column.sortable}
-            >
-              {column.name}
-            </TableColumn>
-          )}
-        </TableHeader>
-        <TableBody
-          isLoading={isLoading}
-          loadingContent={<Spinner />}
-          emptyContent={isLoading ? ' ' : messages.noProjectsFound}
-          items={sortedItems}
+      <MobileCardList
+        items={sortedItems}
+        getKey={(item) => item.id}
+        columns={headerColumns}
+        renderCell={(item, key) => renderCell(item, key) as ReactNode}
+        titleKey="name"
+        leadKeys={['is_public']}
+        hiddenKeys={['id']}
+        ariaLabel="Projects"
+        isLoading={isLoading}
+        emptyContent={messages.noProjectsFound}
+      />
+      <div className="hidden md:block">
+        <Table
+          isCompact
+          aria-label="Projects table"
+          classNames={classNames}
+          sortDescriptor={sortDescriptor}
+          onSortChange={setSortDescriptor}
         >
-          {(item) => (
-            <TableRow key={item.id}>
-              {(columnKey) => <TableCell>{renderCell(item, columnKey as string)}</TableCell>}
-            </TableRow>
-          )}
-        </TableBody>
-      </Table>
+          <TableHeader columns={headerColumns}>
+            {(column) => (
+              <TableColumn
+                key={column.uid}
+                align={column.uid === 'actions' ? 'center' : 'start'}
+                allowsSorting={column.sortable}
+              >
+                {column.name}
+              </TableColumn>
+            )}
+          </TableHeader>
+          <TableBody
+            isLoading={isLoading}
+            loadingContent={<Spinner />}
+            emptyContent={isLoading ? ' ' : messages.noProjectsFound}
+            items={sortedItems}
+          >
+            {(item) => (
+              <TableRow key={item.id}>
+                {(columnKey) => <TableCell>{renderCell(item, columnKey as string)}</TableCell>}
+              </TableRow>
+            )}
+          </TableBody>
+        </Table>
+      </div>
     </>
   );
 }
