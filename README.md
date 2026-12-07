@@ -159,6 +159,7 @@ database **`telisik_test`**, yang isinya dihapus) dan build produksi frontend di
 - alur QA: project → folder → test case → test run → hasil Failed → bug dari kegagalan
 - halaman bug publik tanpa login (bug internal tidak tampil, slug tidak dikenal → halaman 404)
 - layar 360px: menu project lewat drawer, daftar berupa kartu, tanpa scroll horizontal
+- editor test case: penanda "belum disimpan" hanya muncul setelah ada perubahan
 
 Laporan HTML: `npm run e2e:report`. Variabel opsional: `E2E_DB_DATABASE`, `E2E_API_PORT`,
 `E2E_WEB_PORT`, dan `E2E_CHROMIUM` (path Chromium lain). Workflow GitHub Actions
@@ -253,6 +254,7 @@ Catatan modifikasi:
 | 2026-12-07 | Indikator loading: progress bar navigasi, `loading.tsx` per segmen, spinner di tabel/dashboard/pohon folder, dan `AsyncButton` (tombol otomatis loading & non-aktif selama aksi berjalan). Performa: context token dimemo dan efek halaman hanya bergantung pada status login (data tidak dimuat ulang 4–6×), GET identik yang sedang berjalan dibagi satu request, pohon folder tidak dimuat ulang saat berpindah folder, `optimizePackageImports` untuk HeroUI & lucide-react. |
 | 2026-12-07 | Relasi bug ↔ test case/run case diperluas: tab Bug di run case bisa menautkan bug yang sudah ada dan melepas tautan, tawaran "Buat bug / Tautkan bug" setelah case ditandai Failed, buat bug massal untuk case gagal tanpa bug di editor run, bagian "Bug terkait" di halaman test case, pilihan test case dan daftar "Gagal di run" di form bug, serta kartu pengaturan "Bug otomatis" (default mati). |
 | 2026-12-07 | Tampilan responsif: sidebar project menjadi drawer di layar kecil (komponen `projectNav`), tabel project/bug/run/anggota/pengguna/test case menjadi daftar kartu (`MobileCardList`), `ResizablePane` menumpuk panel dengan tombol kembali di mobile, toolbar dan header akun bisa membungkus. Test E2E lama UnitTCMS (`e2e/*.spec.ts`, `playwright.dev.config.ts`, workflow berbasis Docker) diganti skenario Playwright baru tanpa Docker; folder `reference/` dihapus. |
+| 2026-12-07 | `RichTextEditor` tidak lagi memancarkan perubahan saat editor dibuat (`setEditable(..., false)` dan hanya transaksi yang mengubah dokumen yang dilaporkan), sehingga tombol Perbarui di editor test case/run tidak bertanda "belum disimpan" setelah dimuat atau disimpan. |
 
 ### Referensi fitur
 

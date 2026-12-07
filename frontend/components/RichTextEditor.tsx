@@ -48,7 +48,9 @@ export default function RichTextEditor({
         'aria-label': ariaLabel ?? label ?? '',
       },
     },
-    onUpdate: ({ editor }) => {
+    onUpdate: ({ editor, transaction }) => {
+      // Hanya perubahan isi dokumen (ketik, tempel, undo, ...) yang dilaporkan sebagai perubahan form.
+      if (!transaction.docChanged) return;
       const html = editor.getHTML();
       onChange(html === EMPTY ? '' : html);
     },
@@ -65,7 +67,9 @@ export default function RichTextEditor({
   }, [editor, value]);
 
   useEffect(() => {
-    editor?.setEditable(!isDisabled);
+    // `setEditable` memancarkan event update secara default; tanpa `false` setiap editor yang baru
+    // dibuat langsung menandai form "belum disimpan".
+    if (editor && editor.isEditable !== !isDisabled) editor.setEditable(!isDisabled, false);
   }, [editor, isDisabled]);
 
   return (
