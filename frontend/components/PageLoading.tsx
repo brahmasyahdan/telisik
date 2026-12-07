@@ -1,3 +1,5 @@
+'use client';
+
 import { Spinner } from '@heroui/react';
 
 /** Indikator memuat untuk satu halaman/area (dipakai di loading.tsx dan saat data dimuat). */

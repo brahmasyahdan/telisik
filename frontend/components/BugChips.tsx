@@ -1,3 +1,5 @@
+'use client';
+
 import { Chip } from '@heroui/react';
 import { bugSeverities, bugStatuses, findByUid } from '@/config/selection';
 import type { BugSeverityUid, BugStatusUid } from '@/types/api';
