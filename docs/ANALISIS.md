@@ -405,15 +405,31 @@ Catatan implementasi:
   menampilkan issue type, status, dan prioritas Jira sebagai saran. Panel "Jira" di detail bug menyediakan
   dialog kirim (buat issue / komentar dengan autocomplete), status sinkron (dimuat ulang tiap 3 detik selama
   pending), coba ulang, dan lepas tautan.
-### M7: Publik (tanpa login, rate limit dan cache)
+### M7: Publik (tanpa login, rate limit dan cache) (terimplementasi)
 ```
-GET /public/projects/{slug}
-GET /public/projects/{slug}/bugs   (?q, ?severity, ?status, ?sort, ?page)
+GET /public/projects/{slug}                  (nama, deskripsi, noindex, statistik bug publik)
+GET /public/projects/{slug}/bugs             (?q, ?severity[], ?status[] (+ `active`), ?sort, ?page, ?per_page≤50)
 GET /public/projects/{slug}/bugs/{number}
 ```
 Field yang aman: number, title, public_summary, severity, status, environment, created_at,
 updated_at, resolved_at. Field reporter, assignee, email, lampiran, komentar, dan link Jira tidak pernah
 dikirim.
+
+Catatan implementasi:
+- Hanya project dengan `public_bugs_enabled` (dan tidak terhapus) serta bug `is_public`; lainnya 404.
+  `PublicBugResource` terpisah dari `BugResource` sehingga field internal tidak bisa ikut terkirim.
+- Pencarian hanya pada judul, ringkasan publik, dan nomor (`12`/`#12`). Deskripsi internal sengaja tidak
+  dicari agar isinya tidak bisa ditebak dari hasil pencarian.
+- Sort: `-created_at` (default), `-updated_at`, `severity` (paling parah dulu), `number`/`-number`.
+- Rate limit `throttle:public` 60 request/menit per IP. Respons di-cache 5 menit per project (`PublicBugCache`)
+  dengan versi yang naik setiap kali bug atau project disimpan/dihapus, jadi perubahan langsung terlihat.
+  Header `Cache-Control: public, max-age=60` dan `X-Robots-Tag: noindex` (API tidak untuk diindeks).
+- Frontend: route group `(public)` dengan layout sendiri (tanpa menu aplikasi/akun) di
+  `/{locale}/public/{slug}/bugs` dan `/bugs/{number}`. Halaman dirender di server (SEO) dengan revalidate
+  60 detik, sehingga perubahan bisa butuh hingga ±1 menit untuk muncul. `robots` mengikuti
+  `public_bugs_noindex` (default noindex). Halaman aplikasi dipindah ke route group `(app)` tanpa mengubah URL.
+- Pengaturan: kartu "Halaman bug publik" di Pengaturan project (Manager) berisi toggle aktif, toggle noindex,
+  dan URL halaman.
 
 ### M9: Exploratory session
 ```

@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\ProjectRole;
 use App\Models\Concerns\Auditable;
+use App\Support\PublicBugCache;
 use Database\Factories\ProjectFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -43,6 +44,8 @@ class Project extends Model
                 $project->slug = static::uniqueSlug($project->name);
             }
         });
+
+        static::saved(fn (Project $project) => PublicBugCache::bump($project->id));
 
         // Pemilik selalu menjadi anggota dengan peran Manager.
         static::created(function (Project $project) {

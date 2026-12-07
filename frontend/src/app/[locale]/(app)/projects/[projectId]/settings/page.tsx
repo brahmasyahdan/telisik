@@ -4,7 +4,7 @@ import SettingsPage from './SettingsPage';
 import type { TemplatesMessages } from '@/types/templates';
 import { LocaleCodeType } from '@/types/locale';
 import { ProjectDialogMessages } from '@/types/project';
-import { SettingsMessages } from '@/types/settings';
+import { PUBLIC_PAGE_MESSAGE_KEYS, SettingsMessages } from '@/types/settings';
 import { JIRA_MESSAGE_KEYS } from '@/types/integration';
 import type { BugSeverityMessages, BugStatusMessages } from '@/types/bug';
 import { pickMessages } from '@/utils/messages';
@@ -101,6 +101,7 @@ export default function Page({ params }: { params: { projectId: string; locale: 
   };
 
   const jiraMessages = pickMessages(useTranslations('Jira'), JIRA_MESSAGE_KEYS);
+  const publicPageMessages = pickMessages(useTranslations('Settings'), PUBLIC_PAGE_MESSAGE_KEYS);
   const severityMessages: BugSeverityMessages = pickMessages(useTranslations('BugSeverity'), [
     'critical',
     'major',
@@ -124,6 +125,7 @@ export default function Page({ params }: { params: { projectId: string; locale: 
         projectDialogMessages={projectDialogMessages}
         templatesMessages={templatesMessages}
         jiraMessages={jiraMessages}
+        publicPageMessages={publicPageMessages}
         severityMessages={severityMessages}
         statusMessages={statusMessages}
         locale={params.locale}

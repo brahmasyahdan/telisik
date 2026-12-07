@@ -14,6 +14,7 @@ use App\Http\Controllers\Api\V1\Projects\DashboardController;
 use App\Http\Controllers\Api\V1\Projects\ProjectController;
 use App\Http\Controllers\Api\V1\Projects\ProjectMemberController;
 use App\Http\Controllers\Api\V1\Projects\TagController;
+use App\Http\Controllers\Api\V1\Public\PublicBugController;
 use App\Http\Controllers\Api\V1\TestCases\BulkTestCaseController;
 use App\Http\Controllers\Api\V1\TestCases\CaseTemplateController;
 use App\Http\Controllers\Api\V1\TestCases\CustomFieldController;
@@ -42,6 +43,13 @@ Route::prefix('v1')->name('v1.')->group(function () {
     // Webhook issue tracker (tanpa token; diverifikasi dengan secret koneksi)
     Route::post('webhooks/jira/{connection}', JiraWebhookController::class)
         ->middleware('throttle:webhooks')->name('webhooks.jira');
+
+    // M7 — Halaman bug publik (tanpa login, rate limited, di-cache)
+    Route::middleware('throttle:public')->prefix('public/projects/{slug}')->name('public.')->group(function () {
+        Route::get('/', [PublicBugController::class, 'project'])->name('projects.show');
+        Route::get('bugs', [PublicBugController::class, 'index'])->name('bugs.index');
+        Route::get('bugs/{number}', [PublicBugController::class, 'show'])->whereNumber('number')->name('bugs.show');
+    });
 
     // Auth (publik, rate limited)
     Route::middleware('throttle:auth')->prefix('auth')->name('auth.')->group(function () {

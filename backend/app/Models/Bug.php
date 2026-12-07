@@ -7,6 +7,7 @@ use App\Enums\BugSeverity;
 use App\Enums\BugStatus;
 use App\Enums\TestCasePriority;
 use App\Models\Concerns\Auditable;
+use App\Support\PublicBugCache;
 use Database\Factories\BugFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -71,6 +72,11 @@ class Bug extends Model implements BelongsToProject
                 $bug->number = static::nextNumber($bug->project_id);
             }
         });
+
+        // halaman publik di-cache; setiap perubahan bug membuat cache project kedaluwarsa
+        static::saved(fn (Bug $bug) => PublicBugCache::bump($bug->project_id));
+        static::deleted(fn (Bug $bug) => PublicBugCache::bump($bug->project_id));
+        static::restored(fn (Bug $bug) => PublicBugCache::bump($bug->project_id));
 
         // resolved_at / closed_at mengikuti status (dipakai laporan "waktu sampai resolved")
         static::saving(function (Bug $bug) {

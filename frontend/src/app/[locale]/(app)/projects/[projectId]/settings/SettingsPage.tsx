@@ -5,10 +5,11 @@ import { Pencil, Trash } from 'lucide-react';
 import ProjectTagsManager from './ProjectTagsManager';
 import CaseTemplatesManager from './CaseTemplatesManager';
 import JiraIntegrationSettings from './JiraIntegrationSettings';
+import PublicBugPageSettings from './PublicBugPageSettings';
 import type { JiraMessages } from '@/types/integration';
 import type { BugSeverityMessages, BugStatusMessages } from '@/types/bug';
 import type { TemplatesMessages } from '@/types/templates';
-import { SettingsMessages } from '@/types/settings';
+import { PublicPageMessages, SettingsMessages } from '@/types/settings';
 import { TokenContext } from '@/utils/TokenProvider';
 import { deleteProject, fetchProject, updateProject } from '@/lib/api/projects';
 import { ProjectDialogMessages, ProjectType } from '@/types/project';
@@ -24,6 +25,7 @@ type Props = {
   projectDialogMessages: ProjectDialogMessages;
   templatesMessages: TemplatesMessages;
   jiraMessages: JiraMessages;
+  publicPageMessages: PublicPageMessages;
   severityMessages: BugSeverityMessages;
   statusMessages: BugStatusMessages;
   locale: string;
@@ -35,6 +37,7 @@ export default function SettingsPage({
   projectDialogMessages,
   templatesMessages,
   jiraMessages,
+  publicPageMessages,
   severityMessages,
   statusMessages,
   locale,
@@ -156,6 +159,18 @@ export default function SettingsPage({
       <div className="w-full p-3">
         <CaseTemplatesManager projectId={projectId} messages={templatesMessages} />
       </div>
+
+      {canEdit && project && (
+        <div id="public-page" className="w-full p-3 scroll-mt-20">
+          <PublicBugPageSettings
+            project={project}
+            locale={locale}
+            messages={publicPageMessages}
+            copyText={jiraMessages.copy}
+            onUpdated={setProject}
+          />
+        </div>
+      )}
 
       {canEdit && (
         <div id="jira" className="w-full p-3 scroll-mt-20">

@@ -3,9 +3,9 @@
 Telisik adalah Test Case Management System (TCMS) self-hosted untuk mengelola test case, test run,
 bug, dan sesi exploratory testing, dengan integrasi Jira Cloud.
 
-> **Status:** M6 selesai (auth, project & anggota, folder, test case, template/custom field,
+> **Status:** M7 selesai (auth, project & anggota, folder, test case, template/custom field,
 > lampiran, komentar, import/export CSV, test run & eksekusi, dashboard project, manajemen bug,
-> integrasi Jira Cloud). Lihat
+> integrasi Jira Cloud, halaman bug publik). Lihat
 > [docs/ANALISIS.md](docs/ANALISIS.md) untuk rancangan lengkap dan daftar milestone.
 
 ## Struktur repository
@@ -147,6 +147,13 @@ Pengiriman bug ke Jira diproses oleh **queue worker** dan polling oleh **schedul
 berjalan (`make dev` sudah menjalankannya; di server: `php artisan queue:work` dan cron
 `* * * * * php artisan schedule:run`). Polling manual: `php artisan telisik:trackers-poll`.
 
+### Halaman bug publik
+
+Manager dapat mengaktifkan **Pengaturan project → Halaman bug publik**. Bug yang ditandai "tampilkan di
+halaman bug publik" lalu terlihat tanpa login di `http://localhost:3000/id/public/<slug-project>/bugs`.
+Yang ditampilkan hanya nomor, judul, ringkasan publik, severity, status, environment, dan tanggal.
+Halaman ini tidak diindeks mesin pencari kecuali opsi noindex dimatikan.
+
 ### Frontend (`frontend/.env.local`)
 
 | Variabel | Default | Keterangan |
@@ -173,6 +180,7 @@ Catatan modifikasi:
 | 2026-12-04 | Folder & test case memakai API baru: enum string, editor rich text (Tiptap), langkah dapat diurutkan, template & custom field, lampiran via signed URL, komentar pada test case, import/export CSV (template XLSX lama dihapus). |
 | 2026-12-04 | Test run memakai API baru: status run/case berbasis string (tambah `blocked`), pilih case per folder lalu simpan sekali, catat hasil langsung (status, durasi, catatan) termasuk bulk, assignee, lampiran bukti, riwayat hasil lintas run, export CSV/JSON/JUnit. Dashboard project memakai endpoint agregat baru. |
 | 2026-12-05 | Halaman Bug baru (daftar dengan filter/urutan, form buat/ubah, lampiran, komentar), tombol "Buat bug" dari hasil run case yang gagal dengan isian otomatis, menu Bug di sidebar project, ringkasan bug aktif di dashboard. |
+| 2026-12-07 | Halaman bug publik tanpa login (`/[locale]/public/[slug]/bugs`, daftar dengan cari/filter/urutan/pagination dan detail) dengan layout publik terpisah; halaman aplikasi dipindah ke route group `(app)` (URL tetap); `DropdownLanguage` dipindah ke `components/`; kartu pengaturan halaman bug publik. |
 | 2026-12-05 | Pengaturan integrasi Jira Cloud di halaman Pengaturan project (test koneksi, mapping prioritas & status, webhook), panel Jira di detail bug (buat issue / tambah komentar dengan autocomplete issue, status sinkron, coba ulang, lepas tautan). |
 
 ### Referensi fitur

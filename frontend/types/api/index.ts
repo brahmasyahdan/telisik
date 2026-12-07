@@ -5,3 +5,4 @@ export * from './testCase';
 export * from './testRun';
 export * from './bug';
 export * from './integration';
+export * from './public';

@@ -2,7 +2,6 @@ import '@/styles/globals.css';
 import clsx from 'clsx';
 import { getTranslations } from 'next-intl/server';
 import { useTranslations } from 'next-intl';
-import Header from './Header';
 import { Providers } from './providers';
 import { LocaleCodeType } from '@/types/locale';
 import { fontSans } from '@/config/fonts';
@@ -44,10 +43,7 @@ export default function RootLayout({
           themeProps={{ attribute: 'class', defaultTheme: 'light' }}
           tokenProps={{ toastMessages: toastMessages, locale: locale }}
         >
-          <div className="relative flex flex-col min-h-screen light:bg-neutral-50 dark:bg-neutral-800">
-            <Header locale={locale} />
-            <main>{children}</main>
-          </div>
+          {children}
         </Providers>
       </body>
     </html>
