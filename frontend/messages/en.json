@@ -638,7 +638,18 @@
     "attachments": "Attachments",
     "comments": "Comments",
     "not_found": "Bug not found",
-    "back_to_list": "Back to bugs"
+    "back_to_list": "Back to bugs",
+    "add_bug": "Add another bug",
+    "remove_draft": "Remove this bug from the report",
+    "next_draft_hint": "Test case, module, environment, assignee, status and priority were copied from Bug 1.",
+    "attachments_hint": "Attach screenshots, screen recordings or logs. You can also paste a screenshot with Ctrl+V. Files are uploaded after the bug is created.",
+    "remove_file": "Remove file",
+    "file_too_large": "File is larger than the maximum size",
+    "file_type_not_allowed": "File type is not supported",
+    "bugs_created": "bugs created",
+    "uploading_attachments": "Uploading attachments…",
+    "attachments_failed": "Some attachments could not be uploaded",
+    "bug_not_created": "Bug not created"
   },
   "Jira": {
     "jira": "Jira",

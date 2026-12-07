@@ -64,6 +64,17 @@ export const BUGS_MESSAGE_KEYS = [
   'comments',
   'not_found',
   'back_to_list',
+  'add_bug',
+  'remove_draft',
+  'next_draft_hint',
+  'attachments_hint',
+  'remove_file',
+  'file_too_large',
+  'file_type_not_allowed',
+  'bugs_created',
+  'uploading_attachments',
+  'attachments_failed',
+  'bug_not_created',
 ] as const;
 
 export type BugsMessages = MessagesOf<typeof BUGS_MESSAGE_KEYS>;

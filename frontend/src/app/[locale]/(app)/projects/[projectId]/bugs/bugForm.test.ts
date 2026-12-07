@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { changedFields, emptyBugForm, formFromDraft, isBugFormDirty, toPayload } from './bugForm';
+import { changedFields, emptyBugForm, formForNextDraft, formFromDraft, isBugFormDirty, toPayload } from './bugForm';
 
 describe('bug form helpers', () => {
   it('turns blank fields into null and trims text', () => {
@@ -44,5 +44,32 @@ describe('bug form helpers', () => {
       status: 'open',
     });
     expect(form.description).toBe('');
+  });
+
+  it('starts the next bug of a report with the shared context only', () => {
+    const first = {
+      ...emptyBugForm(),
+      title: 'Voucher tidak terpotong',
+      description: '<p>detail</p>',
+      actual_result: '<p>Rp0</p>',
+      severity: 'critical' as const,
+      status: 'in_progress' as const,
+      priority: 'high' as const,
+      environment: 'Chrome 120, staging',
+      assignee_id: 3,
+      folder_id: 7,
+      test_case_id: 21,
+      is_public: true,
+      public_summary: 'ringkasan',
+    };
+    expect(formForNextDraft(first)).toEqual({
+      ...emptyBugForm(),
+      status: 'in_progress',
+      priority: 'high',
+      environment: 'Chrome 120, staging',
+      assignee_id: 3,
+      folder_id: 7,
+      test_case_id: 21,
+    });
   });
 });

@@ -20,6 +20,7 @@ use App\Models\User;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Foundation\Console\ServeCommand;
 use Illuminate\Foundation\DevCommands;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -80,11 +81,38 @@ class AppServiceProvider extends ServiceProvider
         });
 
         $this->registerDevCommands();
+        $this->configureDevServerUploads();
     }
 
     /**
      * Proses yang dijalankan oleh `composer run dev` / `php artisan dev`.
      */
+    /**
+     * `php artisan serve` memakai php.ini CLI, yang di Ubuntu membatasi unggahan 2 MB per file, sehingga
+     * lampiran seperti video rekaman layar gagal saat pengembangan. Tambahkan `php/uploads.ini` lewat
+     * PHP_INI_SCAN_DIR (diwarisi server `php -S`). Pemisah di depan mempertahankan direktori scan
+     * bawaan, tempat ekstensi seperti pdo_pgsql dimuat.
+     */
+    private function configureDevServerUploads(): void
+    {
+        if (! $this->app->runningInConsole() || $this->app->isProduction()) {
+            return;
+        }
+
+        $directory = base_path('php');
+        $current = (string) getenv('PHP_INI_SCAN_DIR');
+        if (! in_array($directory, explode(PATH_SEPARATOR, $current), true)) {
+            $value = $current.PATH_SEPARATOR.$directory;
+            putenv("PHP_INI_SCAN_DIR={$value}");
+            $_ENV['PHP_INI_SCAN_DIR'] = $_SERVER['PHP_INI_SCAN_DIR'] = $value;
+        }
+
+        // Mode serve dengan reload hanya meneruskan variabel yang terdaftar.
+        if (! in_array('PHP_INI_SCAN_DIR', ServeCommand::$passthroughVariables, true)) {
+            ServeCommand::$passthroughVariables[] = 'PHP_INI_SCAN_DIR';
+        }
+    }
+
     private function registerDevCommands(): void
     {
         if (! $this->app->runningInConsole() || ! class_exists(DevCommands::class)) {

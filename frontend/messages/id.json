@@ -638,7 +638,18 @@
     "attachments": "Lampiran",
     "comments": "Komentar",
     "not_found": "Bug tidak ditemukan",
-    "back_to_list": "Kembali ke daftar bug"
+    "back_to_list": "Kembali ke daftar bug",
+    "add_bug": "Tambah bug",
+    "remove_draft": "Hapus bug ini dari laporan",
+    "next_draft_hint": "Test case, modul, environment, penanggung jawab, status, dan prioritas disalin dari Bug 1.",
+    "attachments_hint": "Lampirkan screenshot, rekaman layar, atau log. Screenshot juga bisa ditempel dengan Ctrl+V. File diunggah setelah bug dibuat.",
+    "remove_file": "Hapus file",
+    "file_too_large": "Ukuran file melebihi batas",
+    "file_type_not_allowed": "Tipe file tidak didukung",
+    "bugs_created": "bug dibuat",
+    "uploading_attachments": "Mengunggah lampiran…",
+    "attachments_failed": "Sebagian lampiran gagal diunggah",
+    "bug_not_created": "Bug gagal dibuat"
   },
   "Jira": {
     "jira": "Jira",

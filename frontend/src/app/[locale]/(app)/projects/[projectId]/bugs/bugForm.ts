@@ -102,3 +102,19 @@ export function changedFields(initial: BugFormState, current: BugFormState): Api
 export function isBugFormDirty(initial: BugFormState, current: BugFormState): boolean {
   return Object.keys(changedFields(initial, current)).length > 0;
 }
+
+/**
+ * Form untuk bug tambahan dalam satu laporan (mis. bug a.1, a.2 dari test case yang sama): konteks
+ * disalin dari bug pertama, isi bug dikosongkan.
+ */
+export function formForNextDraft(base: BugFormState): BugFormState {
+  return {
+    ...emptyBugForm(),
+    status: base.status,
+    priority: base.priority,
+    environment: base.environment,
+    assignee_id: base.assignee_id,
+    folder_id: base.folder_id,
+    test_case_id: base.test_case_id,
+  };
+}

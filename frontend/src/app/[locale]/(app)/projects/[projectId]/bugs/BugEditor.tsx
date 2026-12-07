@@ -3,6 +3,7 @@ import { useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import {
   Alert,
+  Button,
   Card,
   CardBody,
   Checkbox,
@@ -17,12 +18,13 @@ import {
   Textarea,
   addToast,
 } from '@heroui/react';
-import { ArrowLeft, Save, Trash } from 'lucide-react';
+import { ArrowLeft, Paperclip, Plus, Save, Trash, X } from 'lucide-react';
 import dayjs from 'dayjs';
 import {
   BugFormState,
   changedFields,
   emptyBugForm,
+  formForNextDraft,
   formFromBug,
   formFromDraft,
   isBugFormDirty,
@@ -34,6 +36,7 @@ import AsyncButton from '@/components/AsyncButton';
 import { BugSeverityChip, BugStatusChip } from '@/components/BugChips';
 import RichTextEditor from '@/components/RichTextEditor';
 import AttachmentsEditor from '@/components/AttachmentsEditor';
+import PendingAttachments from '@/components/PendingAttachments';
 import Comments from '@/components/Comments';
 import DeleteConfirmDialog from '@/components/DeleteConfirmDialog';
 import TestCasePicker from '@/components/TestCasePicker';
@@ -86,6 +89,15 @@ function flattenFolders(folders: ApiFolder[]): { folder: ApiFolder; depth: numbe
   return result;
 }
 
+/** Satu bug dalam laporan baru; satu laporan bisa berisi beberapa bug (mis. a.1, a.2). */
+type BugDraft = { key: string; form: BugFormState; files: File[]; copyAttachments: boolean };
+
+let draftSequence = 0;
+function newDraft(form: BugFormState, copyAttachments = true): BugDraft {
+  draftSequence += 1;
+  return { key: `draft-${draftSequence}`, form, files: [], copyAttachments };
+}
+
 function formatDate(value: string | null | undefined) {
   return value ? dayjs(value).format('YYYY/MM/DD HH:mm') : '-';
 }
@@ -115,18 +127,25 @@ export default function BugEditor({
 
   const [bug, setBug] = useState<ApiBug | null>(null);
   const [initial, setInitial] = useState<BugFormState>(emptyBugForm);
-  const [form, setForm] = useState<BugFormState>(emptyBugForm);
+  // Mode ubah: satu form. Mode buat: beberapa draf, yang aktif ditampilkan.
+  const [editForm, setEditForm] = useState<BugFormState>(emptyBugForm);
+  const [drafts, setDrafts] = useState<BugDraft[]>(() => [newDraft(emptyBugForm())]);
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [uploadProgress, setUploadProgress] = useState<string | null>(null);
+  const activeDraft = drafts[Math.min(activeIndex, drafts.length - 1)];
+  const form = isCreate ? activeDraft.form : editForm;
   const [members, setMembers] = useState<ApiProjectMember[]>([]);
   const [folders, setFolders] = useState<ApiFolder[]>([]);
   const [draftAttachments, setDraftAttachments] = useState(0);
-  const [copyAttachments, setCopyAttachments] = useState(true);
   const [isLoading, setIsLoading] = useState(true);
   const [isNotFound, setIsNotFound] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [isTitleInvalid, setIsTitleInvalid] = useState(false);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
 
-  const isDirty = isBugFormDirty(initial, form);
+  const isDirty = isCreate
+    ? drafts.some((draft) => isBugFormDirty(emptyBugForm(), draft.form) || draft.files.length > 0)
+    : isBugFormDirty(initial, editForm);
   // Setelah menyimpan bug baru, navigasi ke halaman detail tidak perlu konfirmasi.
   useFormGuard(isDirty && !isSaving, messages.areYouSureLeave);
 
@@ -148,11 +167,12 @@ export default function BugEditor({
         const loaded = await fetchBug(Number(bugId));
         setBug(loaded);
         setInitial(formFromBug(loaded));
-        setForm(formFromBug(loaded));
+        setEditForm(formFromBug(loaded));
       } else if (runCaseId) {
         const draft = await fetchRunCaseBugDraft(runCaseId);
         // isian otomatis belum disimpan: bandingkan dengan form kosong agar dianggap berubah
-        setForm(formFromDraft(draft));
+        setDrafts([newDraft(formFromDraft(draft))]);
+        setActiveIndex(0);
         setDraftAttachments(draft.attachments_count);
       }
       setIsNotFound(false);
@@ -168,32 +188,46 @@ export default function BugEditor({
     if (isSignedIn) load();
   }, [isSignedIn, load]);
 
+  const updateDraft = (index: number, change: (draft: BugDraft) => BugDraft) =>
+    setDrafts((current) => current.map((draft, i) => (i === index ? change(draft) : draft)));
+
   const update = <K extends keyof BugFormState>(key: K, value: BugFormState[K]) => {
-    setForm((current) => ({ ...current, [key]: value }));
+    if (isCreate) {
+      updateDraft(activeIndex, (draft) => ({ ...draft, form: { ...draft.form, [key]: value } }));
+    } else {
+      setEditForm((current) => ({ ...current, [key]: value }));
+    }
   };
 
-  const onSave = async () => {
-    if (form.title.trim() === '') {
+  const selectDraft = (index: number) => {
+    setActiveIndex(index);
+    setIsTitleInvalid(false);
+  };
+
+  const addDraft = () => {
+    // Konteks (test case, modul, environment, ...) disalin dari bug pertama; bukti run case tidak.
+    setDrafts((current) => [...current, newDraft(formForNextDraft(current[0].form), false)]);
+    selectDraft(drafts.length);
+  };
+
+  const removeDraft = (index: number) => {
+    setDrafts((current) => current.filter((_, i) => i !== index));
+    setActiveIndex((active) => (active > index ? active - 1 : Math.min(active, drafts.length - 2)));
+    setIsTitleInvalid(false);
+  };
+
+  const saveExisting = async (current: ApiBug) => {
+    if (editForm.title.trim() === '') {
       setIsTitleInvalid(true);
       return;
     }
     setIsSaving(true);
     try {
-      if (bug) {
-        const saved = await updateBug(bug.id, changedFields(initial, form));
-        setBug(saved);
-        setInitial(formFromBug(saved));
-        setForm(formFromBug(saved));
-        addToast({ title: 'Success', color: 'success', description: messages.saved });
-        setIsSaving(false);
-        return;
-      }
-
-      const created = runCaseId
-        ? await createBugFromRunCase(runCaseId, { ...toPayload(form), copy_attachments: copyAttachments })
-        : await createBug(numericProjectId, toPayload(form));
-      addToast({ title: 'Success', color: 'success', description: messages.created });
-      router.replace(`/projects/${projectId}/bugs/${created.id}`, { locale });
+      const saved = await updateBug(current.id, changedFields(initial, editForm));
+      setBug(saved);
+      setInitial(formFromBug(saved));
+      setEditForm(formFromBug(saved));
+      addToast({ title: 'Success', color: 'success', description: messages.saved });
     } catch (error: unknown) {
       logError('Error saving bug', error);
       addToast({
@@ -201,9 +235,89 @@ export default function BugEditor({
         color: 'danger',
         description: isApiError(error) ? error.message : messages.failedToSave,
       });
+    } finally {
       setIsSaving(false);
     }
   };
+
+  /**
+   * Buat semua bug dalam laporan secara berurutan, lalu unggah lampiran masing-masing (satu file per
+   * request agar satu file yang gagal tidak menggagalkan yang lain). Bila satu bug gagal dibuat, bug
+   * yang sudah tersimpan dikeluarkan dari daftar agar tidak terbuat dua kali saat dicoba lagi.
+   */
+  const createAll = async () => {
+    const missingTitle = drafts.findIndex((draft) => draft.form.title.trim() === '');
+    if (missingTitle !== -1) {
+      setActiveIndex(missingTitle);
+      setIsTitleInvalid(true);
+      return;
+    }
+    setIsSaving(true);
+    const created: ApiBug[] = [];
+    const failedUploads: string[] = [];
+    const totalFiles = drafts.reduce((sum, draft) => sum + draft.files.length, 0);
+    let uploaded = 0;
+    try {
+      for (const draft of drafts) {
+        const payload = toPayload(draft.form);
+        const createdBug = runCaseId
+          ? await createBugFromRunCase(runCaseId, {
+              ...payload,
+              copy_attachments: draft.copyAttachments && draftAttachments > 0,
+            })
+          : await createBug(numericProjectId, payload);
+        created.push(createdBug);
+        for (const file of draft.files) {
+          setUploadProgress(`${messages.uploadingAttachments} (${uploaded + 1}/${totalFiles})`);
+          try {
+            await uploadBugAttachments(createdBug.id, [file]);
+          } catch (error: unknown) {
+            logError('Error uploading bug attachment', error);
+            failedUploads.push(`#${createdBug.number} ${file.name}`);
+          }
+          uploaded += 1;
+        }
+      }
+    } catch (error: unknown) {
+      logError('Error creating bug', error);
+      const createdKeys = new Set(drafts.slice(0, created.length).map((draft) => draft.key));
+      setDrafts((current) => current.filter((draft) => !createdKeys.has(draft.key)));
+      setActiveIndex(0);
+      setUploadProgress(null);
+      setIsSaving(false);
+      addToast({
+        title: messages.bugNotCreated,
+        color: 'danger',
+        description: isApiError(error) ? error.message : messages.failedToSave,
+      });
+      if (created.length > 0) {
+        addToast({
+          title: 'Success',
+          color: 'success',
+          description: `${created.length} ${messages.bugsCreated}: ${created.map((item) => `#${item.number}`).join(', ')}`,
+        });
+      }
+      return;
+    }
+
+    setUploadProgress(null);
+    if (failedUploads.length > 0) {
+      addToast({ title: messages.attachmentsFailed, color: 'warning', description: failedUploads.join(', ') });
+    }
+    if (created.length === 1) {
+      addToast({ title: 'Success', color: 'success', description: messages.created });
+      router.replace(`/projects/${projectId}/bugs/${created[0].id}`, { locale });
+    } else {
+      addToast({
+        title: 'Success',
+        color: 'success',
+        description: `${created.length} ${messages.bugsCreated}: ${created.map((item) => `#${item.number}`).join(', ')}`,
+      });
+      router.replace(`/projects/${projectId}/bugs`, { locale });
+    }
+  };
+
+  const onSave = () => (bug ? saveExisting(bug) : createAll());
 
   const onDelete = async () => {
     if (!bug) return;
@@ -304,6 +418,7 @@ export default function BugEditor({
               {messages.delete}
             </AsyncButton>
           )}
+          {uploadProgress && <span className="self-center text-xs text-default-500">{uploadProgress}</span>}
           <AsyncButton
             size="sm"
             color="primary"
@@ -312,14 +427,72 @@ export default function BugEditor({
             isDisabled={isReadOnly || (!isCreate && !isDirty)}
             onPress={onSave}
           >
-            {isCreate ? messages.create : messages.save}
+            {isCreate ? (drafts.length > 1 ? `${messages.create} (${drafts.length})` : messages.create) : messages.save}
           </AsyncButton>
         </div>
       </div>
 
       {runCaseId && <Alert className="mb-4" color="primary" variant="faded" title={messages.fromRunCase} />}
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      {isCreate && (
+        <div className="mb-4 space-y-1">
+          <div className="flex flex-wrap items-center gap-2" role="tablist" aria-label={messages.newBug}>
+            {drafts.map((draft, index) => {
+              const isActive = index === activeIndex;
+              const title = draft.form.title.trim();
+              return (
+                <div key={draft.key} className="flex items-center">
+                  <Button
+                    size="sm"
+                    role="tab"
+                    aria-selected={isActive}
+                    variant={isActive ? 'solid' : 'flat'}
+                    color={isActive ? 'primary' : 'default'}
+                    className="max-w-64"
+                    onPress={() => selectDraft(index)}
+                  >
+                    <span className="truncate">
+                      {messages.bug} {index + 1}
+                      {title && `: ${title}`}
+                    </span>
+                    {draft.files.length > 0 && (
+                      <span className="flex shrink-0 items-center gap-0.5">
+                        <Paperclip size={12} />
+                        {draft.files.length}
+                      </span>
+                    )}
+                  </Button>
+                  {drafts.length > 1 && (
+                    <Button
+                      isIconOnly
+                      size="sm"
+                      variant="light"
+                      radius="full"
+                      aria-label={`${messages.removeDraft}: ${messages.bug} ${index + 1}`}
+                      isDisabled={isSaving}
+                      onPress={() => removeDraft(index)}
+                    >
+                      <X size={14} />
+                    </Button>
+                  )}
+                </div>
+              );
+            })}
+            <Button
+              size="sm"
+              variant="bordered"
+              startContent={<Plus size={16} />}
+              isDisabled={isReadOnly || isSaving}
+              onPress={addDraft}
+            >
+              {messages.addBug}
+            </Button>
+          </div>
+          {activeIndex > 0 && <p className="text-xs text-default-500">{messages.nextDraftHint}</p>}
+        </div>
+      )}
+
+      <div key={isCreate ? activeDraft.key : 'edit'} className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 space-y-4 min-w-0">
           <Input
             size="sm"
@@ -364,9 +537,35 @@ export default function BugEditor({
           </div>
 
           {isCreate && runCaseId && draftAttachments > 0 && (
-            <Checkbox size="sm" isSelected={copyAttachments} onValueChange={setCopyAttachments}>
+            <Checkbox
+              size="sm"
+              isSelected={activeDraft.copyAttachments}
+              onValueChange={(selected) =>
+                updateDraft(activeIndex, (draft) => ({ ...draft, copyAttachments: selected }))
+              }
+            >
               {messages.copyAttachments} ({draftAttachments})
             </Checkbox>
+          )}
+
+          {isCreate && (
+            <PendingAttachments
+              files={activeDraft.files}
+              onChange={(files) => updateDraft(activeIndex, (draft) => ({ ...draft, files }))}
+              isDisabled={isReadOnly || isSaving}
+              inputId={`${activeDraft.key}-files`}
+              acceptPaste
+              messages={{
+                attachments: messages.attachments,
+                attachmentsHint: messages.attachmentsHint,
+                clickToUpload: attachmentMessages.clickToUpload,
+                orDragAndDrop: attachmentMessages.orDragAndDrop,
+                maxFileSize: attachmentMessages.maxFileSize,
+                removeFile: messages.removeFile,
+                fileTooLarge: messages.fileTooLarge,
+                fileTypeNotAllowed: messages.fileTypeNotAllowed,
+              }}
+            />
           )}
 
           {bug && (

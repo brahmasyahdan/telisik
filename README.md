@@ -161,6 +161,7 @@ database **`telisik_test`**, yang isinya dihapus) dan build produksi frontend di
 - layar 360px: menu project lewat drawer, daftar berupa kartu, tanpa scroll horizontal
 - editor test case: penanda "belum disimpan" hanya muncul setelah ada perubahan
 - editor run: test case yang sudah dihapus tampil terpisah dan bisa dikeluarkan dari run
+- laporan bug: beberapa bug sekaligus dari satu run case, dengan screenshot, tempelan Ctrl+V, dan video
 
 Admin demo login sekali (`e2e/auth.setup.ts`) dan sesinya dipakai ulang oleh skenario lain, karena
 endpoint login dibatasi 5 percobaan per menit per email. Laporan HTML: `npm run e2e:report`. Variabel opsional: `E2E_DB_DATABASE`, `E2E_API_PORT`,
@@ -188,11 +189,20 @@ Salin dari `backend/.env.example` (`make setup` melakukannya otomatis).
 | `DB_*` | `pgsql` / `localhost` / `telisik` | PostgreSQL |
 | `QUEUE_CONNECTION`, `CACHE_STORE`, `SESSION_DRIVER` | `database` | Ganti ke `redis` nanti tanpa ubah kode |
 | `FILESYSTEM_DISK`, `ATTACHMENTS_DISK` | `local` | `s3` untuk storage S3-compatible (`AWS_*`, `AWS_ENDPOINT`) |
+| `ATTACHMENTS_MAX_KB` | `51200` | Ukuran maksimum satu lampiran (KB); gambar, video `mp4`/`webm`/`mov`, PDF, log, arsip, dll. |
 | `SANCTUM_TOKEN_EXPIRATION` | `10080` | Masa berlaku token login (menit) |
 | `TELISIK_ALLOW_REGISTRATION` | `true` | Registrasi mandiri |
 | `TELISIK_JIRA_ALLOWED_HOSTS` | `*.atlassian.net,*.jira.com` | Host base URL Jira yang diizinkan (`*` = semua host https) |
 | `TELISIK_TRACKER_TIMEOUT` | `20` | Timeout request ke Jira (detik) |
 | `TELISIK_TRACKER_POLL_MINUTES` | `10` | Interval polling status issue Jira (menit) |
+
+### Batas unggah lampiran
+
+`php.ini` CLI bawaan Ubuntu hanya mengizinkan unggahan 2 MB per file (8 MB per request), sehingga
+lampiran video gagal. Saat `make dev` / `php artisan serve`, backend otomatis menambahkan
+`backend/php/uploads.ini` (64 MB per file, 520 MB per request) lewat `PHP_INI_SCAN_DIR`. Restart
+`make dev` setelah memperbarui kode agar batas ini berlaku. Di server produksi atur nilai yang sama di
+`php.ini` PHP-FPM, serta `client_max_body_size` bila memakai nginx.
 
 ### Integrasi Jira Cloud
 
@@ -258,6 +268,7 @@ Catatan modifikasi:
 | 2026-12-07 | Tampilan responsif: sidebar project menjadi drawer di layar kecil (komponen `projectNav`), tabel project/bug/run/anggota/pengguna/test case menjadi daftar kartu (`MobileCardList`), `ResizablePane` menumpuk panel dengan tombol kembali di mobile, toolbar dan header akun bisa membungkus. Test E2E lama UnitTCMS (`e2e/*.spec.ts`, `playwright.dev.config.ts`, workflow berbasis Docker) diganti skenario Playwright baru tanpa Docker; folder `reference/` dihapus. |
 | 2026-12-07 | `RichTextEditor` tidak lagi memancarkan perubahan saat editor dibuat (`setEditable(..., false)` dan hanya transaksi yang mengubah dokumen yang dilaporkan), sehingga tombol Perbarui di editor test case/run tidak bertanda "belum disimpan" setelah dimuat atau disimpan. |
 | 2026-12-07 | Editor run menampilkan panel "Test case terhapus di run ini" (`DeletedRunCases`) untuk run case yang test case-nya sudah dihapus: status terakhir, tautan ke detail/riwayat, serta tombol keluarkan/masukkan lagi yang disimpan lewat Perbarui. |
+| 2026-12-07 | Form Bug baru: lampiran (screenshot, rekaman layar, log) bisa dipilih, diseret, atau ditempel (Ctrl+V) sebelum bug dibuat, dengan pratinjau gambar/video (`PendingAttachments`); satu laporan bisa berisi beberapa bug (tab Bug 1, Bug 2, …, konteks test case/modul/environment disalin dari bug pertama) yang dibuat sekaligus. |
 
 ### Referensi fitur
 
