@@ -60,21 +60,26 @@ class TestRunService
      * Samakan isi run dengan daftar test case: yang baru ditambah (untested),
      * yang tidak ada lagi dihapus beserta riwayatnya.
      *
+     * Case yang sudah ada di run boleh dipertahankan walau test case-nya sudah dihapus (soft delete),
+     * agar hasilnya tetap tercatat dan run tetap bisa diubah. Case baru harus test case aktif milik
+     * project run.
+     *
      * @param  list<int>  $caseIds
      * @return array{added: int, removed: int}
      */
     public function syncCases(TestRun $run, array $caseIds): array
     {
         $caseIds = array_values(array_unique(array_map('intval', $caseIds)));
-        $valid = $run->project->testCases()->whereKey($caseIds)->pluck('id')->all();
-        if (count($valid) !== count($caseIds)) {
-            throw ValidationException::withMessages(['case_ids' => __('validation.exists', ['attribute' => 'case_ids'])]);
-        }
 
-        return DB::transaction(function () use ($run, $valid) {
-            $existing = $run->runCases()->whereNull('dataset_row_id')->pluck('test_case_id')->all();
-            $toAdd = array_diff($valid, $existing);
-            $toRemove = array_diff($existing, $valid);
+        return DB::transaction(function () use ($run, $caseIds) {
+            $existing = $run->runCases()->whereNull('dataset_row_id')->pluck('test_case_id')->map(fn ($id) => (int) $id)->all();
+            $toAdd = array_values(array_diff($caseIds, $existing));
+            $toRemove = array_values(array_diff($existing, $caseIds));
+
+            $valid = $toAdd === [] ? [] : $run->project->testCases()->whereKey($toAdd)->pluck('id')->all();
+            if (count($valid) !== count($toAdd)) {
+                throw ValidationException::withMessages(['case_ids' => __('validation.exists', ['attribute' => 'case_ids'])]);
+            }
 
             if ($toRemove !== []) {
                 $run->runCases()->whereIn('test_case_id', $toRemove)->delete();

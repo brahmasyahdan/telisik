@@ -67,6 +67,27 @@ it('syncs cases in a run, keeping existing results', function () {
     $this->putJson("/api/v1/runs/{$run->id}/cases", ['case_ids' => [$foreign->id]])->assertJsonValidationErrors('case_ids');
 });
 
+it('keeps cases whose test case was deleted when syncing a run', function () {
+    actingAsUser($this->project->owner);
+    $run = runWithCases($this->project, $this->cases->take(2));
+    $deleted = $this->cases[0];
+    $run->runCases()->where('test_case_id', $deleted->id)->update(['status' => 'failed']);
+    $deleted->delete();
+
+    // Editor run mengirim ulang semua case yang ada di run, termasuk yang test case-nya sudah dihapus.
+    $this->putJson("/api/v1/runs/{$run->id}/cases", ['case_ids' => [$deleted->id, $this->cases[1]->id, $this->cases[2]->id]])
+        ->assertOk()->assertJson(['added' => 1, 'removed' => 0]);
+    expect($run->runCases()->where('test_case_id', $deleted->id)->value('status')->value)->toBe('failed');
+
+    // Case yang sudah dihapus tidak bisa ditambahkan ke run lain.
+    $other = runWithCases($this->project, []);
+    $this->putJson("/api/v1/runs/{$other->id}/cases", ['case_ids' => [$deleted->id]])->assertJsonValidationErrors('case_ids');
+
+    // Case yang dihapus tetap bisa dikeluarkan dari run.
+    $this->putJson("/api/v1/runs/{$run->id}/cases", ['case_ids' => [$this->cases[1]->id]])
+        ->assertOk()->assertJson(['added' => 0, 'removed' => 2]);
+});
+
 it('records results with history and starts the run', function () {
     $tester = actingAsUser(addMember($this->project, role: 'reporter'));
     $run = runWithCases($this->project, $this->cases);
