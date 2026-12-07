@@ -8,6 +8,11 @@ const nextConfig = {
   env: {
     NEXT_PUBLIC_APP_VERSION: version,
   },
+  experimental: {
+    // Import per-komponen dari barrel file: tanpa ini satu halaman menarik ~13.000 modul HeroUI
+    // (kompilasi dev lambat, bundle besar).
+    optimizePackageImports: ['@heroui/react', 'lucide-react'],
+  },
 };
 
 module.exports = withNextIntl(nextConfig);

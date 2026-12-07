@@ -1,5 +1,6 @@
-import { Button, Tooltip, Avatar } from '@heroui/react';
+import { Tooltip, Avatar } from '@heroui/react';
 import { ArrowDown, ArrowUp, Plus, Trash } from 'lucide-react';
+import AsyncButton from '@/components/AsyncButton';
 import RichTextEditor from '@/components/RichTextEditor';
 import { CaseMessages, StepType } from '@/types/case';
 
@@ -57,7 +58,7 @@ export default function CaseStepsEditor({ isDisabled, steps, onChange, messages 
           </div>
           <div className="flex flex-col mt-6 shrink-0">
             <Tooltip content={messages.insertStep} placement="left">
-              <Button
+              <AsyncButton
                 isIconOnly
                 isDisabled={isDisabled}
                 size="sm"
@@ -66,9 +67,9 @@ export default function CaseStepsEditor({ isDisabled, steps, onChange, messages 
                 onPress={() => insertAfter(index)}
               >
                 <Plus size={16} />
-              </Button>
+              </AsyncButton>
             </Tooltip>
-            <Button
+            <AsyncButton
               isIconOnly
               isDisabled={isDisabled || index === 0}
               size="sm"
@@ -77,8 +78,8 @@ export default function CaseStepsEditor({ isDisabled, steps, onChange, messages 
               onPress={() => move(index, -1)}
             >
               <ArrowUp size={16} />
-            </Button>
-            <Button
+            </AsyncButton>
+            <AsyncButton
               isIconOnly
               isDisabled={isDisabled || index === steps.length - 1}
               size="sm"
@@ -87,9 +88,9 @@ export default function CaseStepsEditor({ isDisabled, steps, onChange, messages 
               onPress={() => move(index, 1)}
             >
               <ArrowDown size={16} />
-            </Button>
+            </AsyncButton>
             <Tooltip content={messages.deleteThisStep} placement="left">
-              <Button
+              <AsyncButton
                 isIconOnly
                 size="sm"
                 isDisabled={isDisabled}
@@ -98,7 +99,7 @@ export default function CaseStepsEditor({ isDisabled, steps, onChange, messages 
                 onPress={() => remove(index)}
               >
                 <Trash size={16} />
-              </Button>
+              </AsyncButton>
             </Tooltip>
           </div>
         </div>

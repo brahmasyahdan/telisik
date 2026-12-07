@@ -1,6 +1,7 @@
 import { useContext, useEffect, useState } from 'react';
 import { addToast, Button, Card, CardBody, Input, Popover, PopoverContent, PopoverTrigger } from '@heroui/react';
 import { Check, Pencil, Plus, Trash2, X } from 'lucide-react';
+import AsyncButton from '@/components/AsyncButton';
 import { SettingsMessages } from '@/types/settings';
 import { TagType } from '@/types/tag';
 import { TokenContext } from '@/utils/TokenProvider';
@@ -14,6 +15,8 @@ type ProjectTagsManagerProps = {
 
 export default function ProjectTagsManager({ projectId, messages }: ProjectTagsManagerProps) {
   const context = useContext(TokenContext);
+  const isSignedIn = context.isSignedIn();
+  const accessToken = context.token.access_token;
   const [tags, setTags] = useState<TagType[]>([]);
   const [tagName, setTagName] = useState('');
   const [isValidTag, setIsValidTag] = useState(true);
@@ -28,12 +31,12 @@ export default function ProjectTagsManager({ projectId, messages }: ProjectTagsM
 
   useEffect(() => {
     async function fetchDataEffect() {
-      if (!context.isSignedIn()) {
+      if (!isSignedIn) {
         return;
       }
 
       try {
-        const caseTags = (await fetchTags(context.token.access_token, projectId)) || [];
+        const caseTags = (await fetchTags(accessToken, projectId)) || [];
         setTags(caseTags);
       } catch (error: unknown) {
         logError('Error fetching project data:', error);
@@ -41,7 +44,7 @@ export default function ProjectTagsManager({ projectId, messages }: ProjectTagsM
     }
 
     fetchDataEffect();
-  }, [context, projectId]);
+  }, [isSignedIn, accessToken, projectId]);
 
   const validateName = (name: string, messages: SettingsMessages) => {
     const trimmedName = name.trim();
@@ -155,18 +158,18 @@ export default function ProjectTagsManager({ projectId, messages }: ProjectTagsM
           />
 
           <div>
-            <Button
+            <AsyncButton
               startContent={<Plus className="w-4 h-4" />}
               color="primary"
               size="sm"
               isDisabled={!isProjectDeveloper || !isValidTag}
-              onPress={() => {
-                onCreateTag();
+              onPress={async () => {
+                await onCreateTag();
                 setTagName('');
               }}
             >
               {messages.addTag}
-            </Button>
+            </AsyncButton>
           </div>
         </div>
         <div className="space-y-1">
@@ -198,7 +201,7 @@ export default function ProjectTagsManager({ projectId, messages }: ProjectTagsM
                       }}
                     />
                     <div className="flex gap-2">
-                      <Button
+                      <AsyncButton
                         size="sm"
                         color="primary"
                         isIconOnly
@@ -206,8 +209,8 @@ export default function ProjectTagsManager({ projectId, messages }: ProjectTagsM
                         onPress={() => onUpdateTag(tag.id)}
                       >
                         <Check className="h-4 w-4" />
-                      </Button>
-                      <Button
+                      </AsyncButton>
+                      <AsyncButton
                         size="sm"
                         variant="ghost"
                         className="h-8 "
@@ -220,7 +223,7 @@ export default function ProjectTagsManager({ projectId, messages }: ProjectTagsM
                         }}
                       >
                         <X className="h-4 w-4" />
-                      </Button>
+                      </AsyncButton>
                     </div>
                   </div>
                 </>
@@ -230,7 +233,7 @@ export default function ProjectTagsManager({ projectId, messages }: ProjectTagsM
                     <span className="font-medium">{tag.name}</span>
                   </div>
                   <div className="flex gap-2 transition-opacity group-hover:opacity-100">
-                    <Button
+                    <AsyncButton
                       size="sm"
                       variant="ghost"
                       className="h-8"
@@ -244,7 +247,7 @@ export default function ProjectTagsManager({ projectId, messages }: ProjectTagsM
                       }}
                     >
                       <Pencil className="h-4 w-4" />
-                    </Button>
+                    </AsyncButton>
                     <Popover
                       placement="top"
                       isOpen={openPopoverTagId === tag.id}
@@ -267,7 +270,7 @@ export default function ProjectTagsManager({ projectId, messages }: ProjectTagsM
                           <div className="text-small font-bold">{messages.deleteTag}</div>
                           <div className="text-tiny">{messages.areYouSureDeleteTag}</div>
                           <div className="flex justify-end gap-2 mt-2">
-                            <Button
+                            <AsyncButton
                               size="sm"
                               variant="ghost"
                               className="h-8"
@@ -275,8 +278,8 @@ export default function ProjectTagsManager({ projectId, messages }: ProjectTagsM
                               onPress={() => setOpenPopoverTagId(null)}
                             >
                               <X className="h-4 w-4" />
-                            </Button>
-                            <Button
+                            </AsyncButton>
+                            <AsyncButton
                               size="sm"
                               className="h-8"
                               color="danger"
@@ -284,7 +287,7 @@ export default function ProjectTagsManager({ projectId, messages }: ProjectTagsM
                               onPress={() => onDeleteTag(tag.id)}
                             >
                               <Check className="h-4 w-4" />
-                            </Button>
+                            </AsyncButton>
                           </div>
                         </div>
                       </PopoverContent>

@@ -1,6 +1,6 @@
 'use client';
 import { useState, useEffect } from 'react';
-import { Button, Tooltip } from '@heroui/react';
+import { Tooltip } from '@heroui/react';
 import {
   PanelLeftClose,
   PanelLeftOpen,
@@ -11,6 +11,7 @@ import {
   UserRound,
   Settings,
 } from 'lucide-react';
+import AsyncButton from '@/components/AsyncButton';
 import { usePathname, useRouter } from '@/src/i18n/routing';
 import useGetCurrentIds from '@/utils/useGetCurrentIds';
 import { ProjectMessages } from '@/types/project';
@@ -106,13 +107,13 @@ export default function Sidebar({ messages, locale }: Props) {
     <div className="border-r-1 dark:border-neutral-700">
       <div className="w-full flex justify-end">
         <Tooltip content={messages.toggleSidebar} placement="right">
-          <Button size="lg" isIconOnly variant="light" onPress={() => setIsSideBarOpen(!isSideBarOpen)}>
+          <AsyncButton size="lg" isIconOnly variant="light" onPress={() => setIsSideBarOpen(!isSideBarOpen)}>
             {isSideBarOpen ? (
               <PanelLeftClose strokeWidth={TOGGLE_ICON_STROKE_WIDTH} size={TOGGLE_ICON_SIZE} />
             ) : (
               <PanelLeftOpen strokeWidth={TOGGLE_ICON_STROKE_WIDTH} size={TOGGLE_ICON_SIZE} />
             )}
-          </Button>
+          </AsyncButton>
         </Tooltip>
       </div>
 
@@ -120,7 +121,7 @@ export default function Sidebar({ messages, locale }: Props) {
         {tabItems.map((itr) => (
           <div key={itr.key}>
             <Tooltip hidden={isSideBarOpen} content={itr.text} placement="right">
-              <Button
+              <AsyncButton
                 size="lg"
                 isIconOnly={!isSideBarOpen}
                 startContent={itr.startContent}
@@ -130,7 +131,7 @@ export default function Sidebar({ messages, locale }: Props) {
                 onPress={() => handleClick(itr.key)}
               >
                 {isSideBarOpen ? itr.text : ''}
-              </Button>
+              </AsyncButton>
             </Tooltip>
           </div>
         ))}

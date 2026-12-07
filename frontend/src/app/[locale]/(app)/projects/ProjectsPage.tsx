@@ -1,8 +1,8 @@
 'use client';
 import { useEffect, useState, useContext } from 'react';
-import { Button } from '@heroui/react';
 import { Plus } from 'lucide-react';
 import ProjectsTable from './ProjectsTable';
+import AsyncButton from '@/components/AsyncButton';
 import { TokenContext } from '@/utils/TokenProvider';
 import { ProjectDialogMessages, ProjectType, ProjectsMessages } from '@/types/project';
 import ProjectDialog from '@/components/ProjectDialog';
@@ -18,11 +18,13 @@ export type Props = {
 
 export default function ProjectsPage({ messages, projectDialogMessages, locale }: Props) {
   const context = useContext(TokenContext);
+  const isSignedIn = context.isSignedIn();
   const [projects, setProjects] = useState<ProjectType[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
     async function fetchDataEffect() {
-      if (!context.isSignedIn()) {
+      if (!isSignedIn) {
         return;
       }
       try {
@@ -30,11 +32,13 @@ export default function ProjectsPage({ messages, projectDialogMessages, locale }
         setProjects(res.data);
       } catch (error: unknown) {
         logError('Error fetching data:', error);
+      } finally {
+        setIsLoading(false);
       }
     }
 
     fetchDataEffect();
-  }, [context]);
+  }, [isSignedIn]);
 
   // project dialog
   const [isProjectDialogOpen, setIsProjectDialogOpen] = useState(false);
@@ -66,13 +70,13 @@ export default function ProjectsPage({ messages, projectDialogMessages, locale }
       <div className="w-full p-3 flex items-center justify-between">
         <h3 className="font-bold">{messages.projectList}</h3>
         <div>
-          <Button startContent={<Plus size={16} />} size="sm" color="primary" onPress={openDialogForCreate}>
+          <AsyncButton startContent={<Plus size={16} />} size="sm" color="primary" onPress={openDialogForCreate}>
             {messages.newProject}
-          </Button>
+          </AsyncButton>
         </div>
       </div>
 
-      <ProjectsTable projects={projects} messages={messages} locale={locale} />
+      <ProjectsTable isLoading={isLoading} projects={projects} messages={messages} locale={locale} />
 
       <ProjectDialog
         isOpen={isProjectDialogOpen}

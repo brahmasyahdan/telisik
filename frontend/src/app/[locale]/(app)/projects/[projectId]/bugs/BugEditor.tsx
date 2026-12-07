@@ -3,7 +3,6 @@ import { useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import {
   Alert,
-  Button,
   Card,
   CardBody,
   Checkbox,
@@ -31,6 +30,7 @@ import {
 } from './bugForm';
 import type { BugPageMessages } from './messages';
 import BugJiraPanel from './BugJiraPanel';
+import AsyncButton from '@/components/AsyncButton';
 import { BugSeverityChip, BugStatusChip } from '@/components/BugChips';
 import RichTextEditor from '@/components/RichTextEditor';
 import AttachmentsEditor from '@/components/AttachmentsEditor';
@@ -264,7 +264,7 @@ export default function BugEditor({
     <div className="container mx-auto max-w-6xl pt-6 px-4 sm:px-6 pb-16 flex-grow">
       <div className="flex flex-wrap items-center justify-between gap-2 pb-4">
         <div className="flex items-center gap-2 min-w-0">
-          <Button
+          <AsyncButton
             isIconOnly
             size="sm"
             variant="light"
@@ -272,7 +272,7 @@ export default function BugEditor({
             onPress={() => router.push(`/projects/${projectId}/bugs`, { locale })}
           >
             <ArrowLeft size={16} />
-          </Button>
+          </AsyncButton>
           <h3 className="font-bold truncate">
             {bug ? (
               <>
@@ -291,7 +291,7 @@ export default function BugEditor({
         </div>
         <div className="flex gap-2">
           {bug && (
-            <Button
+            <AsyncButton
               size="sm"
               color="danger"
               variant="flat"
@@ -300,9 +300,9 @@ export default function BugEditor({
               onPress={() => setIsDeleteOpen(true)}
             >
               {messages.delete}
-            </Button>
+            </AsyncButton>
           )}
-          <Button
+          <AsyncButton
             size="sm"
             color="primary"
             startContent={<Save size={16} />}
@@ -311,7 +311,7 @@ export default function BugEditor({
             onPress={onSave}
           >
             {isCreate ? messages.create : messages.save}
-          </Button>
+          </AsyncButton>
         </div>
       </div>
 

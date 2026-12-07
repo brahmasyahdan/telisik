@@ -1,5 +1,6 @@
 import { ReactNode, useMemo } from 'react';
 import {
+  Spinner,
   Table,
   TableHeader,
   TableColumn,
@@ -24,6 +25,8 @@ import type { BugsMessages, BugSeverityMessages, BugStatusMessages } from '@/typ
 import type { PriorityMessages } from '@/types/priority';
 
 type Props = {
+  /** Data sedang dimuat: tampilkan spinner, bukan pesan kosong. */
+  isLoading?: boolean;
   projectId: string;
   locale: string;
   bugs: ApiBug[];
@@ -36,6 +39,7 @@ type Props = {
 };
 
 export default function BugsTable({
+  isLoading = false,
   projectId,
   locale,
   bugs,
@@ -155,7 +159,12 @@ export default function BugsTable({
           </TableColumn>
         )}
       </TableHeader>
-      <TableBody emptyContent={messages.noBugsFound} items={bugs}>
+      <TableBody
+        isLoading={isLoading}
+        loadingContent={<Spinner />}
+        emptyContent={isLoading ? ' ' : messages.noBugsFound}
+        items={bugs}
+      >
         {(item) => (
           <TableRow key={item.id}>
             {(columnKey) => <TableCell>{renderCell(item, columnKey as string)}</TableCell>}

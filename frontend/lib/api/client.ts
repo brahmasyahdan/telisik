@@ -117,9 +117,38 @@ async function parseErrorBody(response: Response): Promise<ApiErrorBody | null> 
   return null;
 }
 
+/**
+ * GET identik yang sedang berjalan (URL + token + bahasa sama) dipakai bersama: komponen yang
+ * memuat data yang sama bersamaan (mis. layout dan halaman, atau efek ganda React StrictMode)
+ * hanya memicu satu request. Tidak ada cache setelah request selesai.
+ */
+const inflightGets = new Map<string, Promise<unknown>>();
+
+function cloneResult<T>(value: T): T {
+  return value === undefined || value === null || typeof value !== 'object' ? value : structuredClone(value);
+}
+
 export async function request(path: string, options: RequestOptions & { raw: true }): Promise<Response>;
 export async function request<T>(path: string, options?: RequestOptions): Promise<T>;
 export async function request<T>(path: string, options: RequestOptions = {}): Promise<T | Response> {
+  const { method = 'GET', signal, raw = false } = options;
+  if (method !== 'GET' || raw || signal || options.headers) {
+    return performRequest<T>(path, options);
+  }
+
+  const key = [buildUrl(path, options.query), options.anonymous ? '' : authToken, currentLocale].join('|');
+  const existing = inflightGets.get(key) as Promise<T> | undefined;
+  if (existing) {
+    // salinan agar pemanggil tidak saling mengubah objek yang sama
+    return existing.then(cloneResult);
+  }
+
+  const promise = performRequest<T>(path, options).finally(() => inflightGets.delete(key));
+  inflightGets.set(key, promise);
+  return promise;
+}
+
+async function performRequest<T>(path: string, options: RequestOptions): Promise<T | Response> {
   const { method = 'GET', query, body, signal, anonymous = false, raw = false } = options;
 
   const headers: Record<string, string> = {

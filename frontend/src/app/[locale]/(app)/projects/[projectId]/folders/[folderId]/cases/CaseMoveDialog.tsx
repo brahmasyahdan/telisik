@@ -1,7 +1,8 @@
 'use client';
 import { useState } from 'react';
-import { Button, Modal, ModalContent, ModalHeader, ModalBody, ModalFooter, Spinner, addToast } from '@heroui/react';
+import { Modal, ModalContent, ModalHeader, ModalBody, ModalFooter, Spinner, addToast } from '@heroui/react';
 import { Copy, Forward } from 'lucide-react';
+import AsyncButton from '@/components/AsyncButton';
 import { CasesMessages } from '@/types/case';
 import { bulkCases } from '@/lib/api/cases';
 import { logError } from '@/utils/errorHandler';
@@ -83,10 +84,10 @@ export default function CaseMoveDialog({
             <Spinner />
           ) : (
             <>
-              <Button variant="light" size="sm" onPress={onCancel}>
+              <AsyncButton variant="light" size="sm" onPress={onCancel}>
                 {messages.close}
-              </Button>
-              <Button
+              </AsyncButton>
+              <AsyncButton
                 color="primary"
                 size="sm"
                 onPress={handleClone}
@@ -94,8 +95,8 @@ export default function CaseMoveDialog({
                 isDisabled={isDisabled}
               >
                 {messages.clone}
-              </Button>
-              <Button
+              </AsyncButton>
+              <AsyncButton
                 color="primary"
                 size="sm"
                 onPress={handleMove}
@@ -103,7 +104,7 @@ export default function CaseMoveDialog({
                 isDisabled={isDisabled}
               >
                 {messages.move}
-              </Button>
+              </AsyncButton>
             </>
           )}
         </ModalFooter>

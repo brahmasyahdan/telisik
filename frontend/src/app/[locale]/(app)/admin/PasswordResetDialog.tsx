@@ -1,6 +1,7 @@
-import { Button, Modal, ModalContent, ModalHeader, ModalBody, ModalFooter, Input } from '@heroui/react';
+import { Modal, ModalContent, ModalHeader, ModalBody, ModalFooter, Input } from '@heroui/react';
 import { useState } from 'react';
 import { isValidPassword } from '../account/validate';
+import AsyncButton from '@/components/AsyncButton';
 import { AdminMessages } from '@/types/user';
 
 type Props = {
@@ -63,12 +64,12 @@ export default function PasswordResetDialog({ isOpen, onCancel, onReset, message
           </div>
         </ModalBody>
         <ModalFooter>
-          <Button variant="light" onPress={onCancel}>
+          <AsyncButton variant="light" onPress={onCancel}>
             {messages.close}
-          </Button>
-          <Button color="danger" onPress={validate}>
+          </AsyncButton>
+          <AsyncButton color="danger" onPress={validate}>
             {messages.reset}
-          </Button>
+          </AsyncButton>
         </ModalFooter>
       </ModalContent>
     </Modal>

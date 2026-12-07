@@ -88,13 +88,17 @@ make dev        # atau: cd backend && composer run dev
 
 | Proses | Perintah | Alamat |
 |--------|----------|--------|
-| API | `php artisan serve` | http://localhost:8000 |
+| API | `php artisan serve --no-reload` (4 worker, `PHP_CLI_SERVER_WORKERS`) | http://localhost:8000 |
 | Queue | `php artisan queue:listen` (driver database) | – |
 | Scheduler | `php artisan schedule:work` | – |
 | Frontend | `npm --prefix ../frontend run dev` | http://localhost:3000 |
 
 Bisa juga dijalankan terpisah: `make backend`, `make frontend`, `make queue`, `make scheduler`.
 Untuk server non-dev pakai `php artisan queue:work` (bukan `queue:listen`).
+
+Mode dev Next.js mengompilasi setiap halaman saat pertama dibuka (beberapa detik). Untuk mencoba UI
+dengan kecepatan sebenarnya, hentikan frontend dev lalu jalankan `make backend` (dan `make queue`)
+di terminal lain serta `make preview` (build produksi + `next start` di port 3000).
 
 User **pertama** yang mendaftar di http://localhost:3000/id/account/signup otomatis menjadi Admin.
 Registrasi mandiri bisa dimatikan dengan `TELISIK_ALLOW_REGISTRATION=false`.
@@ -180,8 +184,9 @@ Catatan modifikasi:
 | 2026-12-04 | Folder & test case memakai API baru: enum string, editor rich text (Tiptap), langkah dapat diurutkan, template & custom field, lampiran via signed URL, komentar pada test case, import/export CSV (template XLSX lama dihapus). |
 | 2026-12-04 | Test run memakai API baru: status run/case berbasis string (tambah `blocked`), pilih case per folder lalu simpan sekali, catat hasil langsung (status, durasi, catatan) termasuk bulk, assignee, lampiran bukti, riwayat hasil lintas run, export CSV/JSON/JUnit. Dashboard project memakai endpoint agregat baru. |
 | 2026-12-05 | Halaman Bug baru (daftar dengan filter/urutan, form buat/ubah, lampiran, komentar), tombol "Buat bug" dari hasil run case yang gagal dengan isian otomatis, menu Bug di sidebar project, ringkasan bug aktif di dashboard. |
-| 2026-12-07 | Halaman bug publik tanpa login (`/[locale]/public/[slug]/bugs`, daftar dengan cari/filter/urutan/pagination dan detail) dengan layout publik terpisah; halaman aplikasi dipindah ke route group `(app)` (URL tetap); `DropdownLanguage` dipindah ke `components/`; kartu pengaturan halaman bug publik. |
 | 2026-12-05 | Pengaturan integrasi Jira Cloud di halaman Pengaturan project (test koneksi, mapping prioritas & status, webhook), panel Jira di detail bug (buat issue / tambah komentar dengan autocomplete issue, status sinkron, coba ulang, lepas tautan). |
+| 2026-12-07 | Halaman bug publik tanpa login (`/[locale]/public/[slug]/bugs`, daftar dengan cari/filter/urutan/pagination dan detail) dengan layout publik terpisah; halaman aplikasi dipindah ke route group `(app)` (URL tetap); `DropdownLanguage` dipindah ke `components/`; kartu pengaturan halaman bug publik. |
+| 2026-12-07 | Indikator loading: progress bar navigasi, `loading.tsx` per segmen, spinner di tabel/dashboard/pohon folder, dan `AsyncButton` (tombol otomatis loading & non-aktif selama aksi berjalan). Performa: context token dimemo dan efek halaman hanya bergantung pada status login (data tidak dimuat ulang 4–6×), GET identik yang sedang berjalan dibagi satu request, pohon folder tidak dimuat ulang saat berpindah folder, `optimizePackageImports` untuk HeroUI & lucide-react. |
 
 ### Referensi fitur
 

@@ -85,4 +85,27 @@ describe('api client', () => {
     expect(error).toBeInstanceOf(ApiError);
     expect(error.status).toBe(0);
   });
+
+  it('shares identical in-flight GET requests and returns independent copies', async () => {
+    setAuthToken('secret');
+    fetchMock.mockImplementation(async () => jsonResponse(200, { data: { id: 1, tags: ['a'] } }));
+    const [first, second] = await Promise.all([
+      api.get<{ data: { id: number; tags: string[] } }>('projects/1'),
+      api.get<{ data: { id: number; tags: string[] } }>('projects/1'),
+    ]);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(second).toEqual(first);
+    expect(second).not.toBe(first);
+
+    // selesai = tidak di-cache; query/token berbeda = request terpisah
+    await api.get('projects/1');
+    await Promise.all([api.get('projects/1', { page: 2 }), api.get('projects/1', { page: 3 })]);
+    expect(fetchMock).toHaveBeenCalledTimes(4);
+  });
+
+  it('never shares POST requests', async () => {
+    fetchMock.mockImplementation(async () => jsonResponse(200, { ok: true }));
+    await Promise.all([api.post('runs/1/results', { a: 1 }), api.post('runs/1/results', { a: 1 })]);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
 });

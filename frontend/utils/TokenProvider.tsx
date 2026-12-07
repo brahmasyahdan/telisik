@@ -1,5 +1,5 @@
 'use client';
-import { createContext, useState, useEffect, useCallback, useRef } from 'react';
+import { createContext, useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { addToast } from '@heroui/react';
 import {
   isSignedIn as tokenIsSinedIn,
@@ -113,29 +113,26 @@ const TokenProvider = ({ toastMessages, locale, children }: TokenProps) => {
     setApiLocale(locale ?? null);
   }, [locale]);
 
-  const isSignedIn = () => {
-    return tokenIsSinedIn(token);
-  };
-
-  const isAdmin = () => {
-    return tokenIsAdmin(token);
-  };
-
-  const isProjectOwner = (projectId: number) => {
-    return tokenIsProjectOnwer(projectRoles, projectId);
-  };
-
-  const isProjectManager = (projectId: number) => {
-    return tokenIsProjectManager(projectRoles, projectId);
-  };
-
-  const isProjectDeveloper = (projectId: number) => {
-    return tokenIsProjectDeveloper(projectRoles, projectId);
-  };
-
-  const isProjectReporter = (projectId: number) => {
-    return tokenIsProjectReporter(projectRoles, projectId);
-  };
+  // Semua fungsi & nilai context dimemo: objek context hanya berubah saat token/peran berubah,
+  // sehingga efek di halaman yang bergantung padanya tidak memuat ulang data di setiap render.
+  const isSignedIn = useCallback(() => tokenIsSinedIn(token), [token]);
+  const isAdmin = useCallback(() => tokenIsAdmin(token), [token]);
+  const isProjectOwner = useCallback(
+    (projectId: number) => tokenIsProjectOnwer(projectRoles, projectId),
+    [projectRoles]
+  );
+  const isProjectManager = useCallback(
+    (projectId: number) => tokenIsProjectManager(projectRoles, projectId),
+    [projectRoles]
+  );
+  const isProjectDeveloper = useCallback(
+    (projectId: number) => tokenIsProjectDeveloper(projectRoles, projectId),
+    [projectRoles]
+  );
+  const isProjectReporter = useCallback(
+    (projectId: number) => tokenIsProjectReporter(projectRoles, projectId),
+    [projectRoles]
+  );
 
   const refreshProjectRoles = useCallback(async () => {
     if (!hasRestoreFinished || !token?.access_token) {
@@ -145,22 +142,38 @@ const TokenProvider = ({ toastMessages, locale, children }: TokenProps) => {
     setProjectRoles(await fetchMyRoles());
   }, [hasRestoreFinished, token?.access_token]);
 
-  const tokenContext = {
-    token,
-    projectRoles,
-    isSignedIn,
-    isAdmin,
-    isProjectOwner,
-    isProjectManager,
-    isProjectDeveloper,
-    isProjectReporter,
-    setToken,
-    refreshProjectRoles,
-    storeTokenToLocalStorage,
-    removeTokenFromLocalStorage,
-    updateUser,
-    signOut,
-  };
+  const tokenContext = useMemo(
+    () => ({
+      token,
+      projectRoles,
+      isSignedIn,
+      isAdmin,
+      isProjectOwner,
+      isProjectManager,
+      isProjectDeveloper,
+      isProjectReporter,
+      setToken,
+      refreshProjectRoles,
+      storeTokenToLocalStorage,
+      removeTokenFromLocalStorage,
+      updateUser,
+      signOut,
+    }),
+    [
+      token,
+      projectRoles,
+      isSignedIn,
+      isAdmin,
+      isProjectOwner,
+      isProjectManager,
+      isProjectDeveloper,
+      isProjectReporter,
+      setToken,
+      refreshProjectRoles,
+      updateUser,
+      signOut,
+    ]
+  );
 
   // Pulihkan sesi dari localStorage sekali saat mount.
   useEffect(() => {

@@ -27,11 +27,12 @@ type Props = {
 
 export default function AccountPage({ messages, locale }: Props) {
   const context = useContext(TokenContext);
+  const isSignedIn = context.isSignedIn();
   const [myProjects, setMyProjects] = useState<ProjectType[]>([]);
 
   useEffect(() => {
     async function fetchDataEffect() {
-      if (!context.isSignedIn()) {
+      if (!isSignedIn) {
         return;
       }
 
@@ -44,11 +45,11 @@ export default function AccountPage({ messages, locale }: Props) {
     }
 
     fetchDataEffect();
-  }, [context]);
+  }, [isSignedIn]);
 
   return (
     <>
-      {context.isSignedIn() && (
+      {isSignedIn && (
         <div className="container mx-auto max-w-3xl pt-6 px-4 sm:px-6 flex-grow">
           <div className="w-full p-3 flex items-center justify-between">
             <Card className="w-full max-w-[600px]">

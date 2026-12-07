@@ -1,9 +1,10 @@
 'use client';
 import { useState, useEffect, useContext, useMemo } from 'react';
-import { Input, Select, SelectItem, Button, Divider, Tooltip, addToast, Badge, Spinner } from '@heroui/react';
+import { Input, Select, SelectItem, Divider, Tooltip, addToast, Badge, Spinner } from '@heroui/react';
 import { Save, Plus, ArrowLeft, Circle, Copy } from 'lucide-react';
 import CaseStepsEditor, { newStep } from './CaseStepsEditor';
 import CaseTagsEditor from './CaseTagsEditor';
+import AsyncButton from '@/components/AsyncButton';
 import AttachmentsEditor from '@/components/AttachmentsEditor';
 import Comments from '@/components/Comments';
 import CustomFieldsEditor from '@/components/CustomFieldsEditor';
@@ -69,9 +70,11 @@ export default function CaseEditor({
 
   useFormGuard(isDirty, messages.areYouSureLeave);
 
+  const isSignedIn = tokenContext.isSignedIn();
+
   useEffect(() => {
     const load = async () => {
-      if (!tokenContext.isSignedIn()) return;
+      if (!isSignedIn) return;
       try {
         const [data, templateList] = await Promise.all([
           fetchCase(Number(caseId)),
@@ -87,7 +90,7 @@ export default function CaseEditor({
       }
     };
     load();
-  }, [tokenContext, caseId, projectId]);
+  }, [isSignedIn, caseId, projectId]);
 
   const template = useMemo(
     () => templates.find((t) => t.id === testCase?.case_template_id) ?? null,
@@ -198,7 +201,7 @@ export default function CaseEditor({
       <div className="border-b-1 dark:border-neutral-700 w-full p-3 flex items-center justify-between gap-2">
         <div className="flex items-center min-w-0">
           <Tooltip content={messages.backToCases} placement="left">
-            <Button
+            <AsyncButton
               isIconOnly
               size="sm"
               className="rounded-full bg-neutral-50 dark:bg-neutral-600 shrink-0"
@@ -206,7 +209,7 @@ export default function CaseEditor({
               onPress={() => router.push(`/projects/${projectId}/folders/${folderId}/cases`, { locale: locale })}
             >
               <ArrowLeft size={16} />
-            </Button>
+            </AsyncButton>
           </Tooltip>
           <h3 className="font-bold ms-2 truncate">
             {testCase.external_id && <span className="text-neutral-500 me-2">{testCase.external_id}</span>}
@@ -214,7 +217,7 @@ export default function CaseEditor({
           </h3>
         </div>
         <div className="flex items-center gap-2 shrink-0">
-          <Button
+          <AsyncButton
             startContent={<Copy size={16} />}
             size="sm"
             variant="bordered"
@@ -222,8 +225,8 @@ export default function CaseEditor({
             onPress={onDuplicate}
           >
             {messages.duplicate}
-          </Button>
-          <Button
+          </AsyncButton>
+          <AsyncButton
             startContent={
               <Badge isInvisible={!isDirty} color="danger" size="sm" content="" shape="circle">
                 <Save size={16} />
@@ -236,7 +239,7 @@ export default function CaseEditor({
             onPress={onSave}
           >
             {isUpdating ? messages.updating : messages.update}
-          </Button>
+          </AsyncButton>
         </div>
       </div>
 
@@ -416,7 +419,7 @@ export default function CaseEditor({
           <div className="mt-6">
             <div className="flex items-center mb-3">
               <h6 className="font-bold">{messages.steps}</h6>
-              <Button
+              <AsyncButton
                 startContent={<Plus size={16} />}
                 size="sm"
                 isDisabled={!isDeveloper}
@@ -428,7 +431,7 @@ export default function CaseEditor({
                 }}
               >
                 {messages.newStep}
-              </Button>
+              </AsyncButton>
             </div>
             <CaseStepsEditor
               isDisabled={!isDeveloper}

@@ -1,8 +1,9 @@
 'use client';
 import { useState, useEffect, useContext } from 'react';
-import { Button, addToast } from '@heroui/react';
+import { addToast } from '@heroui/react';
 import UsersTable from './UsersTable';
 import PasswordResetDialog from './PasswordResetDialog';
+import AsyncButton from '@/components/AsyncButton';
 import DeleteConfirmDialog from '@/components/DeleteConfirmDialog';
 import { UserType, AdminMessages } from '@/types/user';
 import { TokenContext } from '@/utils/TokenProvider';
@@ -21,6 +22,7 @@ export default function AdminPage({ messages, locale }: Props) {
   const router = useRouter();
   const tokenContext = useContext(TokenContext);
   const [users, setUsers] = useState<UserType[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [myself, setMyself] = useState<UserType | null>(null);
 
   // Quit confirm dialog
@@ -29,9 +31,12 @@ export default function AdminPage({ messages, locale }: Props) {
     setIsConfirmDialogOpen(false);
   };
 
+  const isAdmin = tokenContext.isAdmin();
+  const currentUser = tokenContext.token.user;
+
   useEffect(() => {
     async function fetchDataEffect() {
-      if (!tokenContext.isAdmin()) {
+      if (!isAdmin) {
         return;
       }
 
@@ -39,16 +44,18 @@ export default function AdminPage({ messages, locale }: Props) {
         const res = await fetchAdminUsers({ per_page: 100 });
         setUsers(res.data);
 
-        if (tokenContext.token.user) {
-          setMyself(tokenContext.token.user);
+        if (currentUser) {
+          setMyself(currentUser);
         }
       } catch (error: unknown) {
         logError('Error fetching users:', error);
+      } finally {
+        setIsLoading(false);
       }
     }
 
     fetchDataEffect();
-  }, [tokenContext]);
+  }, [isAdmin, currentUser]);
 
   const handleChangeRole = async (userEdit: UserType, isAdmin: boolean) => {
     try {
@@ -121,15 +128,16 @@ export default function AdminPage({ messages, locale }: Props) {
         </div>
 
         <UsersTable
+          isLoading={isLoading}
           users={users}
           myself={myself}
           onChangeRole={handleChangeRole}
           openResetDialog={openResetDialog}
           messages={messages}
         />
-        <Button className="mt-4" color="danger" variant="bordered" onPress={() => setIsConfirmDialogOpen(true)}>
+        <AsyncButton className="mt-4" color="danger" variant="bordered" onPress={() => setIsConfirmDialogOpen(true)}>
           {messages.quitAdmin}
-        </Button>
+        </AsyncButton>
       </div>
 
       <DeleteConfirmDialog

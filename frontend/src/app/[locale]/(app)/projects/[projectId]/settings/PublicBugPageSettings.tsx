@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { Button, Card, CardBody, CardHeader, Divider, Input, Switch, addToast } from '@heroui/react';
 import { Copy, ExternalLink, Globe } from 'lucide-react';
+import AsyncButton from '@/components/AsyncButton';
 import { updateProject } from '@/lib/api/projects';
 import { isApiError } from '@/lib/api/client';
 import { logError } from '@/utils/errorHandler';
@@ -82,9 +83,9 @@ export default function PublicBugPageSettings({ project, locale, messages, copyT
             value={publicUrl}
             endContent={
               <div className="flex">
-                <Button isIconOnly size="sm" variant="light" aria-label={copyText} onPress={copy}>
+                <AsyncButton isIconOnly size="sm" variant="light" aria-label={copyText} onPress={copy}>
                   <Copy size={14} />
-                </Button>
+                </AsyncButton>
                 <Button
                   isIconOnly
                   size="sm"

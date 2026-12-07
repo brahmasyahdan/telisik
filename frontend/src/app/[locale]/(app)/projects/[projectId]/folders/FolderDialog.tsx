@@ -1,13 +1,14 @@
 'use client';
 import { useState, useEffect } from 'react';
-import { Button, Input, Textarea, Modal, ModalContent, ModalHeader, ModalBody, ModalFooter } from '@heroui/react';
+import { Input, Textarea, Modal, ModalContent, ModalHeader, ModalBody, ModalFooter } from '@heroui/react';
+import AsyncButton from '@/components/AsyncButton';
 import { FolderType, FoldersMessages } from '@/types/folder';
 
 type Props = {
   isOpen: boolean;
   editingFolder: FolderType | null;
   onCancel: () => void;
-  onSubmit: (name: string, detail: string) => void;
+  onSubmit: (name: string, detail: string) => void | Promise<void>;
   messages: FoldersMessages;
 };
 
@@ -62,7 +63,7 @@ export default function FolderDialog({ isOpen, editingFolder, onCancel, onSubmit
     });
   };
 
-  const validate = () => {
+  const validate = async () => {
     if (!folderName.text) {
       setFolderName({
         text: '',
@@ -73,7 +74,7 @@ export default function FolderDialog({ isOpen, editingFolder, onCancel, onSubmit
       return;
     }
 
-    onSubmit(folderName.text, folderDetail.text);
+    await onSubmit(folderName.text, folderDetail.text);
     clear();
   };
 
@@ -114,12 +115,12 @@ export default function FolderDialog({ isOpen, editingFolder, onCancel, onSubmit
           />
         </ModalBody>
         <ModalFooter>
-          <Button variant="light" onPress={onCancel}>
+          <AsyncButton variant="light" onPress={onCancel}>
             {messages.close}
-          </Button>
-          <Button color="primary" onPress={validate}>
+          </AsyncButton>
+          <AsyncButton color="primary" onPress={validate}>
             {editingFolder ? messages.update : messages.create}
-          </Button>
+          </AsyncButton>
         </ModalFooter>
       </ModalContent>
     </Modal>

@@ -1,23 +1,14 @@
 'use client';
 import { useState, useEffect } from 'react';
-import {
-  Button,
-  Input,
-  Textarea,
-  Checkbox,
-  Modal,
-  ModalContent,
-  ModalHeader,
-  ModalBody,
-  ModalFooter,
-} from '@heroui/react';
+import { Input, Textarea, Checkbox, Modal, ModalContent, ModalHeader, ModalBody, ModalFooter } from '@heroui/react';
+import AsyncButton from '@/components/AsyncButton';
 import { ProjectType, ProjectDialogMessages } from '@/types/project';
 
 type Props = {
   isOpen: boolean;
   editingProject: ProjectType | null;
   onCancel: () => void;
-  onSubmit: (name: string, detail: string, isPublic: boolean) => void;
+  onSubmit: (name: string, detail: string, isPublic: boolean) => void | Promise<void>;
   projectDialogMessages: ProjectDialogMessages;
 };
 
@@ -78,7 +69,7 @@ export default function ProjectDialog({ isOpen, editingProject, onCancel, onSubm
     });
   };
 
-  const validate = () => {
+  const validate = async () => {
     if (!projectName.text) {
       setProjectName({
         text: '',
@@ -89,7 +80,7 @@ export default function ProjectDialog({ isOpen, editingProject, onCancel, onSubm
       return;
     }
 
-    onSubmit(projectName.text, projectDetail.text, isProjectPublic);
+    await onSubmit(projectName.text, projectDetail.text, isProjectPublic);
     clear();
   };
 
@@ -134,12 +125,12 @@ export default function ProjectDialog({ isOpen, editingProject, onCancel, onSubm
           <div className="text-small text-default-500">{projectDialogMessages.ifYouMakePublic}</div>
         </ModalBody>
         <ModalFooter>
-          <Button variant="light" onPress={onCancel}>
+          <AsyncButton variant="light" onPress={onCancel}>
             {projectDialogMessages.close}
-          </Button>
-          <Button color="primary" onPress={validate}>
+          </AsyncButton>
+          <AsyncButton color="primary" onPress={validate}>
             {editingProject ? projectDialogMessages.update : projectDialogMessages.create}
-          </Button>
+          </AsyncButton>
         </ModalFooter>
       </ModalContent>
     </Modal>

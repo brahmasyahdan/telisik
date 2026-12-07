@@ -1,13 +1,14 @@
 'use client';
 import { useState } from 'react';
-import { Button, Input, Modal, ModalContent, ModalHeader, ModalBody, ModalFooter } from '@heroui/react';
+import { Input, Modal, ModalContent, ModalHeader, ModalBody, ModalFooter } from '@heroui/react';
+import AsyncButton from '@/components/AsyncButton';
 import RichTextEditor from '@/components/RichTextEditor';
 import type { RunsMessages } from '@/types/run';
 
 type Props = {
   isOpen: boolean;
   onCancel: () => void;
-  onSubmit: (name: string, description: string) => void;
+  onSubmit: (name: string, description: string) => void | Promise<void>;
   messages: RunsMessages;
 };
 
@@ -23,12 +24,12 @@ export default function RunDialog({ isOpen, onCancel, onSubmit, messages }: Prop
     setIsInvalid(false);
   };
 
-  const submit = () => {
+  const submit = async () => {
     if (!name.trim()) {
       setIsInvalid(true);
       return;
     }
-    onSubmit(name.trim(), description);
+    await onSubmit(name.trim(), description);
     reset();
   };
 
@@ -60,12 +61,12 @@ export default function RunDialog({ isOpen, onCancel, onSubmit, messages }: Prop
           <RichTextEditor label={messages.runDescription} value={description} onChange={setDescription} />
         </ModalBody>
         <ModalFooter>
-          <Button variant="light" onPress={onCancel}>
+          <AsyncButton variant="light" onPress={onCancel}>
             {messages.close}
-          </Button>
-          <Button color="primary" onPress={submit}>
+          </AsyncButton>
+          <AsyncButton color="primary" onPress={submit}>
             {messages.create}
-          </Button>
+          </AsyncButton>
         </ModalFooter>
       </ModalContent>
     </Modal>

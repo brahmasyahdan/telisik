@@ -12,6 +12,7 @@ import {
 import { SearchIcon, ChevronDown } from 'lucide-react';
 import RunCaseStatus from './RunCaseStatus';
 import { RunCaseFilter } from './runEditorState';
+import AsyncButton from '@/components/AsyncButton';
 import { RunMessages } from '@/types/run';
 import { testRunCaseStatus } from '@/config/selection';
 import type { ApiTag, RunCaseStatusUid } from '@/types/api';
@@ -214,12 +215,12 @@ export default function TestRunFilter({
       </div>
 
       <div className="flex justify-end">
-        <Button className="me-2" size="sm" variant="light" onPress={handleClearFilter}>
+        <AsyncButton className="me-2" size="sm" variant="light" onPress={handleClearFilter}>
           {messages.clearAll}
-        </Button>
-        <Button size="sm" variant="solid" color="primary" onPress={handleApplyFilter}>
+        </AsyncButton>
+        <AsyncButton size="sm" variant="solid" color="primary" onPress={handleApplyFilter}>
           {messages.apply}
-        </Button>
+        </AsyncButton>
       </div>
     </div>
   );

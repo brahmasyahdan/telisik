@@ -1,8 +1,9 @@
 'use client';
 import { useState } from 'react';
-import { Button, Input, addToast } from '@heroui/react';
+import { Input, addToast } from '@heroui/react';
 import RunCaseStatus from '../../RunCaseStatus';
 import { emitRunCaseUpdated } from '../../runEditorState';
+import AsyncButton from '@/components/AsyncButton';
 import RichTextEditor from '@/components/RichTextEditor';
 import { recordResult } from '@/lib/api/runs';
 import { isApiError } from '@/lib/api/client';
@@ -67,7 +68,7 @@ export default function RecordResultForm({ runCase, isDisabled, messages, status
         {testRunCaseStatus
           .filter((s) => s.uid !== 'untested')
           .map((s) => (
-            <Button
+            <AsyncButton
               key={s.uid}
               size="sm"
               role="radio"
@@ -79,7 +80,7 @@ export default function RecordResultForm({ runCase, isDisabled, messages, status
               onPress={() => setStatus(s.uid)}
             >
               {statusMessages[s.uid]}
-            </Button>
+            </AsyncButton>
           ))}
       </div>
       <Input
@@ -104,9 +105,9 @@ export default function RecordResultForm({ runCase, isDisabled, messages, status
         />
       </div>
       <div className="flex justify-end mt-3">
-        <Button size="sm" color="primary" isDisabled={isDisabled} isLoading={isSaving} onPress={submit}>
+        <AsyncButton size="sm" color="primary" isDisabled={isDisabled} isLoading={isSaving} onPress={submit}>
           {messages.submit}
-        </Button>
+        </AsyncButton>
       </div>
     </section>
   );

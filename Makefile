@@ -1,5 +1,5 @@
 # Telisik — perintah pengembangan lokal (tanpa Docker)
-.PHONY: help setup db dev backend frontend queue scheduler test test-backend test-frontend lint docs fresh
+.PHONY: help setup db dev backend frontend preview queue scheduler test test-backend test-frontend lint docs fresh
 
 help: ## Tampilkan daftar perintah
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-15s\033[0m %s\n", $$1, $$2}'
@@ -17,10 +17,13 @@ dev: ## Jalankan semua: API, queue, scheduler, frontend
 	cd backend && composer run dev
 
 backend: ## Hanya API Laravel (http://localhost:8000)
-	cd backend && php artisan serve
+	cd backend && php artisan serve --no-reload
 
 frontend: ## Hanya frontend Next.js (http://localhost:3000)
 	cd frontend && npm run dev
+
+preview: ## Frontend mode produksi (build + start, http://localhost:3000)
+	cd frontend && npm run build && npm run start
 
 queue: ## Worker queue (driver database)
 	cd backend && php artisan queue:work

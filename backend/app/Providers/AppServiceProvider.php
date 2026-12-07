@@ -91,6 +91,9 @@ class AppServiceProvider extends ServiceProvider
             return;
         }
 
+        // Server dev multi-worker (PHP_CLI_SERVER_WORKERS) agar request paralel tidak antre;
+        // opsi ini hanya berlaku dengan --no-reload.
+        DevCommands::artisan('serve --no-reload', 'server');
         DevCommands::artisan('schedule:work', 'scheduler');
 
         if (is_dir(base_path('../frontend'))) {

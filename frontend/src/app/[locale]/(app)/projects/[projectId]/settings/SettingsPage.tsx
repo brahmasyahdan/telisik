@@ -1,11 +1,12 @@
 'use client';
 import { useState, useEffect, useContext } from 'react';
-import { Button, Table, TableHeader, TableColumn, TableBody, TableRow, TableCell, addToast } from '@heroui/react';
+import { Table, TableHeader, TableColumn, TableBody, TableRow, TableCell, addToast } from '@heroui/react';
 import { Pencil, Trash } from 'lucide-react';
 import ProjectTagsManager from './ProjectTagsManager';
 import CaseTemplatesManager from './CaseTemplatesManager';
 import JiraIntegrationSettings from './JiraIntegrationSettings';
 import PublicBugPageSettings from './PublicBugPageSettings';
+import AsyncButton from '@/components/AsyncButton';
 import type { JiraMessages } from '@/types/integration';
 import type { BugSeverityMessages, BugStatusMessages } from '@/types/bug';
 import type { TemplatesMessages } from '@/types/templates';
@@ -43,6 +44,7 @@ export default function SettingsPage({
   locale,
 }: Props) {
   const context = useContext(TokenContext);
+  const isSignedIn = context.isSignedIn();
   const router = useRouter();
   const [project, setProject] = useState<ProjectType | null>(null);
   const numericProjectId = Number(projectId);
@@ -51,7 +53,7 @@ export default function SettingsPage({
 
   useEffect(() => {
     async function fetchDataEffect() {
-      if (!context.isSignedIn()) {
+      if (!isSignedIn) {
         return;
       }
 
@@ -63,7 +65,7 @@ export default function SettingsPage({
     }
 
     fetchDataEffect();
-  }, [context, numericProjectId]);
+  }, [isSignedIn, numericProjectId]);
 
   // project dialog
   const [isProjectDialogOpen, setIsProjectDialogOpen] = useState(false);
@@ -95,7 +97,7 @@ export default function SettingsPage({
       <div className="w-full p-3 flex flex-wrap gap-2 items-center justify-between">
         <h3 className="font-bold">{messages.projectManagement}</h3>
         <div className="flex gap-2">
-          <Button
+          <AsyncButton
             startContent={<Trash size={16} />}
             size="sm"
             color="danger"
@@ -103,8 +105,8 @@ export default function SettingsPage({
             onPress={() => setIsDeleteConfirmDialogOpen(true)}
           >
             {messages.deleteProject}
-          </Button>
-          <Button
+          </AsyncButton>
+          <AsyncButton
             startContent={<Pencil size={16} />}
             size="sm"
             color="primary"
@@ -112,7 +114,7 @@ export default function SettingsPage({
             onPress={() => setIsProjectDialogOpen(true)}
           >
             {messages.editProject}
-          </Button>
+          </AsyncButton>
         </div>
       </div>
 

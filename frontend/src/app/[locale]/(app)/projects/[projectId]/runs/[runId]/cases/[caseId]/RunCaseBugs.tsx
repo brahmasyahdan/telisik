@@ -1,7 +1,8 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { Button, Spinner } from '@heroui/react';
+import { Spinner } from '@heroui/react';
 import { Bug } from 'lucide-react';
+import AsyncButton from '@/components/AsyncButton';
 import { BugSeverityChip, BugStatusChip } from '@/components/BugChips';
 import { fetchRunCaseBugs } from '@/lib/api/bugs';
 import { Link, NextUiLinkClasses, useRouter } from '@/src/i18n/routing';
@@ -36,7 +37,7 @@ export function CreateBugButton({
 }) {
   const router = useRouter();
   return (
-    <Button
+    <AsyncButton
       size="sm"
       color="danger"
       variant="flat"
@@ -45,7 +46,7 @@ export function CreateBugButton({
       onPress={() => router.push(`/projects/${projectId}/bugs/new?runCaseId=${runCaseId}`, { locale })}
     >
       {label}
-    </Button>
+    </AsyncButton>
   );
 }
 

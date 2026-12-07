@@ -51,6 +51,7 @@ import {
   filterRows,
   sameIdSet,
 } from './runEditorState';
+import AsyncButton from '@/components/AsyncButton';
 import {
   assignRunCases,
   bulkRecordResults,
@@ -336,7 +337,7 @@ export default function RunEditor({
       <div className="border-b-1 dark:border-neutral-700 w-full p-3 flex flex-wrap gap-2 items-center justify-between">
         <div className="flex items-center min-w-0">
           <Tooltip content={messages.backToRuns}>
-            <Button
+            <AsyncButton
               isIconOnly
               size="sm"
               aria-label={messages.backToRuns}
@@ -344,7 +345,7 @@ export default function RunEditor({
               onPress={() => router.push(`/projects/${projectId}/runs`, { locale: locale })}
             >
               <ArrowLeft size={16} />
-            </Button>
+            </AsyncButton>
           </Tooltip>
           <h3 className="font-bold ms-2 truncate">{run?.name}</h3>
         </div>
@@ -418,7 +419,7 @@ export default function RunEditor({
               </DropdownItem>
             </DropdownMenu>
           </Dropdown>
-          <Button
+          <AsyncButton
             startContent={
               <Badge isInvisible={!isDirty} color="danger" size="sm" content="" shape="circle">
                 <Save size={16} />
@@ -431,7 +432,7 @@ export default function RunEditor({
             onPress={onSave}
           >
             {isUpdating ? messages.updating : messages.update}
-          </Button>
+          </AsyncButton>
         </div>
       </div>
 
@@ -441,7 +442,7 @@ export default function RunEditor({
             <div className="flex items-center">
               <h4 className="font-bold">{messages.progress}</h4>
               <Tooltip content={messages.refresh}>
-                <Button
+                <AsyncButton
                   isIconOnly
                   size="sm"
                   aria-label={messages.refresh}
@@ -449,7 +450,7 @@ export default function RunEditor({
                   onPress={refreshProgress}
                 >
                   <RotateCw size={16} />
-                </Button>
+                </AsyncButton>
               </Tooltip>
             </div>
             <div className="h-64">
@@ -629,7 +630,7 @@ export default function RunEditor({
                   }}
                   toggleButton={
                     node.data.children && node.data.children.length > 0 ? (
-                      <Button
+                      <AsyncButton
                         size="sm"
                         className="bg-transparent rounded-full h-6 w-6 min-w-4"
                         isIconOnly
@@ -640,7 +641,7 @@ export default function RunEditor({
                         ) : (
                           <ChevronRight size={20} color="#F7C24E" />
                         )}
-                      </Button>
+                      </AsyncButton>
                     ) : null
                   }
                   icon={<Folder size={20} color="#F7C24E" fill="#F7C24E" />}

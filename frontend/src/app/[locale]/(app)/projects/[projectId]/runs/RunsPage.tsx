@@ -1,9 +1,10 @@
 'use client';
 import { useEffect, useState, useContext, useCallback } from 'react';
-import { Button, Input, Pagination, addToast } from '@heroui/react';
+import { Input, Pagination, addToast } from '@heroui/react';
 import { Plus, SearchIcon } from 'lucide-react';
 import RunsTable from './RunsTable';
 import RunDialog from './RunDialog';
+import AsyncButton from '@/components/AsyncButton';
 import { fetchRuns, createRun, deleteRun } from '@/lib/api/runs';
 import type { ApiTestRun } from '@/types/api';
 import type { RunsMessages } from '@/types/run';
@@ -30,6 +31,7 @@ export default function RunsPage({ projectId, locale, messages, runStatusMessage
   const numericProjectId = Number(projectId);
   const canReport = context.isProjectReporter(numericProjectId);
   const [runs, setRuns] = useState<ApiTestRun[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [page, setPage] = useState(1);
   const [lastPage, setLastPage] = useState(1);
   const [search, setSearch] = useState('');
@@ -47,12 +49,15 @@ export default function RunsPage({ projectId, locale, messages, runStatusMessage
   }, [search]);
 
   const load = useCallback(async () => {
+    setIsLoading(true);
     try {
       const res = await fetchRuns(numericProjectId, { q: query || undefined, page, per_page: PER_PAGE });
       setRuns(res.data);
       setLastPage(res.meta.last_page);
     } catch (error: unknown) {
       logError('Error fetching runs', error);
+    } finally {
+      setIsLoading(false);
     }
   }, [numericProjectId, query, page]);
 
@@ -100,7 +105,7 @@ export default function RunsPage({ projectId, locale, messages, runStatusMessage
             value={search}
             onValueChange={setSearch}
           />
-          <Button
+          <AsyncButton
             startContent={<Plus size={16} />}
             size="sm"
             isDisabled={!canReport}
@@ -108,11 +113,12 @@ export default function RunsPage({ projectId, locale, messages, runStatusMessage
             onPress={() => setIsRunDialogOpen(true)}
           >
             {messages.newRun}
-          </Button>
+          </AsyncButton>
         </div>
       </div>
 
       <RunsTable
+        isLoading={isLoading}
         projectId={projectId}
         isDisabled={!canReport}
         runs={runs}

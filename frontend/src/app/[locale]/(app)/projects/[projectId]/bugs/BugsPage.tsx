@@ -1,8 +1,9 @@
 'use client';
 import { useCallback, useContext, useEffect, useState } from 'react';
-import { Button, Input, Pagination, Select, SelectItem, addToast } from '@heroui/react';
+import { Input, Pagination, Select, SelectItem, addToast } from '@heroui/react';
 import { Plus, SearchIcon } from 'lucide-react';
 import BugsTable from './BugsTable';
+import AsyncButton from '@/components/AsyncButton';
 import { deleteBug, fetchBugs } from '@/lib/api/bugs';
 import { fetchMembers } from '@/lib/api/projects';
 import { bugSeverities, bugStatuses } from '@/config/selection';
@@ -44,6 +45,7 @@ export default function BugsPage({
   const userId = context.token.user?.id;
 
   const [bugs, setBugs] = useState<ApiBug[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [members, setMembers] = useState<ApiProjectMember[]>([]);
   const [page, setPage] = useState(1);
   const [lastPage, setLastPage] = useState(1);
@@ -66,6 +68,7 @@ export default function BugsPage({
   }, [search]);
 
   const load = useCallback(async () => {
+    setIsLoading(true);
     try {
       const res = await fetchBugs(numericProjectId, {
         q: query || undefined,
@@ -81,6 +84,8 @@ export default function BugsPage({
       setTotal(res.meta.total);
     } catch (error: unknown) {
       logError('Error fetching bugs', error);
+    } finally {
+      setIsLoading(false);
     }
   }, [numericProjectId, query, status, severities, assignee, sort, page]);
 
@@ -138,7 +143,7 @@ export default function BugsPage({
         <h3 className="font-bold">
           {messages.bugList} <span className="text-default-400 font-normal">({total})</span>
         </h3>
-        <Button
+        <AsyncButton
           startContent={<Plus size={16} />}
           size="sm"
           color="primary"
@@ -146,7 +151,7 @@ export default function BugsPage({
           onPress={() => router.push(`/projects/${projectId}/bugs/new`, { locale })}
         >
           {messages.newBug}
-        </Button>
+        </AsyncButton>
       </div>
 
       <div className="w-full px-3 pb-3 grid grid-cols-2 md:grid-cols-5 gap-2">
@@ -213,6 +218,7 @@ export default function BugsPage({
       </div>
 
       <BugsTable
+        isLoading={isLoading}
         projectId={projectId}
         locale={locale}
         bugs={bugs}

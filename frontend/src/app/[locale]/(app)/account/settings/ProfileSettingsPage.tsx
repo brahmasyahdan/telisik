@@ -1,7 +1,8 @@
 'use client';
 import { useState, useContext, useRef } from 'react';
-import { Button, Input, Card, CardHeader, CardBody, addToast, CardFooter, Select, SelectItem } from '@heroui/react';
+import { Input, Card, CardHeader, CardBody, addToast, CardFooter, Select, SelectItem } from '@heroui/react';
 import { Globe } from 'lucide-react';
+import AsyncButton from '@/components/AsyncButton';
 import { TokenContext } from '@/utils/TokenProvider';
 import { updateProfile, updatePassword, uploadAvatar, deleteAvatar } from '@/lib/api/me';
 import { isApiError } from '@/lib/api/client';
@@ -292,7 +293,7 @@ export default function ProfileSettingsPage({ messages, locale: defaultLocale }:
           </form>
         </CardBody>
         <CardFooter className="flex justify-end">
-          <Button
+          <AsyncButton
             color="primary"
             onPress={handleUsernameUpdate}
             isLoading={isUpdatingUsername}
@@ -300,7 +301,7 @@ export default function ProfileSettingsPage({ messages, locale: defaultLocale }:
             size="sm"
           >
             {messages.updateUsername}
-          </Button>
+          </AsyncButton>
         </CardFooter>
       </Card>
 
@@ -350,7 +351,7 @@ export default function ProfileSettingsPage({ messages, locale: defaultLocale }:
           </form>
         </CardBody>
         <CardFooter className="flex justify-end">
-          <Button
+          <AsyncButton
             size="sm"
             color="primary"
             onPress={handlePasswordUpdate}
@@ -358,7 +359,7 @@ export default function ProfileSettingsPage({ messages, locale: defaultLocale }:
             isDisabled={!currentPassword || !newPassword || !confirmPassword}
           >
             {messages.updatePassword}
-          </Button>
+          </AsyncButton>
         </CardFooter>
       </Card>
 
@@ -390,7 +391,7 @@ export default function ProfileSettingsPage({ messages, locale: defaultLocale }:
           </form>
         </CardBody>
         <CardFooter className="flex justify-end">
-          <Button
+          <AsyncButton
             color="primary"
             onPress={handleLocaleUpdate}
             isLoading={isUpdatingLocale}
@@ -398,7 +399,7 @@ export default function ProfileSettingsPage({ messages, locale: defaultLocale }:
             size="sm"
           >
             {messages.updateLocale}
-          </Button>
+          </AsyncButton>
         </CardFooter>
       </Card>
 
@@ -432,7 +433,7 @@ export default function ProfileSettingsPage({ messages, locale: defaultLocale }:
         </CardBody>
         <CardFooter className="flex justify-end">
           {context.token?.user?.avatar_url && (
-            <Button
+            <AsyncButton
               size="sm"
               color="danger"
               className="me-2"
@@ -440,11 +441,16 @@ export default function ProfileSettingsPage({ messages, locale: defaultLocale }:
               isLoading={isUploadingAvatar}
             >
               {messages.removeAvatar}
-            </Button>
+            </AsyncButton>
           )}
-          <Button size="sm" color="primary" onPress={() => fileInputRef.current?.click()} isLoading={isUploadingAvatar}>
+          <AsyncButton
+            size="sm"
+            color="primary"
+            onPress={() => fileInputRef.current?.click()}
+            isLoading={isUploadingAvatar}
+          >
             {messages.uploadAvatar}
-          </Button>
+          </AsyncButton>
         </CardFooter>
       </Card>
     </div>

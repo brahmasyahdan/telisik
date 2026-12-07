@@ -1,5 +1,6 @@
 import { useMemo, ReactNode } from 'react';
 import {
+  Spinner,
   Table,
   TableHeader,
   TableColumn,
@@ -24,6 +25,8 @@ import type { RunStatusMessages, TestRunCaseStatusMessages } from '@/types/statu
 import { LocaleCodeType } from '@/types/locale';
 
 type Props = {
+  /** Data sedang dimuat: tampilkan spinner, bukan pesan kosong. */
+  isLoading?: boolean;
   projectId: string;
   isDisabled: boolean;
   runs: ApiTestRun[];
@@ -35,6 +38,7 @@ type Props = {
 };
 
 export default function RunsTable({
+  isLoading = false,
   projectId,
   isDisabled,
   runs,
@@ -130,7 +134,12 @@ export default function RunsTable({
           </TableColumn>
         )}
       </TableHeader>
-      <TableBody emptyContent={messages.noRunsFound} items={runs}>
+      <TableBody
+        isLoading={isLoading}
+        loadingContent={<Spinner />}
+        emptyContent={isLoading ? ' ' : messages.noRunsFound}
+        items={runs}
+      >
         {(item) => (
           <TableRow key={item.id}>
             {(columnKey) => <TableCell>{renderCell(item, columnKey as string)}</TableCell>}

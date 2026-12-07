@@ -1,4 +1,5 @@
-import { Button, Modal, ModalContent, ModalHeader, ModalBody, ModalFooter } from '@heroui/react';
+import { Modal, ModalContent, ModalHeader, ModalBody, ModalFooter } from '@heroui/react';
+import AsyncButton from '@/components/AsyncButton';
 
 type Props = {
   isOpen: boolean;
@@ -28,12 +29,12 @@ export default function DeleteConfirmDialog({
         <ModalHeader className="flex flex-col gap-1">{deleteText}</ModalHeader>
         <ModalBody>{confirmText}</ModalBody>
         <ModalFooter>
-          <Button variant="light" onPress={onCancel}>
+          <AsyncButton variant="light" onPress={onCancel}>
             {closeText}
-          </Button>
-          <Button color="danger" onPress={() => onConfirm()}>
+          </AsyncButton>
+          <AsyncButton color="danger" onPress={() => onConfirm()}>
             {deleteText}
-          </Button>
+          </AsyncButton>
         </ModalFooter>
       </ModalContent>
     </Modal>

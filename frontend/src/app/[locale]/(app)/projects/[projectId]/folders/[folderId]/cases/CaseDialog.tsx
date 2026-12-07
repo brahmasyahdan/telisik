@@ -1,22 +1,13 @@
 'use client';
 import { useState } from 'react';
-import {
-  Button,
-  Input,
-  Textarea,
-  Modal,
-  ModalContent,
-  ModalHeader,
-  ModalBody,
-  ModalFooter,
-  Switch,
-} from '@heroui/react';
+import { Input, Textarea, Modal, ModalContent, ModalHeader, ModalBody, ModalFooter, Switch } from '@heroui/react';
+import AsyncButton from '@/components/AsyncButton';
 import { CasesMessages } from '@/types/case';
 
 type Props = {
   isOpen: boolean;
   onCancel: () => void;
-  onSubmit: (title: string, description: string, createMore: boolean) => void;
+  onSubmit: (title: string, description: string, createMore: boolean) => void | Promise<void>;
   messages: CasesMessages;
 };
 
@@ -48,7 +39,7 @@ export default function CaseDialog({ isOpen, onCancel, onSubmit, messages }: Pro
     });
   };
 
-  const validate = () => {
+  const validate = async () => {
     if (!caseTitle.text) {
       setCaseName({
         text: '',
@@ -59,7 +50,7 @@ export default function CaseDialog({ isOpen, onCancel, onSubmit, messages }: Pro
       return;
     }
 
-    onSubmit(caseTitle.text, caseDescription.text, createMore);
+    await onSubmit(caseTitle.text, caseDescription.text, createMore);
 
     if (!createMore) {
       clear();
@@ -118,9 +109,9 @@ export default function CaseDialog({ isOpen, onCancel, onSubmit, messages }: Pro
           <Switch size="sm" isSelected={createMore} onValueChange={setCreateMore}>
             {messages.createMore}
           </Switch>
-          <Button color="primary" onPress={validate}>
+          <AsyncButton color="primary" onPress={validate}>
             {messages.create}
-          </Button>
+          </AsyncButton>
         </ModalFooter>
       </ModalContent>
     </Modal>

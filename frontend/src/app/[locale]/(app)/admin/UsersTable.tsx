@@ -1,5 +1,6 @@
 import { useState, useMemo } from 'react';
 import {
+  Spinner,
   Button,
   Table,
   TableHeader,
@@ -20,6 +21,8 @@ import type { GlobalRoleType } from '@/types/base';
 import UserAvatar from '@/components/UserAvatar';
 
 type Props = {
+  /** Data sedang dimuat: tampilkan spinner, bukan pesan kosong. */
+  isLoading?: boolean;
   users: UserType[];
   myself: UserType | null;
   onChangeRole: (userEdit: UserType, isAdmin: boolean) => void;
@@ -27,7 +30,14 @@ type Props = {
   messages: AdminMessages;
 };
 
-export default function UsersTable({ users, myself, onChangeRole, openResetDialog, messages }: Props) {
+export default function UsersTable({
+  isLoading = false,
+  users,
+  myself,
+  onChangeRole,
+  openResetDialog,
+  messages,
+}: Props) {
   const headerColumns = [
     { name: messages.avatar, uid: 'avatar', sortable: false },
     { name: messages.id, uid: 'id', sortable: true },
@@ -159,7 +169,12 @@ export default function UsersTable({ users, myself, onChangeRole, openResetDialo
             </TableColumn>
           )}
         </TableHeader>
-        <TableBody emptyContent={messages.noUsersFound} items={sortedItems}>
+        <TableBody
+          isLoading={isLoading}
+          loadingContent={<Spinner />}
+          emptyContent={isLoading ? ' ' : messages.noUsersFound}
+          items={sortedItems}
+        >
           {(item) => (
             <TableRow key={item.id}>
               {(columnKey) => <TableCell>{renderCell(item, columnKey as string)}</TableCell>}

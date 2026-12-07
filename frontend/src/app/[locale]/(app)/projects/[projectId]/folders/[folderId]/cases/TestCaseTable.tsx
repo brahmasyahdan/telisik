@@ -30,6 +30,7 @@ import {
 } from 'lucide-react';
 import { table } from '@heroui/theme';
 import TestCaseFilter from './TestCaseFilter';
+import AsyncButton from '@/components/AsyncButton';
 import { Link, NextUiLinkClasses } from '@/src/i18n/routing';
 import { CaseType, CasesMessages } from '@/types/case';
 import { PriorityMessages, PriorityUidType } from '@/types/priority';
@@ -46,7 +47,7 @@ type Props = {
   cases: CaseType[];
   onCreateCase: () => void;
   onDeleteCase: (caseId: number) => void;
-  onDeleteCases: (caseIds: number[]) => void;
+  onDeleteCases: (caseIds: number[]) => void | Promise<void>;
   onShowImportDialog: () => void;
   onExportCases: (type: string) => void;
   onFilterChange: (query: string, priorities: PriorityUidType[], types: TestTypeUidType[], tag: number[]) => void;
@@ -260,14 +261,14 @@ export default function TestCaseTable({
     onDeleteCase(deleteCaseId);
   };
 
-  const handleDeleteCases = () => {
+  const handleDeleteCases = async () => {
     let deleteCaseIds: number[];
     if (selectedKeys === 'all') {
       deleteCaseIds = sortedItems.map((item) => item.id);
     } else {
       deleteCaseIds = Array.from(selectedKeys).map(Number);
     }
-    onDeleteCases(deleteCaseIds);
+    await onDeleteCases(deleteCaseIds);
     setSelectedKeys(new Set([]));
   };
 
@@ -314,7 +315,7 @@ export default function TestCaseTable({
           <h3 className="font-bold">{messages.testCaseList}</h3>
           <div className="flex items-center">
             {((selectedKeys !== 'all' && selectedKeys.size > 0) || selectedKeys === 'all') && (
-              <Button
+              <AsyncButton
                 startContent={<Trash size={16} />}
                 size="sm"
                 variant="bordered"
@@ -324,7 +325,7 @@ export default function TestCaseTable({
                 onPress={handleDeleteCases}
               >
                 {messages.delete}
-              </Button>
+              </AsyncButton>
             )}
             <Popover placement="bottom" isOpen={showFilter} onOpenChange={(open) => setShowFilter(open)}>
               <Badge
@@ -388,7 +389,7 @@ export default function TestCaseTable({
                 </DropdownItem>
               </DropdownMenu>
             </Dropdown>
-            <Button
+            <AsyncButton
               startContent={<FileUp size={16} />}
               size="sm"
               variant="bordered"
@@ -397,8 +398,8 @@ export default function TestCaseTable({
               onPress={onShowImportDialog}
             >
               {messages.import}
-            </Button>
-            <Button
+            </AsyncButton>
+            <AsyncButton
               startContent={<Plus size={16} />}
               size="sm"
               isDisabled={isDisabled}
@@ -406,7 +407,7 @@ export default function TestCaseTable({
               onPress={onCreateCase}
             >
               {messages.newTestCase}
-            </Button>
+            </AsyncButton>
           </div>
         </div>
       </div>

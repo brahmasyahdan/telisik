@@ -1,8 +1,9 @@
-import { Button, Card, CardBody } from '@heroui/react';
+import { Card, CardBody } from '@heroui/react';
 import { Trash2, Edit2 } from 'lucide-react';
 import UserAvatar from './UserAvatar';
 import RichTextEditor from './RichTextEditor';
 import RichTextView from './RichTextView';
+import AsyncButton from '@/components/AsyncButton';
 import { CommentMessages, CommentType } from '@/types/comment';
 
 type Props = {
@@ -45,7 +46,7 @@ export default function CommentItem({
               </div>
               {comment.can_edit && (
                 <div className="flex gap-2">
-                  <Button
+                  <AsyncButton
                     aria-label="Edit Comment"
                     isIconOnly
                     size="sm"
@@ -54,8 +55,8 @@ export default function CommentItem({
                     isDisabled={isSubmitting}
                   >
                     <Edit2 size={16} />
-                  </Button>
-                  <Button
+                  </AsyncButton>
+                  <AsyncButton
                     aria-label="Delete Comment"
                     isIconOnly
                     size="sm"
@@ -65,7 +66,7 @@ export default function CommentItem({
                     isDisabled={isSubmitting}
                   >
                     <Trash2 size={16} />
-                  </Button>
+                  </AsyncButton>
                 </div>
               )}
             </div>
@@ -73,12 +74,12 @@ export default function CommentItem({
               <div>
                 <RichTextEditor value={editContent} onChange={onEditContentChange} isDisabled={isSubmitting} />
                 <div className="flex gap-2 mt-2">
-                  <Button size="sm" color="primary" onPress={onSave} isLoading={isSubmitting}>
+                  <AsyncButton size="sm" color="primary" onPress={onSave} isLoading={isSubmitting}>
                     {messages.save}
-                  </Button>
-                  <Button size="sm" variant="bordered" onPress={onCancelEdit} isDisabled={isSubmitting}>
+                  </AsyncButton>
+                  <AsyncButton size="sm" variant="bordered" onPress={onCancelEdit} isDisabled={isSubmitting}>
                     {messages.cancel}
-                  </Button>
+                  </AsyncButton>
                 </div>
               </div>
             ) : (

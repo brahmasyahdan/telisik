@@ -1,9 +1,10 @@
 'use client';
 import { useState, useEffect, useContext } from 'react';
-import { addToast, Button } from '@heroui/react';
+import { addToast } from '@heroui/react';
 import { Plus } from 'lucide-react';
 import MembersTable from './MembersTable';
 import AddMemberDialog from './AddMemberDialog';
+import AsyncButton from '@/components/AsyncButton';
 import { fetchMembers, addMember, removeMember, updateMemberRole } from '@/lib/api/projects';
 import { isApiError } from '@/lib/api/client';
 import { MemberType, UserType } from '@/types/user';
@@ -28,14 +29,16 @@ function toastError(error: unknown) {
 
 export default function MembersPage({ projectId, messages }: Props) {
   const context = useContext(TokenContext);
+  const isSignedIn = context.isSignedIn();
   const numericProjectId = Number(projectId);
   const canManage = context.isAdmin() || context.isProjectManager(numericProjectId);
   const [members, setMembers] = useState<MemberType[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
 
   useEffect(() => {
     async function fetchDataEffect() {
-      if (!context.isSignedIn()) {
+      if (!isSignedIn) {
         return;
       }
 
@@ -43,11 +46,13 @@ export default function MembersPage({ projectId, messages }: Props) {
         setMembers(await fetchMembers(numericProjectId));
       } catch (error: unknown) {
         logError('Error fetching members:', error);
+      } finally {
+        setIsLoading(false);
       }
     }
 
     fetchDataEffect();
-  }, [context, numericProjectId]);
+  }, [isSignedIn, numericProjectId]);
 
   const handleAddMember = async (userAdded: UserType, role: MemberRoleUid = 'reporter') => {
     try {
@@ -104,7 +109,7 @@ export default function MembersPage({ projectId, messages }: Props) {
     <div className="container mx-auto max-w-3xl pt-6 px-4 sm:px-6 flex-grow">
       <div className="w-full p-3 flex items-center justify-between">
         <h3 className="font-bold">{messages.memberManagement}</h3>
-        <Button
+        <AsyncButton
           startContent={<Plus size={16} />}
           size="sm"
           color="primary"
@@ -112,10 +117,11 @@ export default function MembersPage({ projectId, messages }: Props) {
           onPress={() => setIsDialogOpen(true)}
         >
           {messages.addMember}
-        </Button>
+        </AsyncButton>
       </div>
 
       <MembersTable
+        isLoading={isLoading}
         members={members}
         isDisabled={!canManage}
         onChangeRole={handleChangeRole}

@@ -6,7 +6,9 @@ import TestCaseTable from './TestCaseTable';
 import CaseDialog from './CaseDialog';
 import CaseMoveDialog from './CaseMoveDialog';
 import CaseImportDialog from './CaseImportDialog';
+import { startNavigationProgress } from '@/utils/navigationProgress';
 import DeleteConfirmDialog from '@/components/DeleteConfirmDialog';
+import PageLoading from '@/components/PageLoading';
 import { TokenContext } from '@/utils/TokenProvider';
 import { bulkCases, createCase, duplicateCase, exportCases, fetchFolderCases } from '@/lib/api/cases';
 import { CaseType, CasesMessages } from '@/types/case';
@@ -43,6 +45,8 @@ export default function CasesPane({
   locale,
 }: Props) {
   const [cases, setCases] = useState<CaseType[]>([]);
+  // Hanya muatan pertama yang menampilkan spinner; perubahan filter mempertahankan daftar lama.
+  const [isLoading, setIsLoading] = useState(true);
   const [isCaseDialogOpen, setIsCaseDialogOpen] = useState(false);
   const [searchFilter, setSearchFilter] = useState('');
   const [priorityFilter, setPriorityFilter] = useState<PriorityUidType[]>([]);
@@ -52,6 +56,7 @@ export default function CasesPane({
   const [deleteCaseIds, setDeleteCaseIds] = useState<number[]>([]);
 
   const context = useContext(TokenContext);
+  const isSignedIn = context.isSignedIn();
   const router = useRouter();
   const searchParams = useSearchParams();
   const isDeveloper = context.isProjectDeveloper(Number(projectId));
@@ -71,11 +76,13 @@ export default function CasesPane({
     setOrDelete('type', (updates.type ?? []).join(','));
     setOrDelete('tag', (updates.tag ?? []).join(','));
 
-    router.push(`${window.location.pathname}?${currentParams.toString()}`, { scroll: false });
+    const target = `${window.location.pathname}?${currentParams.toString()}`;
+    startNavigationProgress(target);
+    router.push(target, { scroll: false });
   };
 
   const refreshCases = useCallback(async () => {
-    if (!context.isSignedIn()) return;
+    if (!isSignedIn) return;
 
     const searchParam = searchParams.get('search') || '';
     const priorityParam = parseUidParam(searchParams.get('priority'), priorities);
@@ -98,8 +105,10 @@ export default function CasesPane({
       setCases(res.data);
     } catch (error: unknown) {
       logError('Error fetching cases:', error);
+    } finally {
+      setIsLoading(false);
     }
-  }, [context, folderId, searchParams]);
+  }, [isSignedIn, folderId, searchParams]);
 
   useEffect(() => {
     refreshCases();
@@ -211,6 +220,10 @@ export default function CasesPane({
     setIsImportDialogOpen(false);
     addToast({ title: 'Success', color: 'success', description: `${messages.casesImported}: ${imported}` });
   };
+
+  if (isLoading) {
+    return <PageLoading />;
+  }
 
   return (
     <>

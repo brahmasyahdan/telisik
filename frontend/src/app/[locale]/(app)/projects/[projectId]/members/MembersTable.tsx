@@ -1,5 +1,6 @@
 import { useState, useMemo, ReactNode } from 'react';
 import {
+  Spinner,
   Button,
   Table,
   TableHeader,
@@ -14,6 +15,7 @@ import {
   DropdownItem,
 } from '@heroui/react';
 import { ChevronDown } from 'lucide-react';
+import AsyncButton from '@/components/AsyncButton';
 import { MemberType } from '@/types/user';
 import type { MemberRoleUid } from '@/types/base';
 import { memberRoles } from '@/config/selection';
@@ -21,6 +23,8 @@ import { MembersMessages } from '@/types/member';
 import UserAvatar from '@/components/UserAvatar';
 
 type Props = {
+  /** Data sedang dimuat: tampilkan spinner, bukan pesan kosong. */
+  isLoading?: boolean;
   members: MemberType[];
   isDisabled: boolean;
   onChangeRole: (member: MemberType, role: MemberRoleUid) => void;
@@ -28,7 +32,14 @@ type Props = {
   messages: MembersMessages;
 };
 
-export default function MembersTable({ members, isDisabled, onChangeRole, onDeleteMember, messages }: Props) {
+export default function MembersTable({
+  isLoading = false,
+  members,
+  isDisabled,
+  onChangeRole,
+  onDeleteMember,
+  messages,
+}: Props) {
   const headerColumns = [
     { name: messages.avatar, uid: 'avatar' },
     { name: messages.email, uid: 'email', sortable: true },
@@ -98,7 +109,7 @@ export default function MembersTable({ members, isDisabled, onChangeRole, onDele
         );
       case 'delete':
         return (
-          <Button
+          <AsyncButton
             size="sm"
             isDisabled={isDisabled || isOwner}
             color="danger"
@@ -106,7 +117,7 @@ export default function MembersTable({ members, isDisabled, onChangeRole, onDele
             onPress={() => onDeleteMember(member.id)}
           >
             {messages.deleteMember}
-          </Button>
+          </AsyncButton>
         );
       default:
         return null;
@@ -152,7 +163,12 @@ export default function MembersTable({ members, isDisabled, onChangeRole, onDele
             </TableColumn>
           )}
         </TableHeader>
-        <TableBody emptyContent={messages.noMembersFound} items={sortedItems}>
+        <TableBody
+          isLoading={isLoading}
+          loadingContent={<Spinner />}
+          emptyContent={isLoading ? ' ' : messages.noMembersFound}
+          items={sortedItems}
+        >
           {(item) => (
             <TableRow key={item.id}>
               {(columnKey) => <TableCell>{renderCell(item, columnKey as string) as ReactNode}</TableCell>}

@@ -10,6 +10,7 @@ import {
   addToast,
 } from '@heroui/react';
 import { SearchIcon, ChevronDown, Circle } from 'lucide-react';
+import AsyncButton from '@/components/AsyncButton';
 import { PriorityMessages, PriorityUidType } from '@/types/priority';
 import { TestTypeMessages, TestTypeUidType } from '@/types/testType';
 import { CasesMessages } from '@/types/case';
@@ -220,12 +221,12 @@ export default function TestCaseFilter({
         </Dropdown>
       </div>
       <div className="flex justify-end">
-        <Button className="me-2" size="sm" variant="light" onPress={handleClearFilter}>
+        <AsyncButton className="me-2" size="sm" variant="light" onPress={handleClearFilter}>
           {messages.clearAll}
-        </Button>
-        <Button size="sm" variant="solid" color="primary" onPress={handleApplyFilter}>
+        </AsyncButton>
+        <AsyncButton size="sm" variant="solid" color="primary" onPress={handleApplyFilter}>
           {messages.apply}
-        </Button>
+        </AsyncButton>
       </div>
     </div>
   );

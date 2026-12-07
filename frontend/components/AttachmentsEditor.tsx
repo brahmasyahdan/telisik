@@ -1,7 +1,6 @@
 'use client';
 import {
   Image,
-  Button,
   Tooltip,
   Card,
   CardBody,
@@ -14,6 +13,7 @@ import {
 } from '@heroui/react';
 import { Trash, ArrowDownToLine, ArrowUpFromLine, FileText } from 'lucide-react';
 import { useState } from 'react';
+import AsyncButton from '@/components/AsyncButton';
 import type { ApiAttachment } from '@/types/api';
 import { AttachmentsEditorMessages } from '@/types/attachment';
 import { openAttachment } from '@/lib/api/attachments';
@@ -86,7 +86,7 @@ export default function AttachmentsEditor({
                   {label(image)}
                 </p>
                 <Tooltip content={messages.delete}>
-                  <Button
+                  <AsyncButton
                     isIconOnly
                     size="sm"
                     isDisabled={isDisabled}
@@ -95,7 +95,7 @@ export default function AttachmentsEditor({
                     onPress={() => onDelete(image.id)}
                   >
                     <Trash size={16} />
-                  </Button>
+                  </AsyncButton>
                 </Tooltip>
               </div>
             </CardBody>
@@ -116,7 +116,7 @@ export default function AttachmentsEditor({
               </div>
               <div className="flex shrink-0">
                 <Tooltip content={messages.download}>
-                  <Button
+                  <AsyncButton
                     isIconOnly
                     size="sm"
                     className="bg-transparent rounded-full"
@@ -124,10 +124,10 @@ export default function AttachmentsEditor({
                     onPress={() => download(file)}
                   >
                     <ArrowDownToLine size={16} />
-                  </Button>
+                  </AsyncButton>
                 </Tooltip>
                 <Tooltip content={messages.delete}>
-                  <Button
+                  <AsyncButton
                     isIconOnly
                     size="sm"
                     isDisabled={isDisabled}
@@ -136,7 +136,7 @@ export default function AttachmentsEditor({
                     onPress={() => onDelete(file.id)}
                   >
                     <Trash size={16} />
-                  </Button>
+                  </AsyncButton>
                 </Tooltip>
               </div>
             </div>
@@ -206,12 +206,16 @@ export default function AttachmentsEditor({
                 />
               </ModalBody>
               <ModalFooter>
-                <Button variant="light" onPress={() => setPreview(null)}>
+                <AsyncButton variant="light" onPress={() => setPreview(null)}>
                   {messages.close}
-                </Button>
-                <Button color="primary" startContent={<ArrowDownToLine size={16} />} onPress={() => download(preview)}>
+                </AsyncButton>
+                <AsyncButton
+                  color="primary"
+                  startContent={<ArrowDownToLine size={16} />}
+                  onPress={() => download(preview)}
+                >
                   {messages.download}
-                </Button>
+                </AsyncButton>
               </ModalFooter>
             </>
           )}

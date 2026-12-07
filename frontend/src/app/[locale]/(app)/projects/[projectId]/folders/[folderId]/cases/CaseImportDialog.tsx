@@ -1,7 +1,8 @@
 'use client';
 import { useState, ChangeEvent, DragEvent } from 'react';
-import { Button, Modal, ModalContent, ModalHeader, ModalBody, ModalFooter, Spinner, Alert } from '@heroui/react';
+import { Modal, ModalContent, ModalHeader, ModalBody, ModalFooter, Spinner, Alert } from '@heroui/react';
 import { ArrowUpFromLine } from 'lucide-react';
+import AsyncButton from '@/components/AsyncButton';
 import { CasesMessages } from '@/types/case';
 import { downloadCsvTemplate, importCasesCsv } from '@/lib/api/cases';
 import { isApiError } from '@/lib/api/client';
@@ -139,9 +140,9 @@ export default function CaseImportDialog({ isOpen, folderId, isDisabled, onImpor
             <Spinner />
           ) : (
             <>
-              <Button variant="light" size="sm" onPress={onCloseDialog}>
+              <AsyncButton variant="light" size="sm" onPress={onCloseDialog}>
                 {messages.close}
-              </Button>
+              </AsyncButton>
             </>
           )}
         </ModalFooter>

@@ -2,7 +2,6 @@
 import { useEffect, useState } from 'react';
 import {
   Alert,
-  Button,
   Card,
   CardBody,
   CardHeader,
@@ -25,6 +24,7 @@ import {
   isJiraFormDirty,
   toJiraPayload,
 } from './jiraForm';
+import AsyncButton from '@/components/AsyncButton';
 import DeleteConfirmDialog from '@/components/DeleteConfirmDialog';
 import { fetchJiraConnection, saveJiraConnection, testJiraConnection } from '@/lib/api/integrations';
 import { isApiError } from '@/lib/api/client';
@@ -258,9 +258,15 @@ export default function JiraIntegrationSettings({ projectId, messages, severityM
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <Button size="sm" variant="bordered" startContent={<Plug size={16} />} isLoading={isTesting} onPress={onTest}>
+          <AsyncButton
+            size="sm"
+            variant="bordered"
+            startContent={<Plug size={16} />}
+            isLoading={isTesting}
+            onPress={onTest}
+          >
             {messages.testConnection}
-          </Button>
+          </AsyncButton>
         </div>
         {testResult && (
           <Alert
@@ -328,7 +334,7 @@ export default function JiraIntegrationSettings({ projectId, messages, severityM
                   <SelectItem key={status.uid}>{statusMessages[status.uid]}</SelectItem>
                 ))}
               </Select>
-              <Button
+              <AsyncButton
                 isIconOnly
                 size="sm"
                 variant="light"
@@ -341,7 +347,7 @@ export default function JiraIntegrationSettings({ projectId, messages, severityM
                 }
               >
                 <Trash size={16} />
-              </Button>
+              </AsyncButton>
             </div>
           ))}
           <Suggestions
@@ -351,18 +357,18 @@ export default function JiraIntegrationSettings({ projectId, messages, severityM
             )}
             onPick={(value) => update('status_map', [...form.status_map, { external: value, status: 'open' }])}
           />
-          <Button
+          <AsyncButton
             size="sm"
             variant="light"
             startContent={<Plus size={16} />}
             onPress={() => update('status_map', [...form.status_map, { external: '', status: 'open' }])}
           >
             {messages.addRow}
-          </Button>
+          </AsyncButton>
         </div>
 
         <div className="flex justify-end">
-          <Button
+          <AsyncButton
             size="sm"
             color="primary"
             startContent={<Save size={16} />}
@@ -371,7 +377,7 @@ export default function JiraIntegrationSettings({ projectId, messages, severityM
             onPress={() => onSave()}
           >
             {messages.save}
-          </Button>
+          </AsyncButton>
         </div>
 
         <Divider />
@@ -386,7 +392,7 @@ export default function JiraIntegrationSettings({ projectId, messages, severityM
                 label={messages.webhookUrl}
                 value={connection.webhook_url}
                 endContent={
-                  <Button
+                  <AsyncButton
                     isIconOnly
                     size="sm"
                     variant="light"
@@ -394,7 +400,7 @@ export default function JiraIntegrationSettings({ projectId, messages, severityM
                     onPress={() => copy(connection.webhook_url)}
                   >
                     <Copy size={14} />
-                  </Button>
+                  </AsyncButton>
                 }
               />
               <Input
@@ -405,7 +411,7 @@ export default function JiraIntegrationSettings({ projectId, messages, severityM
                 value={connection.webhook_secret ?? ''}
                 endContent={
                   <div className="flex">
-                    <Button
+                    <AsyncButton
                       isIconOnly
                       size="sm"
                       variant="light"
@@ -413,8 +419,8 @@ export default function JiraIntegrationSettings({ projectId, messages, severityM
                       onPress={() => setShowSecret(!showSecret)}
                     >
                       {showSecret ? <EyeOff size={14} /> : <Eye size={14} />}
-                    </Button>
-                    <Button
+                    </AsyncButton>
+                    <AsyncButton
                       isIconOnly
                       size="sm"
                       variant="light"
@@ -422,11 +428,11 @@ export default function JiraIntegrationSettings({ projectId, messages, severityM
                       onPress={() => copy(connection.webhook_secret)}
                     >
                       <Copy size={14} />
-                    </Button>
+                    </AsyncButton>
                   </div>
                 }
               />
-              <Button
+              <AsyncButton
                 size="sm"
                 variant="light"
                 color="warning"
@@ -434,7 +440,7 @@ export default function JiraIntegrationSettings({ projectId, messages, severityM
                 onPress={() => setIsRegenerateOpen(true)}
               >
                 {messages.regenerateSecret}
-              </Button>
+              </AsyncButton>
             </>
           ) : (
             <p className="text-xs text-default-500">{messages.saveFirstForWebhook}</p>

@@ -1,7 +1,8 @@
 'use client';
 import { useState, useEffect, useContext } from 'react';
-import { Button, Input, Modal, ModalContent, ModalHeader, ModalBody, ModalFooter } from '@heroui/react';
+import { Input, Modal, ModalContent, ModalHeader, ModalBody, ModalFooter } from '@heroui/react';
 import CandidatesTable from './CandidatesTable';
+import AsyncButton from '@/components/AsyncButton';
 import { TokenContext } from '@/utils/TokenProvider';
 import { UserType } from '@/types/user';
 import { searchMemberCandidates } from '@/lib/api/projects';
@@ -18,6 +19,7 @@ type Props = {
 
 export default function AddMemberDialog({ isOpen, projectId, onCancel, onAddMember, messages }: Props) {
   const context = useContext(TokenContext);
+  const isSignedIn = context.isSignedIn();
   const [searchText, setSearchText] = useState('');
   const [candidates, setCandidates] = useState<UserType[]>([]);
   const [debouncedSearch, setDebouncedSearch] = useState('');
@@ -34,7 +36,7 @@ export default function AddMemberDialog({ isOpen, projectId, onCancel, onAddMemb
         return;
       }
 
-      if (!context.isSignedIn()) {
+      if (!isSignedIn) {
         return;
       }
 
@@ -46,7 +48,7 @@ export default function AddMemberDialog({ isOpen, projectId, onCancel, onAddMemb
     }
 
     fetchDataEffect();
-  }, [context, projectId, debouncedSearch]);
+  }, [isSignedIn, projectId, debouncedSearch]);
 
   const handleExit = () => {
     setSearchText('');
@@ -81,9 +83,9 @@ export default function AddMemberDialog({ isOpen, projectId, onCancel, onAddMemb
           <CandidatesTable candidates={candidates} onAddPress={handleAdd} messages={messages} />
         </ModalBody>
         <ModalFooter>
-          <Button variant="light" onPress={handleExit}>
+          <AsyncButton variant="light" onPress={handleExit}>
             {messages.close}
-          </Button>
+          </AsyncButton>
         </ModalFooter>
       </ModalContent>
     </Modal>

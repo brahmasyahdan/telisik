@@ -1,7 +1,8 @@
 'use client';
 import { FormEvent, useEffect, useState } from 'react';
-import { Button, Input, Select, SelectItem } from '@heroui/react';
+import { Input, Select, SelectItem } from '@heroui/react';
 import { Search } from 'lucide-react';
+import AsyncButton from '@/components/AsyncButton';
 import { usePathname, useRouter } from '@/src/i18n/routing';
 import { bugSeverities, bugStatuses } from '@/config/selection';
 import type { PublicBugQuery, PublicBugSort } from '@/types/api';
@@ -129,9 +130,9 @@ export default function PublicBugFilters({ query, messages, severityMessages, st
           ))}
         </Select>
         {hasFilter && (
-          <Button size="sm" variant="light" onPress={() => router.push(pathname, { scroll: false })}>
+          <AsyncButton size="sm" variant="light" onPress={() => router.push(pathname, { scroll: false })}>
             {messages.reset}
-          </Button>
+          </AsyncButton>
         )}
       </div>
     </div>

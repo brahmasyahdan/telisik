@@ -3,8 +3,9 @@ import { useEffect } from 'react';
 import { EditorContent, useEditor, type Editor } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import Placeholder from '@tiptap/extension-placeholder';
-import { Button, Tooltip, cn } from '@heroui/react';
+import { Tooltip, cn } from '@heroui/react';
 import { Bold, Italic, Strikethrough, Code, List, ListOrdered, Quote, Heading2, Undo, Redo } from 'lucide-react';
+import AsyncButton from '@/components/AsyncButton';
 
 type Props = {
   /** HTML awal (sudah disanitasi server). */
@@ -131,7 +132,7 @@ function Toolbar({ editor }: { editor: Editor }) {
     <div className="flex flex-wrap gap-0.5 border-b border-default-200 px-1 py-0.5">
       {items.map((item) => (
         <Tooltip key={item.key} content={item.key} delay={600}>
-          <Button
+          <AsyncButton
             isIconOnly
             size="sm"
             variant={item.active && editor.isActive(item.active) ? 'flat' : 'light'}
@@ -140,7 +141,7 @@ function Toolbar({ editor }: { editor: Editor }) {
             className="h-7 w-7 min-w-7"
           >
             {item.icon}
-          </Button>
+          </AsyncButton>
         </Tooltip>
       ))}
     </div>

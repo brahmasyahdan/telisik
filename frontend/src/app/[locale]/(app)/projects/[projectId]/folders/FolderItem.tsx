@@ -1,9 +1,9 @@
-import { Button } from '@heroui/react';
 import { ChevronDown, ChevronRight, Folder, Plus } from 'lucide-react';
 import { NodeApi } from 'react-arborist';
 import { useContext } from 'react';
 import { useSearchParams } from 'next/navigation';
 import FolderEditMenu from './FolderEditMenu';
+import AsyncButton from '@/components/AsyncButton';
 
 import { FolderType, FoldersMessages, TreeNodeData } from '@/types/folder';
 import { useRouter } from '@/src/i18n/routing';
@@ -42,19 +42,19 @@ export default function FolderItem({
 
   const toggleButton =
     node.data.children && node.data.children.length > 0 ? (
-      <Button
+      <AsyncButton
         size="sm"
         className="bg-transparent rounded-full h-6 w-6 min-w-4"
         isIconOnly
         onPress={() => node.toggle()}
       >
         {node.isOpen ? <ChevronDown size={20} color="#F7C24E" /> : <ChevronRight size={20} color="#F7C24E" />}
-      </Button>
+      </AsyncButton>
     ) : null;
 
   const actions = (
     <>
-      <Button
+      <AsyncButton
         size="sm"
         isIconOnly
         className="bg-transparent rounded-full"
@@ -62,7 +62,7 @@ export default function FolderItem({
         onPress={() => openDialogForCreate(node.data.folderData.id)}
       >
         <Plus size={16} />
-      </Button>
+      </AsyncButton>
       <FolderEditMenu
         folder={node.data.folderData}
         isDisabled={!context.isProjectDeveloper(Number(projectId))}

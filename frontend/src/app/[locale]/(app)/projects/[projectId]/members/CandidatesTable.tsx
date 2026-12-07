@@ -1,5 +1,6 @@
 import { useMemo, useCallback } from 'react';
-import { Button, Table, TableHeader, TableColumn, TableBody, TableRow, TableCell } from '@heroui/react';
+import { Table, TableHeader, TableColumn, TableBody, TableRow, TableCell } from '@heroui/react';
+import AsyncButton from '@/components/AsyncButton';
 import { UserType } from '@/types/user';
 import { MembersMessages } from '@/types/member';
 import UserAvatar from '@/components/UserAvatar';
@@ -31,9 +32,9 @@ export default function MembersTable({ candidates, onAddPress, messages }: Props
           return candidate.name;
         case 'add':
           return (
-            <Button color="primary" variant="faded" size="sm" onPress={() => onAddPress(candidate)}>
+            <AsyncButton color="primary" variant="faded" size="sm" onPress={() => onAddPress(candidate)}>
               {messages.add}
-            </Button>
+            </AsyncButton>
           );
         default:
           return cellValue as React.ReactNode;

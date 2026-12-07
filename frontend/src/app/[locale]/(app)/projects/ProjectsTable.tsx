@@ -1,5 +1,14 @@
 import { useState, useMemo, useCallback, ReactNode } from 'react';
-import { Table, TableHeader, TableColumn, TableBody, TableRow, TableCell, SortDescriptor } from '@heroui/react';
+import {
+  Spinner,
+  Table,
+  TableHeader,
+  TableColumn,
+  TableBody,
+  TableRow,
+  TableCell,
+  SortDescriptor,
+} from '@heroui/react';
 import dayjs from 'dayjs';
 import { Link, NextUiLinkClasses } from '@/src/i18n/routing';
 import { ProjectType, ProjectsMessages } from '@/types/project';
@@ -7,12 +16,14 @@ import PublicityChip from '@/components/PublicityChip';
 import { LocaleCodeType } from '@/types/locale';
 
 type Props = {
+  /** Data sedang dimuat: tampilkan spinner, bukan pesan kosong. */
+  isLoading?: boolean;
   projects: ProjectType[];
   messages: ProjectsMessages;
   locale: LocaleCodeType;
 };
 
-export default function ProjectsTable({ projects, messages, locale }: Props) {
+export default function ProjectsTable({ isLoading = false, projects, messages, locale }: Props) {
   const headerColumns = [
     { name: messages.id, uid: 'id', sortable: true },
     { name: messages.publicity, uid: 'is_public', sortable: true },
@@ -120,7 +131,12 @@ export default function ProjectsTable({ projects, messages, locale }: Props) {
             </TableColumn>
           )}
         </TableHeader>
-        <TableBody emptyContent={messages.noProjectsFound} items={sortedItems}>
+        <TableBody
+          isLoading={isLoading}
+          loadingContent={<Spinner />}
+          emptyContent={isLoading ? ' ' : messages.noProjectsFound}
+          items={sortedItems}
+        >
           {(item) => (
             <TableRow key={item.id}>
               {(columnKey) => <TableCell>{renderCell(item, columnKey as string)}</TableCell>}

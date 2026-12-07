@@ -2,7 +2,6 @@
 import { useContext, useEffect, useState } from 'react';
 import {
   addToast,
-  Button,
   Checkbox,
   CheckboxGroup,
   Chip,
@@ -18,6 +17,7 @@ import {
   Textarea,
 } from '@heroui/react';
 import { Pencil, Plus, Trash2 } from 'lucide-react';
+import AsyncButton from '@/components/AsyncButton';
 import DeleteConfirmDialog from '@/components/DeleteConfirmDialog';
 import { TokenContext } from '@/utils/TokenProvider';
 import { isApiError } from '@/lib/api/client';
@@ -48,6 +48,7 @@ type TemplateForm = { id?: number; name: string; is_default: boolean; field_ids:
 /** Pengelolaan custom field & template test case (Developer+). */
 export default function CaseTemplatesManager({ projectId, messages }: Props) {
   const context = useContext(TokenContext);
+  const isSignedIn = context.isSignedIn();
   const canEdit = context.isProjectDeveloper(Number(projectId));
   const [fields, setFields] = useState<ApiCustomField[]>([]);
   const [templates, setTemplates] = useState<ApiCaseTemplate[]>([]);
@@ -72,10 +73,10 @@ export default function CaseTemplatesManager({ projectId, messages }: Props) {
   };
 
   useEffect(() => {
-    if (!context.isSignedIn()) return;
+    if (!isSignedIn) return;
     reload().catch((error) => logError('Error fetching templates', error));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [context, projectId]);
+  }, [isSignedIn, projectId]);
 
   const handleError = (error: unknown) => {
     logError('Error saving template settings', error);
@@ -159,7 +160,7 @@ export default function CaseTemplatesManager({ projectId, messages }: Props) {
       <section>
         <div className="flex items-center justify-between mb-2">
           <h4 className="font-semibold">{messages.customFields}</h4>
-          <Button
+          <AsyncButton
             size="sm"
             variant="bordered"
             startContent={<Plus size={16} />}
@@ -170,7 +171,7 @@ export default function CaseTemplatesManager({ projectId, messages }: Props) {
             }}
           >
             {messages.addField}
-          </Button>
+          </AsyncButton>
         </div>
         {fields.length === 0 ? (
           <p className="text-sm text-neutral-500">{messages.noFields}</p>
@@ -193,7 +194,7 @@ export default function CaseTemplatesManager({ projectId, messages }: Props) {
                   </div>
                 </div>
                 <div className="flex shrink-0">
-                  <Button
+                  <AsyncButton
                     isIconOnly
                     size="sm"
                     variant="light"
@@ -211,8 +212,8 @@ export default function CaseTemplatesManager({ projectId, messages }: Props) {
                     }}
                   >
                     <Pencil size={16} />
-                  </Button>
-                  <Button
+                  </AsyncButton>
+                  <AsyncButton
                     isIconOnly
                     size="sm"
                     variant="light"
@@ -222,7 +223,7 @@ export default function CaseTemplatesManager({ projectId, messages }: Props) {
                     onPress={() => setPendingDelete({ kind: 'field', id: field.id })}
                   >
                     <Trash2 size={16} />
-                  </Button>
+                  </AsyncButton>
                 </div>
               </li>
             ))}
@@ -233,7 +234,7 @@ export default function CaseTemplatesManager({ projectId, messages }: Props) {
       <section>
         <div className="flex items-center justify-between mb-2">
           <h4 className="font-semibold">{messages.caseTemplates}</h4>
-          <Button
+          <AsyncButton
             size="sm"
             variant="bordered"
             startContent={<Plus size={16} />}
@@ -244,7 +245,7 @@ export default function CaseTemplatesManager({ projectId, messages }: Props) {
             }}
           >
             {messages.addTemplate}
-          </Button>
+          </AsyncButton>
         </div>
         {templates.length === 0 ? (
           <p className="text-sm text-neutral-500">{messages.noTemplates}</p>
@@ -273,7 +274,7 @@ export default function CaseTemplatesManager({ projectId, messages }: Props) {
                   </div>
                 </div>
                 <div className="flex shrink-0">
-                  <Button
+                  <AsyncButton
                     isIconOnly
                     size="sm"
                     variant="light"
@@ -290,8 +291,8 @@ export default function CaseTemplatesManager({ projectId, messages }: Props) {
                     }}
                   >
                     <Pencil size={16} />
-                  </Button>
-                  <Button
+                  </AsyncButton>
+                  <AsyncButton
                     isIconOnly
                     size="sm"
                     variant="light"
@@ -301,7 +302,7 @@ export default function CaseTemplatesManager({ projectId, messages }: Props) {
                     onPress={() => setPendingDelete({ kind: 'template', id: template.id })}
                   >
                     <Trash2 size={16} />
-                  </Button>
+                  </AsyncButton>
                 </div>
               </li>
             ))}
@@ -354,12 +355,12 @@ export default function CaseTemplatesManager({ projectId, messages }: Props) {
                 </Switch>
               </ModalBody>
               <ModalFooter>
-                <Button variant="light" onPress={() => setFieldForm(null)}>
+                <AsyncButton variant="light" onPress={() => setFieldForm(null)}>
                   {messages.cancel}
-                </Button>
-                <Button color="primary" onPress={saveField} isDisabled={!fieldForm.label.trim()}>
+                </AsyncButton>
+                <AsyncButton color="primary" onPress={saveField} isDisabled={!fieldForm.label.trim()}>
                   {messages.save}
-                </Button>
+                </AsyncButton>
               </ModalFooter>
             </>
           )}
@@ -399,12 +400,12 @@ export default function CaseTemplatesManager({ projectId, messages }: Props) {
                 {fields.length === 0 && <p className="text-sm text-neutral-500">{messages.noFields}</p>}
               </ModalBody>
               <ModalFooter>
-                <Button variant="light" onPress={() => setTemplateForm(null)}>
+                <AsyncButton variant="light" onPress={() => setTemplateForm(null)}>
                   {messages.cancel}
-                </Button>
-                <Button color="primary" onPress={saveTemplate} isDisabled={!templateForm.name.trim()}>
+                </AsyncButton>
+                <AsyncButton color="primary" onPress={saveTemplate} isDisabled={!templateForm.name.trim()}>
                   {messages.save}
-                </Button>
+                </AsyncButton>
               </ModalFooter>
             </>
           )}

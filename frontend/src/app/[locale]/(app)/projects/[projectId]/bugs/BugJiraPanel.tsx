@@ -3,7 +3,6 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Autocomplete,
   AutocompleteItem,
-  Button,
   Card,
   CardBody,
   Checkbox,
@@ -21,6 +20,7 @@ import {
 } from '@heroui/react';
 import { ExternalLink, RotateCw, Send, Unlink } from 'lucide-react';
 import dayjs from 'dayjs';
+import AsyncButton from '@/components/AsyncButton';
 import DeleteConfirmDialog from '@/components/DeleteConfirmDialog';
 import {
   deleteExternalLink,
@@ -123,7 +123,7 @@ export default function BugJiraPanel({ projectId, bugId, attachmentsCount, canRe
         <div className="flex items-center justify-between gap-2">
           <h4 className="text-sm font-semibold">{messages.jira}</h4>
           {tracker?.enabled && canReport && (
-            <Button
+            <AsyncButton
               size="sm"
               color="primary"
               variant="flat"
@@ -131,7 +131,7 @@ export default function BugJiraPanel({ projectId, bugId, attachmentsCount, canRe
               onPress={() => setIsDialogOpen(true)}
             >
               {messages.sendToJira}
-            </Button>
+            </AsyncButton>
           )}
         </div>
 
@@ -188,13 +188,18 @@ export default function BugJiraPanel({ projectId, bugId, attachmentsCount, canRe
               </span>
               <div className="flex gap-1">
                 {link.sync_state === 'failed' && canReport && (
-                  <Button size="sm" variant="light" startContent={<RotateCw size={12} />} onPress={() => onRetry(link)}>
+                  <AsyncButton
+                    size="sm"
+                    variant="light"
+                    startContent={<RotateCw size={12} />}
+                    onPress={() => onRetry(link)}
+                  >
                     {messages.retry}
-                  </Button>
+                  </AsyncButton>
                 )}
                 {canManage && link.sync_state !== 'pending' && (
                   <Tooltip content={messages.unlink}>
-                    <Button
+                    <AsyncButton
                       isIconOnly
                       size="sm"
                       variant="light"
@@ -202,7 +207,7 @@ export default function BugJiraPanel({ projectId, bugId, attachmentsCount, canRe
                       onPress={() => setUnlinkTarget(link)}
                     >
                       <Unlink size={12} />
-                    </Button>
+                    </AsyncButton>
                   </Tooltip>
                 )}
               </div>
@@ -378,10 +383,10 @@ function SendToJiraDialog({
           {error && <p className="text-sm text-danger">{error}</p>}
         </ModalBody>
         <ModalFooter>
-          <Button variant="light" onPress={onClose}>
+          <AsyncButton variant="light" onPress={onClose}>
             {messages.cancel}
-          </Button>
-          <Button
+          </AsyncButton>
+          <AsyncButton
             color="primary"
             startContent={<Send size={14} />}
             isLoading={isSending}
@@ -389,7 +394,7 @@ function SendToJiraDialog({
             onPress={onSubmit}
           >
             {messages.send}
-          </Button>
+          </AsyncButton>
         </ModalFooter>
       </ModalContent>
     </Modal>

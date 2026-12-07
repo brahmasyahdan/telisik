@@ -1,8 +1,9 @@
 'use client';
 import { useEffect, useState, useContext } from 'react';
-import { Button, Spinner, addToast } from '@heroui/react';
+import { Spinner, addToast } from '@heroui/react';
 import CommentItem from './CommentItem';
 import RichTextEditor from './RichTextEditor';
+import AsyncButton from '@/components/AsyncButton';
 import { TokenContext } from '@/utils/TokenProvider';
 import { fetchComments, createComment, updateComment, deleteComment, CommentableType } from '@/lib/api/comments';
 import { logError } from '@/utils/errorHandler';
@@ -22,6 +23,7 @@ function isBlank(html: string) {
 
 export default function Comments({ projectId, commentableType, commentableId, messages }: Props) {
   const context = useContext(TokenContext);
+  const isSignedIn = context.isSignedIn();
   const [comments, setComments] = useState<CommentType[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [newComment, setNewComment] = useState('');
@@ -31,7 +33,7 @@ export default function Comments({ projectId, commentableType, commentableId, me
 
   useEffect(() => {
     async function loadComments() {
-      if (!commentableId || !context.isSignedIn()) return;
+      if (!commentableId || !isSignedIn) return;
 
       setIsLoading(true);
       try {
@@ -44,7 +46,7 @@ export default function Comments({ projectId, commentableType, commentableId, me
     }
 
     loadComments();
-  }, [commentableType, commentableId, context]);
+  }, [commentableType, commentableId, isSignedIn]);
 
   const notify = (ok: boolean, description: string) =>
     addToast({ title: ok ? 'Success' : 'Error', color: ok ? 'success' : 'danger', description });
@@ -157,7 +159,7 @@ export default function Comments({ projectId, commentableType, commentableId, me
             isDisabled={isSubmitting}
             aria-label={messages.addComment}
           />
-          <Button
+          <AsyncButton
             color="primary"
             size="sm"
             className="mt-2"
@@ -166,7 +168,7 @@ export default function Comments({ projectId, commentableType, commentableId, me
             isDisabled={isBlank(newComment)}
           >
             {messages.addComment}
-          </Button>
+          </AsyncButton>
         </div>
       )}
     </div>

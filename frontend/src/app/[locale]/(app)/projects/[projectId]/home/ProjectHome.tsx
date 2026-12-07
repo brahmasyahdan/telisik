@@ -13,6 +13,7 @@ import { fetchProject } from '@/lib/api/projects';
 import { fetchDashboard } from '@/lib/api/runs';
 import { title, subtitle } from '@/components/primitives';
 import RunProgressBar from '@/components/RunProgressBar';
+import PageLoading from '@/components/PageLoading';
 import { Link, NextUiLinkClasses } from '@/src/i18n/routing';
 import { bugSeverities, testRunCaseStatus } from '@/config/selection';
 import { TestRunCaseStatusMessages } from '@/types/status';
@@ -45,6 +46,7 @@ export function ProjectHome({
   const { theme } = useTheme();
   const [project, setProject] = useState<ApiProject | null>(null);
   const [dashboard, setDashboard] = useState<ApiDashboard | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
 
   const isSignedIn = context.isSignedIn();
   useEffect(() => {
@@ -55,7 +57,8 @@ export function ProjectHome({
         setProject(projectData);
         setDashboard(dashboardData);
       })
-      .catch((error: unknown) => logError('Error fetching dashboard', error));
+      .catch((error: unknown) => logError('Error fetching dashboard', error))
+      .finally(() => setIsLoading(false));
   }, [isSignedIn, projectId]);
 
   const activeBugs = dashboard?.bugs.active ?? 0;
@@ -72,6 +75,10 @@ export function ProjectHome({
         })),
     };
   }, [dashboard, testRunCaseStatusMessages]);
+
+  if (isLoading) {
+    return <PageLoading />;
+  }
 
   return (
     <div className="container mx-auto max-w-5xl pt-6 px-4 sm:px-6 flex-grow">

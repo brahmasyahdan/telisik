@@ -1,10 +1,11 @@
 'use client';
-import { useState, useEffect, useContext } from 'react';
-import { Button, addToast } from '@heroui/react';
+import { useState, useEffect, useContext, useMemo } from 'react';
+import { addToast, Spinner } from '@heroui/react';
 import { Plus } from 'lucide-react';
 import { Tree } from 'react-arborist';
 import FolderDialog from './FolderDialog';
 import FolderItem from './FolderItem';
+import AsyncButton from '@/components/AsyncButton';
 import { usePathname, useRouter } from '@/src/i18n/routing';
 import { TokenContext } from '@/utils/TokenProvider';
 import useGetCurrentIds from '@/utils/useGetCurrentIds';
@@ -25,40 +26,47 @@ export default function FoldersPane({ projectId, messages, locale }: Props) {
   const router = useRouter();
   const pathname = usePathname();
   const context = useContext(TokenContext);
-  const [treeData, setTreeData] = useState<TreeNodeData[]>([]);
-  const [selectedFolder, setSelectedFolder] = useState<FolderType | null>(null);
+  const isSignedIn = context.isSignedIn();
+  const [folders, setFolders] = useState<FolderType[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
   const { folderId } = useGetCurrentIds();
   const [isFolderDialogOpen, setIsFolderDialogOpen] = useState(false);
   const [editingFolder, setEditingFolder] = useState<FolderType | null>(null);
   const [parentFolderId, setParentFolderId] = useState<number | null>(null);
 
+  // Daftar folder dimuat sekali per proyek; berpindah folder hanya mengubah pilihan,
+  // tidak memuat ulang seluruh pohon dari API.
   useEffect(() => {
-    async function fetchDataEffect() {
-      if (!context.isSignedIn()) {
-        return;
-      }
-      try {
-        const fetchedFolders = await fetchFolders(Number(projectId));
-        const tree = buildFolderTree(fetchedFolders);
-        setTreeData(tree);
-
-        if (tree.length === 0) {
-          return;
-        }
-
-        const selectedFolderFromUrl = fetchedFolders.find((folder) => folder.id === folderId);
-        setSelectedFolder(selectedFolderFromUrl ? selectedFolderFromUrl : null);
-
-        if (pathname === `/projects/${projectId}/folders`) {
-          router.push(`/projects/${projectId}/folders/${tree[0].folderData.id}/cases`, { locale });
-        }
-      } catch (error: unknown) {
-        logError('Error fetching folders:', error);
-      }
+    if (!isSignedIn) {
+      return;
     }
+    let active = true;
+    fetchFolders(Number(projectId))
+      .then((fetchedFolders) => {
+        if (active) {
+          setFolders(fetchedFolders);
+        }
+      })
+      .catch((error: unknown) => logError('Error fetching folders:', error))
+      .finally(() => {
+        if (active) {
+          setIsLoading(false);
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, [isSignedIn, projectId]);
 
-    fetchDataEffect();
-  }, [context, folderId, locale, pathname, projectId, router]);
+  const treeData = useMemo<TreeNodeData[]>(() => buildFolderTree(folders), [folders]);
+  const selectedFolder = useMemo(() => folders.find((folder) => folder.id === folderId) ?? null, [folders, folderId]);
+
+  // Halaman /folders tanpa folder terpilih diarahkan ke folder pertama.
+  useEffect(() => {
+    if (treeData.length > 0 && pathname === `/projects/${projectId}/folders`) {
+      router.push(`/projects/${projectId}/folders/${treeData[0].folderData.id}/cases`, { locale });
+    }
+  }, [treeData, pathname, projectId, router, locale]);
 
   const openDialogForCreate = (folderId: number | null = null) => {
     setParentFolderId(folderId);
@@ -73,8 +81,7 @@ export default function FoldersPane({ projectId, messages, locale }: Props) {
   };
 
   const reloadTree = async () => {
-    const fetchedFolders = await fetchFolders(Number(projectId));
-    setTreeData(buildFolderTree(fetchedFolders));
+    setFolders(await fetchFolders(Number(projectId)));
   };
 
   const onSubmit = async (name: string, detail: string) => {
@@ -148,7 +155,7 @@ export default function FoldersPane({ projectId, messages, locale }: Props) {
   return (
     <>
       <div className="min-h-[calc(100vh-64px)] border-r-1 dark:border-neutral-700">
-        <Button
+        <AsyncButton
           startContent={<Plus size={16} />}
           size="sm"
           variant="bordered"
@@ -157,7 +164,13 @@ export default function FoldersPane({ projectId, messages, locale }: Props) {
           onPress={() => openDialogForCreate()}
         >
           {messages.newFolder}
-        </Button>
+        </AsyncButton>
+
+        {isLoading && (
+          <div className="flex justify-center py-8">
+            <Spinner size="sm" />
+          </div>
+        )}
 
         {treeData.length > 0 && (
           <Tree
