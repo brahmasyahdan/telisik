@@ -36,6 +36,7 @@ import RichTextEditor from '@/components/RichTextEditor';
 import AttachmentsEditor from '@/components/AttachmentsEditor';
 import Comments from '@/components/Comments';
 import DeleteConfirmDialog from '@/components/DeleteConfirmDialog';
+import TestCasePicker from '@/components/TestCasePicker';
 import UserAvatar from '@/components/UserAvatar';
 import {
   createBug,
@@ -100,6 +101,7 @@ export default function BugEditor({
   commentMessages,
   attachmentMessages,
   jiraMessages,
+  linkMessages,
 }: Props) {
   const context = useContext(TokenContext);
   const router = useRouter();
@@ -470,6 +472,17 @@ export default function BugEditor({
                   </SelectItem>
                 ))}
               </Select>
+              <TestCasePicker
+                projectId={numericProjectId}
+                value={form.test_case_id}
+                isDisabled={isReadOnly}
+                messages={linkMessages}
+                onChange={(testCase) => {
+                  update('test_case_id', testCase?.id ?? null);
+                  // modul ikut terisi dari test case bila belum dipilih
+                  if (testCase && form.folder_id === null) update('folder_id', testCase.folderId);
+                }}
+              />
               <Input
                 size="sm"
                 label={messages.environment}
@@ -544,6 +557,33 @@ export default function BugEditor({
                               )}
                             </div>
                           )}
+                        </dd>
+                      </>
+                    )}
+                    {(bug.linked_run_cases?.length ?? 0) > 0 && (
+                      <>
+                        <dt className="text-default-500">{linkMessages.linkedRuns}</dt>
+                        <dd className="space-y-1 min-w-0">
+                          {bug.linked_run_cases?.map((linked) => (
+                            <div key={linked.id} className="truncate">
+                              {linked.run.is_deleted ? (
+                                <span>
+                                  {linked.run.name} {messages.deleted}
+                                </span>
+                              ) : (
+                                <Link
+                                  href={`/projects/${projectId}/runs/${linked.run.id}/cases/${linked.id}`}
+                                  locale={locale}
+                                  className={NextUiLinkClasses}
+                                >
+                                  {linked.run.name}
+                                </Link>
+                              )}
+                              {linked.is_origin && (
+                                <span className="text-default-400 text-xs"> · {linkMessages.origin}</span>
+                              )}
+                            </div>
+                          ))}
                         </dd>
                       </>
                     )}

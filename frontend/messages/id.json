@@ -511,7 +511,10 @@
     "public_page_url": "URL halaman publik",
     "open_public_page": "Buka",
     "saved": "Tersimpan",
-    "failed_to_save": "Gagal menyimpan"
+    "failed_to_save": "Gagal menyimpan",
+    "auto_bug_title": "Bug otomatis",
+    "auto_bug_label": "Buat bug otomatis saat case ditandai Failed",
+    "auto_bug_hint": "Hanya untuk case yang belum punya bug. Bug diisi dari test case dan hasil Failed. Bawaannya mati karena tidak semua kegagalan adalah bug (masalah environment, test flaky, data uji salah)."
   },
   "AutomationStatus": {
     "automated": "Terotomasi",
@@ -741,5 +744,36 @@
     "not_found_title": "Halaman tidak ditemukan",
     "not_found_body": "Halaman bug publik ini tidak ada atau sudah tidak tersedia.",
     "powered_by": "Dipublikasikan dengan Telisik"
+  },
+  "BugLinks": {
+    "link_bug": "Tautkan bug",
+    "link_bug_title": "Tautkan bug yang sudah ada",
+    "search_bug": "Cari judul atau nomor bug",
+    "no_bugs_found": "Bug tidak ditemukan",
+    "bug_linked": "Bug ditautkan",
+    "unlink_bug": "Lepas tautan",
+    "bug_unlinked": "Tautan bug dilepas",
+    "origin": "Asal",
+    "origin_hint": "Bug dibuat dari case ini; tautannya tidak dapat dilepas.",
+    "failed_prompt_title": "Case gagal",
+    "failed_prompt_body": "Laporkan kegagalan ini sebagai bug baru, atau tautkan ke bug yang sudah ada?",
+    "create_new_bug": "Buat bug baru",
+    "later": "Nanti",
+    "auto_bug_created": "Bug dibuat otomatis",
+    "create_bugs_for_failures": "Bug untuk case gagal",
+    "bulk_title": "Buat bug untuk case gagal",
+    "bulk_body": "Setiap bug diisi otomatis dari test case dan hasil Failed terakhirnya, dan lampiran bukti ikut disalin. Periksa bug-bug tersebut setelahnya.",
+    "bulk_none": "Semua case gagal di run ini sudah punya bug.",
+    "bulk_create": "Buat bug",
+    "bugs_created": "bug dibuat",
+    "cancel": "Batal",
+    "related_bugs": "Bug terkait",
+    "no_related_bugs": "Belum ada bug yang terkait dengan test case ini.",
+    "linked_runs": "Gagal di run",
+    "test_case": "Test case",
+    "search_test_case": "Cari judul atau ID test case",
+    "no_cases_found": "Test case tidak ditemukan",
+    "clear": "Hapus pilihan",
+    "action_failed": "Aksi gagal. Silakan coba lagi."
   }
 }

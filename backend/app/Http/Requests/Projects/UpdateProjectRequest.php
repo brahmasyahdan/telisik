@@ -17,6 +17,8 @@ class UpdateProjectRequest extends FormRequest
             'is_public' => ['sometimes', 'boolean'],
             'public_bugs_enabled' => ['sometimes', 'boolean'],
             'public_bugs_noindex' => ['sometimes', 'boolean'],
+            'settings' => ['sometimes', 'array:auto_create_bugs_on_fail'],
+            'settings.auto_create_bugs_on_fail' => ['sometimes', 'boolean'],
         ];
     }
 }

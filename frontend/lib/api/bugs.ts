@@ -35,7 +35,7 @@ export async function uploadBugAttachments(bugId: number, files: File[]) {
   return res.data;
 }
 
-/** Bug yang dibuat dari run case. */
+/** Bug yang tertaut ke run case (dibuat dari sana atau ditautkan kemudian). */
 export async function fetchRunCaseBugs(runCaseId: number) {
   const res = await api.get<ApiResource<ApiBug[]>>(`run-cases/${runCaseId}/bugs`);
   return res.data;
@@ -51,4 +51,23 @@ export async function fetchRunCaseBugDraft(runCaseId: number) {
 export async function createBugFromRunCase(runCaseId: number, payload: ApiBugInput & { copy_attachments?: boolean }) {
   const res = await api.post<ApiResource<ApiBug>>(`run-cases/${runCaseId}/bugs`, payload);
   return res.data;
+}
+
+/** Tautkan bug yang sudah ada ke run case; mengembalikan daftar bug run case. */
+export async function linkBugToRunCase(runCaseId: number, bugId: number) {
+  const res = await api.post<ApiResource<ApiBug[]>>(`run-cases/${runCaseId}/bugs/link`, { bug_id: bugId });
+  return res.data;
+}
+
+/** Lepas tautan bug dari run case (tautan asal tidak dapat dilepas). */
+export async function unlinkBugFromRunCase(runCaseId: number, bugId: number) {
+  await api.delete<undefined>(`run-cases/${runCaseId}/bugs/${bugId}`);
+}
+
+/** Buat bug (isi otomatis) untuk run case Failed yang belum punya bug. */
+export async function createBugsForFailures(runId: number, runCaseIds?: number[]) {
+  return api.post<{ data: ApiBug[]; meta: { skipped: number } }>(
+    `runs/${runId}/bugs`,
+    runCaseIds ? { run_case_ids: runCaseIds } : {}
+  );
 }

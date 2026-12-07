@@ -13,6 +13,7 @@ export type BugFormState = {
   environment: string;
   assignee_id: number | null;
   folder_id: number | null;
+  test_case_id: number | null;
   is_public: boolean;
   public_summary: string;
 };
@@ -33,6 +34,7 @@ export function emptyBugForm(): BugFormState {
     environment: '',
     assignee_id: null,
     folder_id: null,
+    test_case_id: null,
     is_public: false,
     public_summary: '',
   };
@@ -51,6 +53,7 @@ export function formFromBug(bug: ApiBug): BugFormState {
     environment: bug.environment ?? '',
     assignee_id: bug.assignee?.id ?? null,
     folder_id: bug.folder_id,
+    test_case_id: bug.test_case_id,
     is_public: bug.is_public,
     public_summary: bug.public_summary ?? '',
   };
@@ -68,6 +71,7 @@ export function formFromDraft(draft: ApiBugDraft): BugFormState {
     priority: draft.priority ?? 'medium',
     environment: draft.environment ?? '',
     folder_id: draft.folder_id ?? null,
+    test_case_id: draft.test_case_id ?? null,
   };
 }
 

@@ -511,7 +511,10 @@
     "public_page_url": "Public page URL",
     "open_public_page": "Open",
     "saved": "Saved",
-    "failed_to_save": "Failed to save"
+    "failed_to_save": "Failed to save",
+    "auto_bug_title": "Automatic bugs",
+    "auto_bug_label": "Create a bug automatically when a case is marked Failed",
+    "auto_bug_hint": "Only for cases that have no bug yet. Bugs are filled from the test case and the Failed result. Off by default because not every failure is a bug (environment issues, flaky tests, wrong test data)."
   },
   "AutomationStatus": {
     "automated": "Automated",
@@ -741,5 +744,36 @@
     "not_found_title": "Page not found",
     "not_found_body": "This public bug page does not exist or is no longer available.",
     "powered_by": "Published with Telisik"
+  },
+  "BugLinks": {
+    "link_bug": "Link bug",
+    "link_bug_title": "Link an existing bug",
+    "search_bug": "Search bug title or number",
+    "no_bugs_found": "No bugs found",
+    "bug_linked": "Bug linked",
+    "unlink_bug": "Unlink",
+    "bug_unlinked": "Bug unlinked",
+    "origin": "Origin",
+    "origin_hint": "The bug was created from this case; its link cannot be removed.",
+    "failed_prompt_title": "Case failed",
+    "failed_prompt_body": "Report this failure as a new bug, or link it to a bug that already exists?",
+    "create_new_bug": "Create new bug",
+    "later": "Later",
+    "auto_bug_created": "Bug created automatically",
+    "create_bugs_for_failures": "Bugs for failed cases",
+    "bulk_title": "Create bugs for failed cases",
+    "bulk_body": "Each bug is filled from the test case and its latest Failed result, and evidence attachments are copied. Review the bugs afterwards.",
+    "bulk_none": "Every failed case in this run already has a bug.",
+    "bulk_create": "Create bugs",
+    "bugs_created": "bugs created",
+    "cancel": "Cancel",
+    "related_bugs": "Related bugs",
+    "no_related_bugs": "No bugs are related to this test case.",
+    "linked_runs": "Failed in runs",
+    "test_case": "Test case",
+    "search_test_case": "Search test case title or ID",
+    "no_cases_found": "No test cases found",
+    "clear": "Clear",
+    "action_failed": "The action failed. Please try again."
   }
 }

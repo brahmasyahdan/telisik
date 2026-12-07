@@ -54,6 +54,16 @@ class BugResource extends JsonResource
                     'is_deleted' => $this->runCase->run->trashed(),
                 ],
             ] : null),
+            'linked_run_cases' => $this->whenLoaded('runCases', fn () => $this->runCases->map(fn ($runCase) => [
+                'id' => $runCase->id,
+                'status' => $runCase->status,
+                'is_origin' => $runCase->id === $this->test_run_case_id,
+                'run' => [
+                    'id' => $runCase->run->id,
+                    'name' => $runCase->run->name,
+                    'is_deleted' => $runCase->run->trashed(),
+                ],
+            ])->values()),
             'exploratory_session_entry_id' => $this->exploratory_session_entry_id,
             'attachments' => AttachmentResource::collection($this->whenLoaded('attachments')),
             'attachments_count' => $this->whenCounted('attachments'),

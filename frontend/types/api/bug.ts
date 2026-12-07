@@ -38,6 +38,8 @@ export type ApiBug = {
     status: RunCaseStatusUid;
     run: { id: number; name: string; is_deleted: boolean };
   } | null;
+  /** Semua run case yang gagal karena bug ini; `is_origin` = tempat bug dibuat. */
+  linked_run_cases?: ApiBugLinkedRunCase[];
   exploratory_session_entry_id: number | null;
   attachments?: ApiAttachment[];
   attachments_count?: number;
@@ -106,4 +108,19 @@ export type ApiBugSummary = {
   active: number;
   by_status: Record<BugStatusUid, number>;
   active_by_severity: Record<BugSeverityUid, number>;
+};
+
+export type ApiBugLinkedRunCase = {
+  id: number;
+  status: RunCaseStatusUid;
+  is_origin: boolean;
+  run: { id: number; name: string; is_deleted: boolean };
+};
+
+/** Ringkasan bug yang dibuat otomatis saat hasil Failed dicatat. */
+export type ApiAutoBug = {
+  id: number;
+  number: number;
+  title: string;
+  test_run_case_id: number | null;
 };

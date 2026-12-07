@@ -22,6 +22,7 @@ import {
 import {
   Save,
   ArrowLeft,
+  Bug as BugIcon,
   ChevronDown,
   CopyPlus,
   CopyMinus,
@@ -47,11 +48,15 @@ import {
   RunCaseUpdatedDetail,
   buildRows,
   countActiveFilters,
+  addBugCounts,
   emptyFilter,
+  failedWithoutBugs,
   filterRows,
   sameIdSet,
 } from './runEditorState';
+import BulkFailureBugsDialog from './BulkFailureBugsDialog';
 import AsyncButton from '@/components/AsyncButton';
+import { createBugsForFailures } from '@/lib/api/bugs';
 import {
   assignRunCases,
   bulkRecordResults,
@@ -69,7 +74,8 @@ import { fetchMembers } from '@/lib/api/projects';
 import { isApiError } from '@/lib/api/client';
 import { useRouter } from '@/src/i18n/routing';
 import { testRunStatus, testRunCaseStatus } from '@/config/selection';
-import type { ApiTestCase, ApiTestRun, ApiTestRunCase, RunCaseStatusUid, RunStatusUid } from '@/types/api';
+import type { ApiAutoBug, ApiTestCase, ApiTestRun, ApiTestRunCase, RunCaseStatusUid, RunStatusUid } from '@/types/api';
+import type { BugLinkMessages } from '@/types/bugLink';
 import type { RunCaseRow, RunMessages } from '@/types/run';
 import { TreeNodeData } from '@/types/folder';
 import { TokenContext } from '@/utils/TokenProvider';
@@ -103,6 +109,7 @@ type Props = {
   runStatusMessages: RunStatusMessages;
   testRunCaseStatusMessages: TestRunCaseStatusMessages;
   priorityMessages: PriorityMessages;
+  linkMessages: BugLinkMessages;
   locale: string;
 };
 
@@ -113,6 +120,7 @@ export default function RunEditor({
   runStatusMessages,
   testRunCaseStatusMessages,
   priorityMessages,
+  linkMessages,
   locale,
 }: Props) {
   const tokenContext = useContext(TokenContext);
@@ -133,6 +141,7 @@ export default function RunEditor({
   const [isLoadingCases, setIsLoadingCases] = useState(false);
   const [runCases, setRunCases] = useState<ApiTestRunCase[]>([]);
   const [includedIds, setIncludedIds] = useState<Set<number>>(new Set());
+  const [isBulkBugOpen, setIsBulkBugOpen] = useState(false);
   const [members, setMembers] = useState<MemberType[]>([]);
   const [selectedKeys, setSelectedKeys] = useState<Selection>(new Set([]));
   const [filter, setFilter] = useState<RunCaseFilter>(emptyFilter);
@@ -211,9 +220,13 @@ export default function RunEditor({
   // Hasil yang dicatat dari panel detail ikut memperbarui tabel & progres.
   useEffect(() => {
     const onUpdated = (event: Event) => {
-      const { runCaseId, status } = (event as CustomEvent<RunCaseUpdatedDetail>).detail;
-      setRunCases((current) => current.map((rc) => (rc.id === runCaseId ? { ...rc, status } : rc)));
-      refreshProgress();
+      const { runCaseId, status, bugsCount } = (event as CustomEvent<RunCaseUpdatedDetail>).detail;
+      setRunCases((current) =>
+        current.map((rc) =>
+          rc.id === runCaseId ? { ...rc, status: status ?? rc.status, bugs_count: bugsCount ?? rc.bugs_count } : rc
+        )
+      );
+      if (status) refreshProgress();
     };
     window.addEventListener(RUN_CASE_UPDATED_EVENT, onUpdated);
     return () => window.removeEventListener(RUN_CASE_UPDATED_EVENT, onUpdated);
@@ -251,6 +264,29 @@ export default function RunEditor({
     });
   };
 
+  const failuresWithoutBugs = useMemo(() => failedWithoutBugs(runCases, includedIds), [runCases, includedIds]);
+
+  const notifyAutoBugs = (bugs: ApiAutoBug[]) => {
+    if (bugs.length === 0) return;
+    setRunCases((current) => addBugCounts(current, bugs));
+    addToast({
+      title: linkMessages.autoBugCreated,
+      color: 'warning',
+      description: bugs.map((bug) => `#${bug.number} ${bug.title}`).join(', '),
+    });
+  };
+
+  const onCreateBugsForFailures = async (runCaseIds: number[]) => {
+    try {
+      const res = await createBugsForFailures(numericRunId, runCaseIds);
+      setRunCases((current) => addBugCounts(current, res.data));
+      setIsBulkBugOpen(false);
+      addToast({ title: 'Success', color: 'success', description: `${res.data.length} ${linkMessages.bugsCreated}` });
+    } catch (error: unknown) {
+      notifyError(error);
+    }
+  };
+
   const applyStatus = async (targets: RunCaseRow[], status: RunCaseStatusUid) => {
     const persisted = targets.map(persistedRunCase).filter((rc): rc is ApiTestRunCase => rc !== null);
     if (persisted.length < targets.length) {
@@ -259,17 +295,19 @@ export default function RunEditor({
     if (persisted.length === 0) return;
 
     try {
-      if (persisted.length === 1) {
-        await recordResult(persisted[0].id, { status });
-      } else {
-        await bulkRecordResults(
-          numericRunId,
-          persisted.map((rc) => rc.id),
-          status
-        );
-      }
+      const autoBugs =
+        persisted.length === 1
+          ? (await recordResult(persisted[0].id, { status })).auto_bugs
+          : (
+              await bulkRecordResults(
+                numericRunId,
+                persisted.map((rc) => rc.id),
+                status
+              )
+            ).auto_bugs;
       const ids = new Set(persisted.map((rc) => rc.id));
       setRunCases((current) => current.map((rc) => (ids.has(rc.id) ? { ...rc, status } : rc)));
+      notifyAutoBugs(autoBugs ?? []);
       await refreshProgress();
       addToast({ title: 'Success', color: 'success', description: messages.resultRecorded });
     } catch (error: unknown) {
@@ -384,6 +422,18 @@ export default function RunEditor({
               />
             </PopoverContent>
           </Popover>
+          {failuresWithoutBugs.length > 0 && (
+            <AsyncButton
+              variant="flat"
+              color="danger"
+              size="sm"
+              startContent={<BugIcon size={16} />}
+              isDisabled={!canReport}
+              onPress={() => setIsBulkBugOpen(true)}
+            >
+              {linkMessages.createBugsForFailures} ({failuresWithoutBugs.length})
+            </AsyncButton>
+          )}
           <Dropdown placement="bottom-end">
             <DropdownTrigger>
               <Button
@@ -677,6 +727,13 @@ export default function RunEditor({
           </div>
         </div>
       </div>
+      <BulkFailureBugsDialog
+        isOpen={isBulkBugOpen}
+        runCases={failuresWithoutBugs}
+        messages={linkMessages}
+        onClose={() => setIsBulkBugOpen(false)}
+        onConfirm={onCreateBugsForFailures}
+      />
     </>
   );
 }

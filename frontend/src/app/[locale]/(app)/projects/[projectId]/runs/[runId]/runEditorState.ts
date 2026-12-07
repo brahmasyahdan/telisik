@@ -1,4 +1,4 @@
-import type { ApiTestCase, ApiTestRunCase, RunCaseStatusUid } from '@/types/api';
+import type { ApiAutoBug, ApiTestCase, ApiTestRunCase, RunCaseStatusUid } from '@/types/api';
 import type { RunCaseRow } from '@/types/run';
 
 export type RunCaseFilter = {
@@ -67,9 +67,35 @@ export function sameIdSet(a: Set<number>, b: Set<number>): boolean {
   return true;
 }
 
+/** Run case tersimpan berstatus Failed yang belum punya bug (kandidat "buat bug massal"). */
+export function failedWithoutBugs(runCases: ApiTestRunCase[], includedCaseIds: Set<number>): ApiTestRunCase[] {
+  return runCases.filter(
+    (runCase) =>
+      runCase.status === 'failed' && (runCase.bugs_count ?? 0) === 0 && includedCaseIds.has(runCase.test_case_id)
+  );
+}
+
+/** Tambah jumlah bug run case untuk bug yang baru dibuat (manual massal atau otomatis). */
+export function addBugCounts(
+  runCases: ApiTestRunCase[],
+  bugs: Pick<ApiAutoBug, 'test_run_case_id'>[]
+): ApiTestRunCase[] {
+  const added = new Map<number, number>();
+  bugs.forEach((bug) => {
+    if (bug.test_run_case_id !== null) added.set(bug.test_run_case_id, (added.get(bug.test_run_case_id) ?? 0) + 1);
+  });
+  if (added.size === 0) return runCases;
+  return runCases.map((runCase) =>
+    added.has(runCase.id)
+      ? { ...runCase, bugs_count: (runCase.bugs_count ?? 0) + (added.get(runCase.id) ?? 0) }
+      : runCase
+  );
+}
+
 /** Event yang dikirim panel detail run case setelah hasil dicatat, agar editor ikut diperbarui. */
 export const RUN_CASE_UPDATED_EVENT = 'telisik:run-case-updated';
-export type RunCaseUpdatedDetail = { runCaseId: number; status: RunCaseStatusUid };
+/** Perubahan run case dari panel detail: status baru dan/atau jumlah bug tertaut. */
+export type RunCaseUpdatedDetail = { runCaseId: number; status?: RunCaseStatusUid; bugsCount?: number };
 
 export function emitRunCaseUpdated(detail: RunCaseUpdatedDetail) {
   window.dispatchEvent(new CustomEvent<RunCaseUpdatedDetail>(RUN_CASE_UPDATED_EVENT, { detail }));

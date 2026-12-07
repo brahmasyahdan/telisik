@@ -6,11 +6,12 @@ import ProjectTagsManager from './ProjectTagsManager';
 import CaseTemplatesManager from './CaseTemplatesManager';
 import JiraIntegrationSettings from './JiraIntegrationSettings';
 import PublicBugPageSettings from './PublicBugPageSettings';
+import AutoBugSettings from './AutoBugSettings';
 import AsyncButton from '@/components/AsyncButton';
 import type { JiraMessages } from '@/types/integration';
 import type { BugSeverityMessages, BugStatusMessages } from '@/types/bug';
 import type { TemplatesMessages } from '@/types/templates';
-import { PublicPageMessages, SettingsMessages } from '@/types/settings';
+import { PublicPageMessages, AutoBugMessages, SettingsMessages } from '@/types/settings';
 import { TokenContext } from '@/utils/TokenProvider';
 import { deleteProject, fetchProject, updateProject } from '@/lib/api/projects';
 import { ProjectDialogMessages, ProjectType } from '@/types/project';
@@ -27,6 +28,7 @@ type Props = {
   templatesMessages: TemplatesMessages;
   jiraMessages: JiraMessages;
   publicPageMessages: PublicPageMessages;
+  autoBugMessages: AutoBugMessages;
   severityMessages: BugSeverityMessages;
   statusMessages: BugStatusMessages;
   locale: string;
@@ -39,6 +41,7 @@ export default function SettingsPage({
   templatesMessages,
   jiraMessages,
   publicPageMessages,
+  autoBugMessages,
   severityMessages,
   statusMessages,
   locale,
@@ -171,6 +174,12 @@ export default function SettingsPage({
             copyText={jiraMessages.copy}
             onUpdated={setProject}
           />
+        </div>
+      )}
+
+      {canEdit && project && (
+        <div id="auto-bugs" className="w-full p-3 scroll-mt-20">
+          <AutoBugSettings project={project} messages={autoBugMessages} onUpdated={setProject} />
         </div>
       )}
 

@@ -8,17 +8,20 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\TestRuns\RecordResultRequest;
 use App\Http\Resources\TestRunCaseResource;
 use App\Http\Resources\TestRunResultResource;
+use App\Models\Bug;
 use App\Models\TestCase;
 use App\Models\TestRun;
 use App\Models\TestRunCase;
 use App\Models\TestRunResult;
 use App\Models\User;
+use App\Services\BugService;
 use App\Services\TestRunService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
+use Illuminate\Support\Collection;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
@@ -27,7 +30,10 @@ use Illuminate\Validation\ValidationException;
  */
 class TestRunCaseController extends Controller
 {
-    public function __construct(private readonly TestRunService $runs) {}
+    public function __construct(
+        private readonly TestRunService $runs,
+        private readonly BugService $bugs,
+    ) {}
 
     /**
      * Daftar test case dalam run (status terakhir, assignee).
@@ -123,8 +129,10 @@ class TestRunCaseController extends Controller
 
     /**
      * Set status banyak run case sekaligus (Reporter+). Tiap run case mendapat entri riwayat.
+     * Bila project mengaktifkan bug otomatis, status Failed membuat bug untuk run case yang
+     * belum punya bug (`auto_bugs`).
      *
-     * @response {"affected": 5}
+     * @response {"affected": 5, "auto_bugs": [{"id": 9, "number": 4, "title": "Login gagal", "test_run_case_id": 12}]}
      */
     public function bulkResults(RecordResultRequest $request, TestRun $run): JsonResponse
     {
@@ -138,8 +146,9 @@ class TestRunCaseController extends Controller
         $runCases->each->setRelation('run', $run);
 
         $affected = $this->runs->bulkResult($runCases, RunCaseStatus::from($data['status']), $request->user(), $data['note'] ?? null);
+        $autoBugs = $this->bugs->autoCreateForFailures($run, $runCases, $request->user());
 
-        return response()->json(['affected' => $affected]);
+        return response()->json(['affected' => $affected, 'auto_bugs' => $this->bugRefs($autoBugs)]);
     }
 
     /**
@@ -157,6 +166,8 @@ class TestRunCaseController extends Controller
 
     /**
      * Catat hasil eksekusi (Reporter+): status, durasi (detik), catatan.
+     * Bila project mengaktifkan bug otomatis dan status Failed, bug dibuat untuk run case yang
+     * belum punya bug; ringkasannya ada di `meta.auto_bugs`.
      */
     public function storeResult(RecordResultRequest $request, TestRunCase $runCase): JsonResponse
     {
@@ -171,7 +182,29 @@ class TestRunCaseController extends Controller
             $data['note'] ?? null,
         );
 
-        return (new TestRunResultResource($result->load('executor')))->response()->setStatusCode(Response::HTTP_CREATED);
+        $runCase->refresh();
+        $autoBugs = $this->bugs->autoCreateForFailures($runCase->run, collect([$runCase]), $request->user());
+
+        return (new TestRunResultResource($result->load('executor')))
+            ->additional(['meta' => ['auto_bugs' => $this->bugRefs($autoBugs)]])
+            ->response()
+            ->setStatusCode(Response::HTTP_CREATED);
+    }
+
+    /**
+     * Ringkasan bug yang dibuat otomatis.
+     *
+     * @param  Collection<int, Bug>  $bugs
+     * @return list<array{id: int, number: int, title: string, test_run_case_id: int|null}>
+     */
+    private function bugRefs(Collection $bugs): array
+    {
+        return $bugs->map(fn (Bug $bug) => [
+            'id' => $bug->id,
+            'number' => $bug->number,
+            'title' => $bug->title,
+            'test_run_case_id' => $bug->test_run_case_id,
+        ])->values()->all();
     }
 
     /**

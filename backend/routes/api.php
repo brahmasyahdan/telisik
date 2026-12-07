@@ -158,6 +158,9 @@ Route::prefix('v1')->name('v1.')->group(function () {
         Route::get('run-cases/{runCase}/bugs', [BugController::class, 'indexForRunCase'])->name('run-cases.bugs.index');
         Route::get('run-cases/{runCase}/bugs/draft', [BugController::class, 'draftFromRunCase'])->name('run-cases.bugs.draft');
         Route::post('run-cases/{runCase}/bugs', [BugController::class, 'storeFromRunCase'])->name('run-cases.bugs.store');
+        Route::post('run-cases/{runCase}/bugs/link', [BugController::class, 'link'])->name('run-cases.bugs.link');
+        Route::delete('run-cases/{runCase}/bugs/{bug}', [BugController::class, 'unlink'])->name('run-cases.bugs.unlink');
+        Route::post('runs/{run}/bugs', [BugController::class, 'storeForFailures'])->name('runs.bugs.store');
 
         // M6 — Integrasi Jira
         Route::get('projects/{project}/integrations/jira', [JiraIntegrationController::class, 'show'])->name('projects.integrations.jira.show');

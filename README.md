@@ -187,6 +187,7 @@ Catatan modifikasi:
 | 2026-12-05 | Pengaturan integrasi Jira Cloud di halaman Pengaturan project (test koneksi, mapping prioritas & status, webhook), panel Jira di detail bug (buat issue / tambah komentar dengan autocomplete issue, status sinkron, coba ulang, lepas tautan). |
 | 2026-12-07 | Halaman bug publik tanpa login (`/[locale]/public/[slug]/bugs`, daftar dengan cari/filter/urutan/pagination dan detail) dengan layout publik terpisah; halaman aplikasi dipindah ke route group `(app)` (URL tetap); `DropdownLanguage` dipindah ke `components/`; kartu pengaturan halaman bug publik. |
 | 2026-12-07 | Indikator loading: progress bar navigasi, `loading.tsx` per segmen, spinner di tabel/dashboard/pohon folder, dan `AsyncButton` (tombol otomatis loading & non-aktif selama aksi berjalan). Performa: context token dimemo dan efek halaman hanya bergantung pada status login (data tidak dimuat ulang 4–6×), GET identik yang sedang berjalan dibagi satu request, pohon folder tidak dimuat ulang saat berpindah folder, `optimizePackageImports` untuk HeroUI & lucide-react. |
+| 2026-12-07 | Relasi bug ↔ test case/run case diperluas: tab Bug di run case bisa menautkan bug yang sudah ada dan melepas tautan, tawaran "Buat bug / Tautkan bug" setelah case ditandai Failed, buat bug massal untuk case gagal tanpa bug di editor run, bagian "Bug terkait" di halaman test case, pilihan test case dan daftar "Gagal di run" di form bug, serta kartu pengaturan "Bug otomatis" (default mati). |
 
 ### Referensi fitur
 

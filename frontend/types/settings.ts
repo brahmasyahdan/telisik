@@ -43,3 +43,13 @@ export const PUBLIC_PAGE_MESSAGE_KEYS = [
 ] as const;
 
 export type PublicPageMessages = MessagesOf<typeof PUBLIC_PAGE_MESSAGE_KEYS>;
+
+export const AUTO_BUG_MESSAGE_KEYS = [
+  'auto_bug_title',
+  'auto_bug_label',
+  'auto_bug_hint',
+  'saved',
+  'failed_to_save',
+] as const;
+
+export type AutoBugMessages = MessagesOf<typeof AUTO_BUG_MESSAGE_KEYS>;

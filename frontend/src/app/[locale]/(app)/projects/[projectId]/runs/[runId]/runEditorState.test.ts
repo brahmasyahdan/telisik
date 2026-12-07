@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { buildRows, countActiveFilters, emptyFilter, filterRows, sameIdSet } from './runEditorState';
+import {
+  addBugCounts,
+  buildRows,
+  countActiveFilters,
+  emptyFilter,
+  failedWithoutBugs,
+  filterRows,
+  sameIdSet,
+} from './runEditorState';
 import type { ApiTestCase, ApiTestRunCase } from '@/types/api';
 
 const tc = (id: number, title: string, tagIds: number[] = []) =>
@@ -48,5 +56,24 @@ describe('runEditorState', () => {
     expect(countActiveFilters({ search: 'a', statuses: ['passed'], tagIds: [1], assignee: 'me' })).toBe(4);
     expect(sameIdSet(new Set([1, 2]), new Set([2, 1]))).toBe(true);
     expect(sameIdSet(new Set([1, 2]), new Set([1, 3]))).toBe(false);
+  });
+
+  it('finds included failed run cases without bugs and adds bug counts', () => {
+    const list = [
+      { ...rc(20, 1, 'failed'), bugs_count: 0 },
+      { ...rc(21, 2, 'failed'), bugs_count: 1 },
+      { ...rc(22, 3, 'passed'), bugs_count: 0 },
+      rc(23, 4, 'failed'),
+      { ...rc(24, 5, 'failed'), bugs_count: 0 },
+    ];
+    expect(failedWithoutBugs(list, new Set([1, 2, 3, 4])).map((r) => r.id)).toEqual([20, 23]);
+
+    const updated = addBugCounts(list, [
+      { test_run_case_id: 20 },
+      { test_run_case_id: 21 },
+      { test_run_case_id: null },
+    ]);
+    expect(updated.map((r) => r.bugs_count ?? 0)).toEqual([1, 2, 0, 0, 0]);
+    expect(addBugCounts(list, [])).toBe(list);
   });
 });

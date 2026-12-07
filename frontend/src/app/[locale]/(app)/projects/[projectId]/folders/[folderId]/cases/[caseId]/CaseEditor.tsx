@@ -7,6 +7,7 @@ import CaseTagsEditor from './CaseTagsEditor';
 import AsyncButton from '@/components/AsyncButton';
 import AttachmentsEditor from '@/components/AttachmentsEditor';
 import Comments from '@/components/Comments';
+import RelatedBugs from '@/components/RelatedBugs';
 import CustomFieldsEditor from '@/components/CustomFieldsEditor';
 import RichTextEditor from '@/components/RichTextEditor';
 import { fetchCase, updateCase, duplicateCase } from '@/lib/api/cases';
@@ -23,6 +24,8 @@ import { TestTypeMessages } from '@/types/testType';
 import { AutomationStatusMessages } from '@/types/base';
 import { CommentMessages } from '@/types/comment';
 import type { ApiCaseTemplate, ApiTag, CustomFieldValue } from '@/types/api';
+import type { BugSeverityMessages, BugStatusMessages } from '@/types/bug';
+import type { BugLinkMessages } from '@/types/bugLink';
 import { logError } from '@/utils/errorHandler';
 
 type Props = {
@@ -34,6 +37,9 @@ type Props = {
   priorityMessages: PriorityMessages;
   automationStatusMessages: AutomationStatusMessages;
   commentMessages: CommentMessages;
+  linkMessages: BugLinkMessages;
+  severityMessages: BugSeverityMessages;
+  bugStatusMessages: BugStatusMessages;
   locale: string;
 };
 
@@ -54,6 +60,9 @@ export default function CaseEditor({
   priorityMessages,
   automationStatusMessages,
   commentMessages,
+  linkMessages,
+  severityMessages,
+  bugStatusMessages,
   locale,
 }: Props) {
   const tokenContext = useContext(TokenContext);
@@ -453,6 +462,17 @@ export default function CaseEditor({
           onUpload={onUpload}
           onDelete={onAttachmentDelete}
           messages={messages}
+        />
+
+        <Divider className="my-6" />
+        <h6 className="font-bold mb-3">{linkMessages.relatedBugs}</h6>
+        <RelatedBugs
+          projectId={Number(projectId)}
+          testCaseId={testCase.id}
+          locale={locale}
+          messages={linkMessages}
+          severityMessages={severityMessages}
+          bugStatusMessages={bugStatusMessages}
         />
 
         <Divider className="my-6" />

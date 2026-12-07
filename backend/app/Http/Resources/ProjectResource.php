@@ -26,6 +26,7 @@ class ProjectResource extends JsonResource
             'is_public' => $this->is_public,
             'public_bugs_enabled' => $this->public_bugs_enabled,
             'public_bugs_noindex' => $this->public_bugs_noindex,
+            'settings' => $this->resolvedSettings(),
             'owner_id' => $this->owner_id,
             'owner' => new UserResource($this->whenLoaded('owner')),
             'members_count' => $this->whenCounted('members'),

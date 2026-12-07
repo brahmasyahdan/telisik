@@ -5,11 +5,11 @@ import RunCaseStatus from '../../RunCaseStatus';
 import { emitRunCaseUpdated } from '../../runEditorState';
 import AsyncButton from '@/components/AsyncButton';
 import RichTextEditor from '@/components/RichTextEditor';
-import { recordResult } from '@/lib/api/runs';
+import { recordResult, type ApiRecordedResult } from '@/lib/api/runs';
 import { isApiError } from '@/lib/api/client';
 import { testRunCaseStatus } from '@/config/selection';
 import { logError } from '@/utils/errorHandler';
-import type { ApiTestRunCase, ApiTestRunResult, RunCaseStatusUid } from '@/types/api';
+import type { ApiTestRunCase, RunCaseStatusUid } from '@/types/api';
 import type { RunDetailMessages } from '@/types/run';
 import type { TestRunCaseStatusMessages } from '@/types/status';
 
@@ -18,7 +18,7 @@ type Props = {
   isDisabled: boolean;
   messages: RunDetailMessages;
   statusMessages: TestRunCaseStatusMessages;
-  onRecorded: (result: ApiTestRunResult) => void;
+  onRecorded: (result: ApiRecordedResult) => void;
 };
 
 /** Form eksekusi: pilih status, durasi opsional, catatan opsional. */

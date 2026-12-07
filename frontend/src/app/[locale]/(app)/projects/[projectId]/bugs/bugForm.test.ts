@@ -36,7 +36,13 @@ describe('bug form helpers', () => {
       test_case_id: 9,
       attachments_count: 2,
     });
-    expect(form).toMatchObject({ title: 'Login gagal', severity: 'critical', folder_id: 3, status: 'open' });
+    expect(form).toMatchObject({
+      title: 'Login gagal',
+      severity: 'critical',
+      folder_id: 3,
+      test_case_id: 9,
+      status: 'open',
+    });
     expect(form.description).toBe('');
   });
 });

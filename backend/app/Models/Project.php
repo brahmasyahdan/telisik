@@ -131,6 +131,27 @@ class Project extends Model
         return $this->hasMany(Bug::class);
     }
 
+    /** Pengaturan project yang dikenal beserta nilai bawaannya (disimpan di kolom JSON `settings`). */
+    public const SETTING_DEFAULTS = [
+        'auto_create_bugs_on_fail' => false,
+    ];
+
+    /**
+     * Pengaturan project lengkap (nilai bawaan + yang tersimpan).
+     *
+     * @return array<string, mixed>
+     */
+    public function resolvedSettings(): array
+    {
+        return array_merge(self::SETTING_DEFAULTS, array_intersect_key((array) $this->settings, self::SETTING_DEFAULTS));
+    }
+
+    /** Bug dibuat otomatis saat run case ditandai Failed dan belum punya bug. */
+    public function autoCreatesBugsOnFail(): bool
+    {
+        return (bool) $this->resolvedSettings()['auto_create_bugs_on_fail'];
+    }
+
     public function issueTrackerConnections(): HasMany
     {
         return $this->hasMany(IssueTrackerConnection::class);

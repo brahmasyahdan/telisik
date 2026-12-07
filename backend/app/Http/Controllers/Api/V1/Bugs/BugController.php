@@ -4,12 +4,14 @@ namespace App\Http\Controllers\Api\V1\Bugs;
 
 use App\Enums\BugSeverity;
 use App\Enums\BugStatus;
+use App\Enums\RunCaseStatus;
 use App\Enums\TestCasePriority;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Bugs\BugRequest;
 use App\Http\Resources\BugResource;
 use App\Models\Bug;
 use App\Models\Project;
+use App\Models\TestRun;
 use App\Models\TestRunCase;
 use App\Services\BugService;
 use Illuminate\Database\Eloquent\Builder;
@@ -19,6 +21,7 @@ use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 /**
  * @group Bug
@@ -40,7 +43,7 @@ class BugController extends Controller
      * @queryParam assignee_id integer Filter assignee; `0` = belum di-assign.
      * @queryParam reporter_id integer Filter pelapor.
      * @queryParam folder_id integer Filter modul (folder).
-     * @queryParam test_case_id integer Bug yang terkait test case ini.
+     * @queryParam test_case_id integer Bug yang terkait test case ini (langsung, atau lewat run case yang ditautkan).
      * @queryParam is_public boolean Filter bug publik.
      * @queryParam sort string `number`, `created_at`, `updated_at`, `severity` (critical dulu), `priority`, `status`; awalan `-` untuk menurun. Default `-number`. Example: -updated_at
      * @queryParam per_page integer Maks 100. Example: 25
@@ -75,7 +78,11 @@ class BugController extends Controller
             })
             ->when($request->filled('reporter_id'), fn ($q) => $q->where('reporter_id', $request->integer('reporter_id')))
             ->when($request->filled('folder_id'), fn ($q) => $q->where('folder_id', $request->integer('folder_id')))
-            ->when($request->filled('test_case_id'), fn ($q) => $q->where('test_case_id', $request->integer('test_case_id')))
+            ->when($request->filled('test_case_id'), function ($q) use ($request) {
+                $caseId = $request->integer('test_case_id');
+                $q->where(fn ($w) => $w->where('test_case_id', $caseId)
+                    ->orWhereHas('runCases', fn ($r) => $r->where('test_run_cases.test_case_id', $caseId)));
+            })
             ->when($request->has('is_public') && $request->input('is_public') !== null, fn ($q) => $q->where('is_public', $request->boolean('is_public')))
             ->with(['reporter', 'assignee', 'folder'])
             ->withCount(['attachments', 'comments']);
@@ -139,7 +146,8 @@ class BugController extends Controller
     }
 
     /**
-     * Bug yang dibuat dari run case ini.
+     * Bug yang tertaut ke run case ini (dibuat dari sini atau ditautkan kemudian).
+     * `test_run_case_id` yang sama dengan run case ini menandai bug asal.
      */
     public function indexForRunCase(TestRunCase $runCase): AnonymousResourceCollection
     {
@@ -179,6 +187,76 @@ class BugController extends Controller
         return $this->created($bug);
     }
 
+    /**
+     * Tautkan bug yang sudah ada ke run case (Reporter+), mis. bug yang sama membuat case gagal
+     * lagi di run berikutnya. Mengembalikan daftar bug run case.
+     *
+     * @bodyParam bug_id integer required Bug di project yang sama. Example: 7
+     */
+    public function link(Request $request, TestRunCase $runCase): AnonymousResourceCollection
+    {
+        $project = $this->authorizeProject('report', $runCase);
+        $data = $request->validate(['bug_id' => ['required', 'integer']]);
+
+        $bug = Bug::whereBelongsTo($project)->find($data['bug_id']);
+        if (! $bug) {
+            throw ValidationException::withMessages(['bug_id' => __('validation.exists', ['attribute' => 'bug_id'])]);
+        }
+        $this->bugs->link($bug, $runCase, $request->user());
+
+        return $this->indexForRunCase($runCase);
+    }
+
+    /**
+     * Lepas tautan bug dari run case (Reporter+). Tautan ke run case asal bug tidak dapat dilepas.
+     */
+    public function unlink(TestRunCase $runCase, Bug $bug): Response
+    {
+        $this->authorizeProject('report', $runCase);
+        if (! $runCase->bugs()->whereKey($bug->id)->exists()) {
+            abort(Response::HTTP_NOT_FOUND);
+        }
+
+        $this->bugs->unlink($bug, $runCase);
+
+        return response()->noContent();
+    }
+
+    /**
+     * Buat bug sekaligus untuk run case Failed yang belum punya bug (Reporter+). Setiap bug
+     * diisi otomatis seperti "Buat bug" dari run case (lampiran bukti ikut disalin).
+     * Tanpa `run_case_ids`, semua run case Failed tanpa bug di run ini diproses.
+     *
+     * @bodyParam run_case_ids integer[] Run case di run ini. Example: [12, 13]
+     *
+     * @response 201 {"data": [{"id": 9, "number": 4, "title": "Login gagal"}], "meta": {"skipped": 0}}
+     */
+    public function storeForFailures(Request $request, TestRun $run): JsonResponse
+    {
+        $this->authorizeProject('report', $run);
+        $data = $request->validate([
+            'run_case_ids' => ['sometimes', 'array', 'max:500'],
+            'run_case_ids.*' => ['integer', 'distinct'],
+        ]);
+
+        $query = $run->runCases()->with('run', 'testCase');
+        if (array_key_exists('run_case_ids', $data)) {
+            $runCases = $query->whereKey($data['run_case_ids'])->get();
+            if ($runCases->count() !== count($data['run_case_ids'])) {
+                throw ValidationException::withMessages(['run_case_ids' => __('validation.exists', ['attribute' => 'run_case_ids'])]);
+            }
+        } else {
+            $runCases = $query->where('status', RunCaseStatus::Failed)->get();
+        }
+
+        $bugs = $this->bugs->createForFailures($runCases, $request->user());
+
+        return BugResource::collection($bugs->each->load(['reporter', 'assignee']))
+            ->additional(['meta' => ['skipped' => $runCases->count() - $bugs->count()]])
+            ->response()
+            ->setStatusCode(Response::HTTP_CREATED);
+    }
+
     private function created(Bug $bug): JsonResponse
     {
         return (new BugResource($this->loadDetail($bug)))->response()->setStatusCode(Response::HTTP_CREATED);
@@ -189,6 +267,8 @@ class BugController extends Controller
         return $bug->load([
             'reporter', 'assignee', 'folder', 'testCase',
             'runCase.run' => fn ($q) => $q->withTrashed(),
+            'runCases' => fn ($q) => $q->orderBy('bug_run_case.created_at'),
+            'runCases.run' => fn ($q) => $q->withTrashed(),
             'attachments.uploader',
         ])->loadCount(['attachments', 'comments']);
     }

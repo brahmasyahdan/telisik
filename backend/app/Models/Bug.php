@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\DB;
@@ -140,9 +141,18 @@ class Bug extends Model implements BelongsToProject
         return $this->belongsTo(TestCase::class)->withTrashed();
     }
 
+    /** Run case asal bug (tempat bug pertama kali dilaporkan). */
     public function runCase(): BelongsTo
     {
         return $this->belongsTo(TestRunCase::class, 'test_run_case_id');
+    }
+
+    /** Semua run case yang gagal karena bug ini (termasuk asalnya). */
+    public function runCases(): BelongsToMany
+    {
+        return $this->belongsToMany(TestRunCase::class, 'bug_run_case')
+            ->withPivot('linked_by')
+            ->withTimestamps();
     }
 
     public function attachments(): MorphMany

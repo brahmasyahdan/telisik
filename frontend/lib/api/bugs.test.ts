@@ -1,6 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { setAuthToken } from './client';
-import { createBugFromRunCase, fetchBugs, fetchRunCaseBugDraft, updateBug, uploadBugAttachments } from './bugs';
+import {
+  createBugFromRunCase,
+  createBugsForFailures,
+  fetchBugs,
+  fetchRunCaseBugDraft,
+  linkBugToRunCase,
+  unlinkBugFromRunCase,
+  updateBug,
+  uploadBugAttachments,
+} from './bugs';
 
 function ok(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
@@ -69,5 +78,29 @@ describe('bug api', () => {
     const [url, init] = fetchMock.mock.calls[0];
     expect(url).toBe('http://api.test/api/v1/bugs/2/attachments');
     expect((init.body as FormData).getAll('files[]')).toHaveLength(1);
+  });
+
+  it('links, unlinks and creates bugs for failures', async () => {
+    fetchMock
+      .mockResolvedValueOnce(ok({ data: [{ id: 3 }] }))
+      .mockResolvedValueOnce(new Response(null, { status: 204 }))
+      .mockResolvedValueOnce(ok({ data: [{ id: 4 }], meta: { skipped: 1 } }, 201))
+      .mockResolvedValueOnce(ok({ data: [], meta: { skipped: 0 } }, 201));
+
+    expect(await linkBugToRunCase(11, 3)).toEqual([{ id: 3 }]);
+    expect(fetchMock.mock.calls[0][0]).toBe('http://api.test/api/v1/run-cases/11/bugs/link');
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ bug_id: 3 });
+
+    await unlinkBugFromRunCase(11, 3);
+    expect(fetchMock.mock.calls[1][0]).toBe('http://api.test/api/v1/run-cases/11/bugs/3');
+    expect(fetchMock.mock.calls[1][1].method).toBe('DELETE');
+
+    const res = await createBugsForFailures(7, [11, 12]);
+    expect(res.meta.skipped).toBe(1);
+    expect(fetchMock.mock.calls[2][0]).toBe('http://api.test/api/v1/runs/7/bugs');
+    expect(JSON.parse(fetchMock.mock.calls[2][1].body)).toEqual({ run_case_ids: [11, 12] });
+
+    await createBugsForFailures(7);
+    expect(JSON.parse(fetchMock.mock.calls[3][1].body)).toEqual({});
   });
 });

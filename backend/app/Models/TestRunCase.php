@@ -6,6 +6,7 @@ use App\Contracts\BelongsToProject;
 use App\Enums\RunCaseStatus;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 
@@ -76,9 +77,12 @@ class TestRunCase extends Model implements BelongsToProject
         return $this->morphMany(Attachment::class, 'attachable')->latest('id');
     }
 
-    public function bugs(): HasMany
+    /** Bug yang tertaut ke run case ini (dibuat dari sini atau ditautkan kemudian). */
+    public function bugs(): BelongsToMany
     {
-        return $this->hasMany(Bug::class);
+        return $this->belongsToMany(Bug::class, 'bug_run_case')
+            ->withPivot('linked_by')
+            ->withTimestamps();
     }
 
     public function comments(): MorphMany

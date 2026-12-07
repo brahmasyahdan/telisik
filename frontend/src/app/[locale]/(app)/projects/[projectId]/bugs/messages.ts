@@ -5,6 +5,7 @@ import type { CommentMessages } from '@/types/comment';
 import type { AttachmentMessages } from '@/types/attachment';
 import { pickMessages } from '@/utils/messages';
 import { JIRA_MESSAGE_KEYS } from '@/types/integration';
+import { BUG_LINK_MESSAGE_KEYS } from '@/types/bugLink';
 
 /** Semua pesan yang dipakai halaman bug (daftar, form, detail). Dipanggil dari server component. */
 export function useBugPageMessages() {
@@ -61,6 +62,7 @@ export function useBugPageMessages() {
   ] as const);
 
   const jiraMessages = pickMessages(useTranslations('Jira'), JIRA_MESSAGE_KEYS);
+  const linkMessages = pickMessages(useTranslations('BugLinks'), BUG_LINK_MESSAGE_KEYS);
 
   return {
     messages,
@@ -70,6 +72,7 @@ export function useBugPageMessages() {
     commentMessages,
     attachmentMessages,
     jiraMessages,
+    linkMessages,
   };
 }
 

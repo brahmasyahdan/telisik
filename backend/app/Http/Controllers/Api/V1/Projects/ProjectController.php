@@ -75,7 +75,12 @@ class ProjectController extends Controller
     {
         Gate::authorize('update', $project);
 
-        $project->update($request->validated());
+        $data = $request->validated();
+        // Pengaturan digabung dengan yang tersimpan: kunci yang tidak dikirim tidak berubah.
+        if (array_key_exists('settings', $data)) {
+            $data['settings'] = array_merge($project->resolvedSettings(), $data['settings']);
+        }
+        $project->update($data);
 
         return new ProjectResource($project->load('owner')->loadCount('members'));
     }

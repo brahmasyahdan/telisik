@@ -36,4 +36,8 @@ return [
         'priorities' => ['critical' => 'Critical', 'high' => 'High', 'medium' => 'Medium', 'low' => 'Low'],
         'statuses' => ['open' => 'Open', 'in_progress' => 'In progress', 'resolved' => 'Resolved', 'closed' => 'Closed', 'reopened' => 'Reopened'],
     ],
+    'bugs' => [
+        'origin_link' => 'The bug was created from this run case; its origin link cannot be removed.',
+        'not_failed' => 'Bugs can only be created for run cases with status Failed.',
+    ],
 ];

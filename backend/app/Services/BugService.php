@@ -7,11 +7,13 @@ use App\Enums\RunCaseStatus;
 use App\Models\Bug;
 use App\Models\Project;
 use App\Models\TestCase;
+use App\Models\TestRun;
 use App\Models\TestRunCase;
 use App\Models\TestRunResult;
 use App\Models\User;
 use App\Support\RichText;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -40,6 +42,10 @@ class BugService
             $bug->forceFill(Arr::only($links, ['test_run_case_id', 'exploratory_session_entry_id']));
             $bug->number = Bug::nextNumber($project->id);
             $bug->save();
+
+            if (! empty($links['test_run_case_id'])) {
+                $bug->runCases()->attach($links['test_run_case_id'], ['linked_by' => $reporter?->id]);
+            }
 
             return $bug;
         });
@@ -107,6 +113,76 @@ class BugService
 
             return $bug;
         });
+    }
+
+    /**
+     * Tautkan bug yang sudah ada ke run case yang gagal karenanya. Bila bug belum terhubung
+     * ke test case/folder, keduanya diisi dari run case.
+     */
+    public function link(Bug $bug, TestRunCase $runCase, ?User $user): Bug
+    {
+        $runCase->loadMissing('run', 'testCase');
+        if ($bug->project_id !== $runCase->run->project_id) {
+            $this->invalid('bug_id');
+        }
+
+        return DB::transaction(function () use ($bug, $runCase, $user) {
+            $bug->runCases()->syncWithoutDetaching([$runCase->id => ['linked_by' => $user?->id]]);
+
+            $case = $runCase->testCase;
+            if ($bug->test_case_id === null && $case) {
+                $bug->test_case_id = $case->id;
+                if ($bug->folder_id === null && ! $case->trashed()) {
+                    $bug->folder_id = $case->folder_id;
+                }
+                $bug->save();
+            }
+
+            return $bug;
+        });
+    }
+
+    /**
+     * Lepas tautan bug dari run case. Tautan ke run case asal bug tidak dapat dilepas.
+     */
+    public function unlink(Bug $bug, TestRunCase $runCase): void
+    {
+        if ($bug->test_run_case_id === $runCase->id) {
+            throw ValidationException::withMessages(['bug_id' => __('telisik.bugs.origin_link')]);
+        }
+
+        $bug->runCases()->detach($runCase->id);
+    }
+
+    /**
+     * Buat bug (isi otomatis) untuk run case Failed yang belum punya bug. Run case lain dilewati.
+     *
+     * @param  Collection<int, TestRunCase>  $runCases
+     * @return Collection<int, Bug>
+     */
+    public function createForFailures(Collection $runCases, ?User $reporter): Collection
+    {
+        return DB::transaction(fn () => $runCases
+            ->filter(fn (TestRunCase $runCase) => $runCase->status === RunCaseStatus::Failed && ! $runCase->bugs()->exists())
+            ->map(fn (TestRunCase $runCase) => $this->createFromRunCase(
+                $runCase->loadMissing(['testCase', 'run.project']), [], $reporter))
+            ->values());
+    }
+
+    /**
+     * Bila project mengaktifkan "buat bug otomatis saat Failed", buat bug untuk run case
+     * Failed yang belum punya bug.
+     *
+     * @param  Collection<int, TestRunCase>  $runCases  run case dari satu run
+     * @return Collection<int, Bug>
+     */
+    public function autoCreateForFailures(TestRun $run, Collection $runCases, ?User $reporter): Collection
+    {
+        if (! $run->project->autoCreatesBugsOnFail()) {
+            return collect();
+        }
+
+        return $this->createForFailures($runCases, $reporter);
     }
 
     /**

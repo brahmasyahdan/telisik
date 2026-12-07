@@ -7,6 +7,7 @@ import type { AttachmentMessages } from '@/types/attachment';
 import type { TestRunCaseStatusMessages } from '@/types/status';
 import type { BugSeverityMessages, BugStatusMessages } from '@/types/bug';
 import { pickMessages } from '@/utils/messages';
+import { BUG_LINK_MESSAGE_KEYS } from '@/types/bugLink';
 
 export default function Page({
   params,
@@ -148,6 +149,7 @@ export default function Page({
       attachmentMessages={attachmentMessages}
       severityMessages={severityMessages}
       bugStatusMessages={bugStatusMessages}
+      linkMessages={pickMessages(useTranslations('BugLinks'), BUG_LINK_MESSAGE_KEYS)}
     />
   );
 }

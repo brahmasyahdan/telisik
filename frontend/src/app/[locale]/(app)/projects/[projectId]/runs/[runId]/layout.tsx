@@ -2,6 +2,8 @@ import { useTranslations } from 'next-intl';
 import RunEditor from './RunEditor';
 import ResizablePanes from '@/components/ResizablePane';
 import { RunMessages } from '@/types/run';
+import { BUG_LINK_MESSAGE_KEYS } from '@/types/bugLink';
+import { pickMessages } from '@/utils/messages';
 import { PriorityMessages } from '@/types/priority';
 import { RunStatusMessages, TestRunCaseStatusMessages } from '@/types/status';
 
@@ -100,6 +102,7 @@ export default function RunLayout({
           runStatusMessages={runStatusMessages}
           testRunCaseStatusMessages={testRunCaseStatusMessages}
           priorityMessages={priorityMessages}
+          linkMessages={pickMessages(useTranslations('BugLinks'), BUG_LINK_MESSAGE_KEYS)}
           locale={locale}
         />
       }

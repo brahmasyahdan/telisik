@@ -4,7 +4,7 @@ import SettingsPage from './SettingsPage';
 import type { TemplatesMessages } from '@/types/templates';
 import { LocaleCodeType } from '@/types/locale';
 import { ProjectDialogMessages } from '@/types/project';
-import { PUBLIC_PAGE_MESSAGE_KEYS, SettingsMessages } from '@/types/settings';
+import { AUTO_BUG_MESSAGE_KEYS, PUBLIC_PAGE_MESSAGE_KEYS, SettingsMessages } from '@/types/settings';
 import { JIRA_MESSAGE_KEYS } from '@/types/integration';
 import type { BugSeverityMessages, BugStatusMessages } from '@/types/bug';
 import { pickMessages } from '@/utils/messages';
@@ -126,6 +126,7 @@ export default function Page({ params }: { params: { projectId: string; locale: 
         templatesMessages={templatesMessages}
         jiraMessages={jiraMessages}
         publicPageMessages={publicPageMessages}
+        autoBugMessages={pickMessages(useTranslations('Settings'), AUTO_BUG_MESSAGE_KEYS)}
         severityMessages={severityMessages}
         statusMessages={statusMessages}
         locale={params.locale}

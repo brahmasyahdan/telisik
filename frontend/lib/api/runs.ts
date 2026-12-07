@@ -2,6 +2,7 @@ import { api } from './client';
 import { downloadFromApi } from './cases';
 import type {
   ApiAttachment,
+  ApiAutoBug,
   ApiDashboard,
   ApiResource,
   ApiRunCaseQuery,
@@ -61,8 +62,12 @@ export async function assignRunCases(runId: number, runCaseIds: number[], assign
   });
 }
 
+/** `auto_bugs`: bug yang dibuat otomatis (bila diaktifkan di pengaturan project). */
 export async function bulkRecordResults(runId: number, runCaseIds: number[], status: RunCaseStatusUid) {
-  return api.post<{ affected: number }>(`runs/${runId}/results`, { run_case_ids: runCaseIds, status });
+  return api.post<{ affected: number; auto_bugs: ApiAutoBug[] }>(`runs/${runId}/results`, {
+    run_case_ids: runCaseIds,
+    status,
+  });
 }
 
 export async function fetchRunCase(runCaseId: number) {
@@ -70,12 +75,18 @@ export async function fetchRunCase(runCaseId: number) {
   return res.data;
 }
 
+/** Hasil yang baru dicatat beserta bug yang dibuat otomatis (bila diaktifkan). */
+export type ApiRecordedResult = ApiTestRunResult & { auto_bugs: ApiAutoBug[] };
+
 export async function recordResult(
   runCaseId: number,
   payload: { status: RunCaseStatusUid; duration_seconds?: number | null; note?: string | null }
 ) {
-  const res = await api.post<ApiResource<ApiTestRunResult>>(`run-cases/${runCaseId}/results`, payload);
-  return res.data;
+  const res = await api.post<ApiResource<ApiTestRunResult> & { meta?: { auto_bugs?: ApiAutoBug[] } }>(
+    `run-cases/${runCaseId}/results`,
+    payload
+  );
+  return { ...res.data, auto_bugs: res.meta?.auto_bugs ?? [] } as ApiRecordedResult;
 }
 
 export async function uploadRunCaseAttachments(runCaseId: number, files: File[]) {

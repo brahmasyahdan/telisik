@@ -36,4 +36,8 @@ return [
         'priorities' => ['critical' => 'Kritis', 'high' => 'Tinggi', 'medium' => 'Sedang', 'low' => 'Rendah'],
         'statuses' => ['open' => 'Terbuka', 'in_progress' => 'Dikerjakan', 'resolved' => 'Selesai', 'closed' => 'Ditutup', 'reopened' => 'Dibuka ulang'],
     ],
+    'bugs' => [
+        'origin_link' => 'Bug dibuat dari run case ini; tautan asal tidak dapat dilepas.',
+        'not_failed' => 'Hanya run case berstatus Failed yang dapat dibuatkan bug.',
+    ],
 ];

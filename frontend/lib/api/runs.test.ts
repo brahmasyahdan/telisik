@@ -68,6 +68,8 @@ describe('test run api', () => {
 
     const result = await recordResult(11, { status: 'failed', duration_seconds: 30, note: '<p>x</p>' });
     expect(result.status).toBe('failed');
+    // tanpa meta (bug otomatis nonaktif) -> daftar kosong
+    expect(result.auto_bugs).toEqual([]);
     expect(fetchMock.mock.calls[0][0]).toBe('http://api.test/api/v1/run-cases/11/results');
 
     await bulkRecordResults(7, [11, 12], 'passed');
@@ -76,6 +78,15 @@ describe('test run api', () => {
     await assignRunCases(7, [11, 12], null);
     expect(fetchMock.mock.calls[2][0]).toBe('http://api.test/api/v1/runs/7/cases/assignee');
     expect(JSON.parse(fetchMock.mock.calls[2][1].body)).toEqual({ run_case_ids: [11, 12], assignee_id: null });
+  });
+
+  it('returns automatically created bugs with the recorded result', async () => {
+    const autoBug = { id: 9, number: 4, title: 'Login gagal', test_run_case_id: 11 };
+    fetchMock.mockResolvedValueOnce(ok({ data: { id: 1, status: 'failed' }, meta: { auto_bugs: [autoBug] } }, 201));
+
+    const result = await recordResult(11, { status: 'failed' });
+    expect(result.id).toBe(1);
+    expect(result.auto_bugs).toEqual([autoBug]);
   });
 
   it('uploads run case evidence as multipart and reads the dashboard', async () => {

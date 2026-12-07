@@ -12,6 +12,7 @@ export type ApiProject = {
   /** Halaman daftar bug publik aktif */
   public_bugs_enabled: boolean;
   public_bugs_noindex: boolean;
+  settings: ApiProjectSettings;
   owner_id: number;
   owner?: ApiUser;
   members_count?: number;
@@ -27,6 +28,12 @@ export type ApiProjectInput = {
   is_public?: boolean;
   public_bugs_enabled?: boolean;
   public_bugs_noindex?: boolean;
+  settings?: Partial<ApiProjectSettings>;
+};
+
+export type ApiProjectSettings = {
+  /** Bug dibuat otomatis saat run case ditandai Failed dan belum punya bug. */
+  auto_create_bugs_on_fail: boolean;
 };
 
 /** `App\Http\Resources\ProjectMemberResource` */

@@ -4,6 +4,9 @@ import { PriorityMessages } from '@/types/priority';
 import { TestTypeMessages } from '@/types/testType';
 import { AutomationStatusMessages } from '@/types/base';
 import { CommentMessages } from '@/types/comment';
+import { BUG_LINK_MESSAGE_KEYS } from '@/types/bugLink';
+import type { BugSeverityMessages, BugStatusMessages } from '@/types/bug';
+import { pickMessages } from '@/utils/messages';
 
 export default function Page({
   params,
@@ -118,6 +121,21 @@ export default function Page({
     low: priorityTranslation('low'),
   };
 
+  const severityMessages: BugSeverityMessages = pickMessages(useTranslations('BugSeverity'), [
+    'critical',
+    'major',
+    'minor',
+    'trivial',
+  ] as const);
+  const bst = useTranslations('BugStatus');
+  const bugStatusMessages: BugStatusMessages = {
+    open: bst('open'),
+    in_progress: bst('in_progress'),
+    resolved: bst('resolved'),
+    closed: bst('closed'),
+    reopened: bst('reopened'),
+  };
+
   return (
     <CaseEditor
       projectId={params.projectId}
@@ -128,6 +146,9 @@ export default function Page({
       priorityMessages={priorityMessages}
       automationStatusMessages={automationStatusMessages}
       commentMessages={commentMessages}
+      linkMessages={pickMessages(useTranslations('BugLinks'), BUG_LINK_MESSAGE_KEYS)}
+      severityMessages={severityMessages}
+      bugStatusMessages={bugStatusMessages}
       locale={params.locale}
     />
   );
