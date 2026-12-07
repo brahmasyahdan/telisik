@@ -4,6 +4,7 @@ coverage/
 database.sqlite
 /test-results/
 /playwright-report/
+/e2e/.auth/
 /blob-report/
 /playwright/.cache/
 .DS_Store

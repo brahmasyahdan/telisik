@@ -39,6 +39,7 @@ import { useTheme } from 'next-themes';
 import { NodeApi, Tree } from 'react-arborist';
 import RunProgressChart from './RunPregressDonutChart';
 import TestCaseSelector from './TestCaseSelector';
+import DeletedRunCases from './DeletedRunCases';
 import AssigneePicker from './AssigneePicker';
 import TestRunFilter from './TestRunFilter';
 import RunCaseStatus from './RunCaseStatus';
@@ -49,6 +50,7 @@ import {
   buildRows,
   countActiveFilters,
   addBugCounts,
+  deletedCaseRunCases,
   emptyFilter,
   failedWithoutBugs,
   filterRows,
@@ -237,6 +239,7 @@ export default function RunEditor({
     [folderCases, runCasesByCaseId, includedIds]
   );
   const visibleRows = useMemo(() => filterRows(rows, filter, myUserId), [rows, filter, myUserId]);
+  const deletedRunCases = useMemo(() => deletedCaseRunCases(runCases), [runCases]);
 
   const selectedRows = (): RunCaseRow[] => {
     if (selectedKeys === 'all') return visibleRows;
@@ -701,6 +704,17 @@ export default function RunEditor({
             </Tree>
           </div>
           <div className="md:w-9/12 overflow-x-auto">
+            <DeletedRunCases
+              projectId={projectId}
+              runId={runId}
+              locale={locale}
+              runCases={deletedRunCases}
+              includedIds={includedIds}
+              canReport={canReport}
+              onIncludeCase={(caseId, include) => setIncluded([caseId], include)}
+              messages={messages}
+              testRunCaseStatusMessages={testRunCaseStatusMessages}
+            />
             {isLoadingCases ? (
               <div className="flex justify-center p-6">
                 <Spinner size="sm" />

@@ -1,10 +1,11 @@
 import { expect, test } from '@playwright/test';
-import { expectNoHorizontalOverflow, signIn } from './helpers';
+import { expectNoHorizontalOverflow } from './helpers';
 
 // Dijalankan oleh project "mobile" (360 × 780) di playwright.config.ts.
 test('navigasi project lewat drawer dan daftar berupa kartu di layar 360px', async ({ page }) => {
   test.slow();
-  await signIn(page);
+  await page.goto('/en/account');
+  await expect(page.getByRole('main').getByText('Admin Demo')).toBeVisible();
   await expectNoHorizontalOverflow(page);
 
   await page.goto('/en/projects');

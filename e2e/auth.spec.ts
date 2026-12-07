@@ -1,5 +1,8 @@
 import { expect, test } from '@playwright/test';
-import { signIn, uniqueSuffix } from './helpers';
+import { SIGNED_OUT, signIn, uniqueSuffix } from './helpers';
+
+// Skenario login/daftar dimulai tanpa sesi tersimpan.
+test.use({ storageState: SIGNED_OUT });
 
 test('pengguna baru mendaftar lalu membuat project', async ({ page }) => {
   const suffix = uniqueSuffix();

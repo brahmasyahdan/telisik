@@ -160,8 +160,10 @@ database **`telisik_test`**, yang isinya dihapus) dan build produksi frontend di
 - halaman bug publik tanpa login (bug internal tidak tampil, slug tidak dikenal → halaman 404)
 - layar 360px: menu project lewat drawer, daftar berupa kartu, tanpa scroll horizontal
 - editor test case: penanda "belum disimpan" hanya muncul setelah ada perubahan
+- editor run: test case yang sudah dihapus tampil terpisah dan bisa dikeluarkan dari run
 
-Laporan HTML: `npm run e2e:report`. Variabel opsional: `E2E_DB_DATABASE`, `E2E_API_PORT`,
+Admin demo login sekali (`e2e/auth.setup.ts`) dan sesinya dipakai ulang oleh skenario lain, karena
+endpoint login dibatasi 5 percobaan per menit per email. Laporan HTML: `npm run e2e:report`. Variabel opsional: `E2E_DB_DATABASE`, `E2E_API_PORT`,
 `E2E_WEB_PORT`, dan `E2E_CHROMIUM` (path Chromium lain). Workflow GitHub Actions
 `.github/workflows/e2e.yml` menjalankan skenario yang sama dengan service PostgreSQL.
 
@@ -255,6 +257,7 @@ Catatan modifikasi:
 | 2026-12-07 | Relasi bug ↔ test case/run case diperluas: tab Bug di run case bisa menautkan bug yang sudah ada dan melepas tautan, tawaran "Buat bug / Tautkan bug" setelah case ditandai Failed, buat bug massal untuk case gagal tanpa bug di editor run, bagian "Bug terkait" di halaman test case, pilihan test case dan daftar "Gagal di run" di form bug, serta kartu pengaturan "Bug otomatis" (default mati). |
 | 2026-12-07 | Tampilan responsif: sidebar project menjadi drawer di layar kecil (komponen `projectNav`), tabel project/bug/run/anggota/pengguna/test case menjadi daftar kartu (`MobileCardList`), `ResizablePane` menumpuk panel dengan tombol kembali di mobile, toolbar dan header akun bisa membungkus. Test E2E lama UnitTCMS (`e2e/*.spec.ts`, `playwright.dev.config.ts`, workflow berbasis Docker) diganti skenario Playwright baru tanpa Docker; folder `reference/` dihapus. |
 | 2026-12-07 | `RichTextEditor` tidak lagi memancarkan perubahan saat editor dibuat (`setEditable(..., false)` dan hanya transaksi yang mengubah dokumen yang dilaporkan), sehingga tombol Perbarui di editor test case/run tidak bertanda "belum disimpan" setelah dimuat atau disimpan. |
+| 2026-12-07 | Editor run menampilkan panel "Test case terhapus di run ini" (`DeletedRunCases`) untuk run case yang test case-nya sudah dihapus: status terakhir, tautan ke detail/riwayat, serta tombol keluarkan/masukkan lagi yang disimpan lewat Perbarui. |
 
 ### Referensi fitur
 

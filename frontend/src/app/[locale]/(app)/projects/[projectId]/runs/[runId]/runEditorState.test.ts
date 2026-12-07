@@ -3,6 +3,7 @@ import {
   addBugCounts,
   buildRows,
   countActiveFilters,
+  deletedCaseRunCases,
   emptyFilter,
   failedWithoutBugs,
   filterRows,
@@ -75,5 +76,16 @@ describe('runEditorState', () => {
     ]);
     expect(updated.map((r) => r.bugs_count ?? 0)).toEqual([1, 2, 0, 0, 0]);
     expect(addBugCounts(list, [])).toBe(list);
+  });
+
+  it('lists run cases whose test case was deleted', () => {
+    const withCase = (runCase: ApiTestRunCase, deletedAt: string | null) =>
+      ({ ...runCase, test_case: { ...tc(runCase.test_case_id, 'x'), deleted_at: deletedAt } }) as ApiTestRunCase;
+    const runCases = [
+      withCase(rc(10, 1, 'failed'), '2026-12-07T03:57:51+00:00'),
+      withCase(rc(11, 2, 'passed'), null),
+      rc(12, 3, 'untested'),
+    ];
+    expect(deletedCaseRunCases(runCases).map((runCase) => runCase.id)).toEqual([10]);
   });
 });

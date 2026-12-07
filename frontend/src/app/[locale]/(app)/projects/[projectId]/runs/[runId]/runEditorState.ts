@@ -33,6 +33,14 @@ export function buildRows(
   }));
 }
 
+/**
+ * Run case yang test case-nya sudah dihapus (soft delete). Test case itu tidak lagi ada di folder
+ * mana pun, jadi editor menampilkannya terpisah agar tetap terlihat dan bisa dikeluarkan dari run.
+ */
+export function deletedCaseRunCases(runCases: ApiTestRunCase[]): ApiTestRunCase[] {
+  return runCases.filter((runCase) => Boolean(runCase.test_case?.deleted_at));
+}
+
 /** Filter sisi klien atas baris folder yang sedang tampil. */
 export function filterRows(rows: RunCaseRow[], filter: RunCaseFilter, myUserId: number | null): RunCaseRow[] {
   const term = filter.search.trim().toLowerCase();

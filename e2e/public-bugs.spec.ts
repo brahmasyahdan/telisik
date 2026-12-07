@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test';
-import { DEMO_PUBLIC_SLUG } from './helpers';
+import { DEMO_PUBLIC_SLUG, SIGNED_OUT } from './helpers';
+
+test.use({ storageState: SIGNED_OUT });
 
 test.describe('halaman bug publik (tanpa login)', () => {
   test('hanya bug publik yang tampil, lengkap dengan ringkasan publik', async ({ page }) => {

@@ -427,7 +427,10 @@
     "create_bug": "Buat bug",
     "no_linked_bugs": "Belum ada bug yang dibuat dari run case ini",
     "failed_create_bug_hint": "Case ini gagal. Laporkan sebagai bug dengan isian otomatis dari hasilnya.",
-    "back_to_run": "Kembali ke test run"
+    "back_to_run": "Kembali ke test run",
+    "deleted_cases_title": "Test case terhapus di run ini",
+    "deleted_cases_hint": "Test case ini sudah dihapus dari project sehingga tidak muncul di folder mana pun. Hasilnya tetap tersimpan; keluarkan dari run bila tidak diperlukan lagi.",
+    "removed_on_save": "Dihapus saat disimpan"
   },
   "Comments": {
     "comments": "Komentar",

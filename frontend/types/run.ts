@@ -55,6 +55,9 @@ type RunMessages = {
   testCaseSelection: string;
   includeInRun: string;
   excludeFromRun: string;
+  deletedCasesTitle: string;
+  deletedCasesHint: string;
+  removedOnSave: string;
   noCasesFound: string;
   areYouSureLeave: string;
   type: string;

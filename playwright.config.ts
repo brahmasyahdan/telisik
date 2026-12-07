@@ -37,15 +37,29 @@ export default defineConfig({
     launchOptions: process.env.E2E_CHROMIUM ? { executablePath: process.env.E2E_CHROMIUM } : {},
   },
   projects: [
+    // Login admin sekali; project lain memakai sesinya (lihat e2e/helpers.ts → ADMIN_STATE).
+    { name: 'setup', testMatch: /auth\.setup\.ts/ },
     {
       name: 'desktop',
       testIgnore: /mobile\.spec\.ts/,
-      use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 900 } },
+      dependencies: ['setup'],
+      use: {
+        ...devices['Desktop Chrome'],
+        viewport: { width: 1280, height: 900 },
+        storageState: 'e2e/.auth/admin.json',
+      },
     },
     {
       name: 'mobile',
       testMatch: /mobile\.spec\.ts/,
-      use: { ...devices['Desktop Chrome'], viewport: { width: 360, height: 780 }, isMobile: true, hasTouch: true },
+      dependencies: ['setup'],
+      use: {
+        ...devices['Desktop Chrome'],
+        viewport: { width: 360, height: 780 },
+        isMobile: true,
+        hasTouch: true,
+        storageState: 'e2e/.auth/admin.json',
+      },
     },
   ],
   webServer: [

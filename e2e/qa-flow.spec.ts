@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { signIn, uniqueSuffix } from './helpers';
+import { uniqueSuffix } from './helpers';
 
 /**
  * Alur inti QA: project → folder → test case → test run → hasil Failed → bug dari kegagalan.
@@ -10,8 +10,6 @@ test('kegagalan di test run dilaporkan menjadi bug', async ({ page }) => {
   const projectName = `E2E ${suffix}`;
   const caseTitle = `Checkout dengan voucher ${suffix}`;
   const runName = `Run ${suffix}`;
-
-  await signIn(page);
 
   // Project baru
   await page.goto('/en/projects');

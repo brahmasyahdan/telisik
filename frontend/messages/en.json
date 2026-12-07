@@ -427,7 +427,10 @@
     "create_bug": "Create bug",
     "no_linked_bugs": "No bugs have been created from this run case yet",
     "failed_create_bug_hint": "This case failed. Report it as a bug with the result prefilled.",
-    "back_to_run": "Back to test run"
+    "back_to_run": "Back to test run",
+    "deleted_cases_title": "Deleted test cases in this run",
+    "deleted_cases_hint": "These test cases were deleted from the project, so they are not listed in any folder. Their results are kept; exclude them if this run no longer needs them.",
+    "removed_on_save": "Removed when you save"
   },
   "Comments": {
     "comments": "Comments",
