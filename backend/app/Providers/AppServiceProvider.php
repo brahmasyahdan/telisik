@@ -7,6 +7,8 @@ use App\Models\Bug;
 use App\Models\CaseTemplate;
 use App\Models\Comment;
 use App\Models\CustomField;
+use App\Models\ExploratorySession;
+use App\Models\ExploratorySessionEntry;
 use App\Models\ExternalIssueLink;
 use App\Models\Folder;
 use App\Models\IssueTrackerConnection;
@@ -59,10 +61,12 @@ class AppServiceProvider extends ServiceProvider
             'bug' => Bug::class,
             'issue_tracker_connection' => IssueTrackerConnection::class,
             'external_issue_link' => ExternalIssueLink::class,
+            'exploratory_session' => ExploratorySession::class,
+            'exploratory_session_entry' => ExploratorySessionEntry::class,
         ]);
 
         RateLimiter::for('api', function (Request $request) {
-            return Limit::perMinute(120)->by($request->user()?->id ?: $request->ip());
+            return Limit::perMinute(config('telisik.api_rate_limit'))->by($request->user()?->id ?: $request->ip());
         });
 
         RateLimiter::for('auth', function (Request $request) {

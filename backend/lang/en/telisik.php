@@ -40,4 +40,9 @@ return [
         'origin_link' => 'The bug was created from this run case; its origin link cannot be removed.',
         'not_failed' => 'Bugs can only be created for run cases with status Failed.',
     ],
+    'sessions' => [
+        'not_in_progress' => 'Notes can only be added while the session is in progress. Start the session first.',
+        'already_converted' => 'This note has already been converted to a test case.',
+        'found_in' => 'Found during exploratory session ":session" (at :time).',
+    ],
 ];

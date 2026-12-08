@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\BugSeverity;
 use App\Enums\RunCaseStatus;
 use App\Models\Bug;
+use App\Models\ExploratorySessionEntry;
 use App\Models\Project;
 use App\Models\TestCase;
 use App\Models\TestRun;
@@ -110,6 +111,55 @@ class BugService
                     $this->attachments->copy($attachment, $bug, $reporter);
                 }
             }
+
+            return $bug;
+        });
+    }
+
+    /**
+     * Isian awal bug dari catatan sesi exploratory: judul dari baris pertama catatan, deskripsi dari
+     * isinya beserta asal temuan (sesi dan menit ke berapa).
+     *
+     * @return array<string, mixed>
+     */
+    public function draftFromSessionEntry(ExploratorySessionEntry $entry): array
+    {
+        return [
+            'title' => $entry->suggestedTitle(),
+            'description' => $entry->bodyAsHtml().$entry->contextHtml(),
+            'steps_to_reproduce' => null,
+            'expected_result' => null,
+            'actual_result' => null,
+            'severity' => BugSeverity::Major->value,
+            'priority' => 'medium',
+            'environment' => null,
+            'folder_id' => null,
+            'test_case_id' => null,
+        ];
+    }
+
+    /**
+     * Buat bug dari catatan sesi exploratory. Field yang tidak dikirim diisi dari
+     * draftFromSessionEntry(); lampiran catatan ikut disalin kecuali `copy_attachments=false`.
+     *
+     * @param  array<string, mixed>  $data  input tervalidasi (boleh berisi copy_attachments)
+     */
+    public function createFromSessionEntry(ExploratorySessionEntry $entry, array $data, ?User $reporter): Bug
+    {
+        $project = $entry->owningProject();
+        $copyAttachments = (bool) ($data['copy_attachments'] ?? true);
+        $input = array_merge($this->draftFromSessionEntry($entry), Arr::except($data, ['copy_attachments']));
+
+        return DB::transaction(function () use ($project, $input, $reporter, $entry, $copyAttachments) {
+            $bug = $this->create($project, $input, $reporter, ['exploratory_session_entry_id' => $entry->id]);
+
+            if ($copyAttachments) {
+                foreach ($entry->attachments()->get() as $attachment) {
+                    $this->attachments->copy($attachment, $bug, $reporter);
+                }
+            }
+            // catatan berubah (punya bug baru): pengguna lain yang memantau sesi ikut melihatnya
+            $entry->touch();
 
             return $bug;
         });

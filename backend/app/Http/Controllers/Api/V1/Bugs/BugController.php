@@ -10,6 +10,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Bugs\BugRequest;
 use App\Http\Resources\BugResource;
 use App\Models\Bug;
+use App\Models\ExploratorySessionEntry;
 use App\Models\Project;
 use App\Models\TestRun;
 use App\Models\TestRunCase;
@@ -188,6 +189,35 @@ class BugController extends Controller
     }
 
     /**
+     * Isian awal bug dari catatan sesi exploratory (belum disimpan): judul dari baris pertama
+     * catatan, deskripsi dari isi catatan beserta asal temuannya.
+     */
+    public function draftFromSessionEntry(ExploratorySessionEntry $entry): JsonResponse
+    {
+        $this->authorizeProject('report', $entry);
+
+        return response()->json(['data' => $this->bugs->draftFromSessionEntry($entry) + [
+            'attachments_count' => $entry->attachments()->count(),
+            'session_id' => $entry->exploratory_session_id,
+        ]]);
+    }
+
+    /**
+     * Buat bug dari catatan sesi exploratory (Reporter+). Field yang tidak dikirim diisi otomatis;
+     * lampiran catatan ikut disalin kecuali `copy_attachments=false`. Satu catatan boleh
+     * menghasilkan beberapa bug.
+     */
+    public function storeFromSessionEntry(BugRequest $request, ExploratorySessionEntry $entry): JsonResponse
+    {
+        $project = $this->authorizeProject('report', $entry);
+        $this->authorizePublication($request, $project);
+
+        $bug = $this->bugs->createFromSessionEntry($entry, $request->validated(), $request->user());
+
+        return $this->created($bug);
+    }
+
+    /**
      * Tautkan bug yang sudah ada ke run case (Reporter+), mis. bug yang sama membuat case gagal
      * lagi di run berikutnya. Mengembalikan daftar bug run case.
      *
@@ -270,6 +300,7 @@ class BugController extends Controller
             'runCases' => fn ($q) => $q->orderBy('bug_run_case.created_at'),
             'runCases.run' => fn ($q) => $q->withTrashed(),
             'attachments.uploader',
+            'sessionEntry.session' => fn ($q) => $q->withTrashed(),
         ])->loadCount(['attachments', 'comments']);
     }
 

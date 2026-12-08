@@ -10,8 +10,8 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 /**
- * Buat / ubah bug. Dipakai juga untuk POST /run-cases/{runCase}/bugs, di mana semua field
- * opsional (diisi otomatis dari run case).
+ * Buat / ubah bug. Dipakai juga untuk POST /run-cases/{runCase}/bugs dan
+ * POST /session-entries/{entry}/bugs, di mana semua field opsional (diisi otomatis).
  */
 class BugRequest extends FormRequest
 {
@@ -22,7 +22,8 @@ class BugRequest extends FormRequest
     {
         /** @var Bug|null $bug */
         $bug = $this->route('bug');
-        $fromRunCase = $this->route('runCase') !== null;
+        // dari run case / catatan sesi: semua field opsional (diisi otomatis)
+        $fromRunCase = $this->route('runCase') !== null || $this->route('entry') !== null;
         $titleRule = $bug || $fromRunCase ? 'sometimes' : 'required';
 
         return [

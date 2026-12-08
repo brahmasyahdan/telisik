@@ -44,9 +44,11 @@ import UserAvatar from '@/components/UserAvatar';
 import {
   createBug,
   createBugFromRunCase,
+  createBugFromSessionEntry,
   deleteBug,
   fetchBug,
   fetchRunCaseBugDraft,
+  fetchSessionEntryBugDraft,
   updateBug,
   uploadBugAttachments,
 } from '@/lib/api/bugs';
@@ -58,36 +60,16 @@ import { bugSeverities, bugStatuses, priorities } from '@/config/selection';
 import { Link, NextUiLinkClasses, useRouter } from '@/src/i18n/routing';
 import { TokenContext } from '@/utils/TokenProvider';
 import { useFormGuard } from '@/utils/formGuard';
+import { flattenFolders } from '@/utils/folderOptions';
 import { logError } from '@/utils/errorHandler';
 import type { ApiBug, ApiFolder, ApiProjectMember } from '@/types/api';
 
 type Props = BugPageMessages & {
   projectId: string;
-  /** Tidak ada = membuat bug baru (opsional dari `?runCaseId=`). */
+  /** Tidak ada = membuat bug baru (opsional dari `?runCaseId=` atau `?sessionEntryId=`). */
   bugId?: string;
   locale: string;
 };
-
-/** Urutkan folder sebagai pohon (induk lalu anak) dengan kedalaman untuk indentasi. */
-function flattenFolders(folders: ApiFolder[]): { folder: ApiFolder; depth: number }[] {
-  const children = new Map<number | null, ApiFolder[]>();
-  folders.forEach((folder) => {
-    const list = children.get(folder.parent_id) ?? [];
-    list.push(folder);
-    children.set(folder.parent_id, list);
-  });
-  const result: { folder: ApiFolder; depth: number }[] = [];
-  const walk = (parentId: number | null, depth: number) => {
-    (children.get(parentId) ?? [])
-      .sort((a, b) => a.position - b.position)
-      .forEach((folder) => {
-        result.push({ folder, depth });
-        walk(folder.id, depth + 1);
-      });
-  };
-  walk(null, 0);
-  return result;
-}
 
 /** Satu bug dalam laporan baru; satu laporan bisa berisi beberapa bug (mis. a.1, a.2). */
 type BugDraft = { key: string; form: BugFormState; files: File[]; copyAttachments: boolean };
@@ -120,6 +102,7 @@ export default function BugEditor({
   const searchParams = useSearchParams();
   const numericProjectId = Number(projectId);
   const runCaseId = bugId ? null : Number(searchParams.get('runCaseId')) || null;
+  const sessionEntryId = bugId || runCaseId ? null : Number(searchParams.get('sessionEntryId')) || null;
   const isCreate = !bugId;
 
   const canReport = context.isAdmin() || context.isProjectReporter(numericProjectId);
@@ -137,6 +120,8 @@ export default function BugEditor({
   const [members, setMembers] = useState<ApiProjectMember[]>([]);
   const [folders, setFolders] = useState<ApiFolder[]>([]);
   const [draftAttachments, setDraftAttachments] = useState(0);
+  // Bug dari catatan sesi exploratory: setelah dibuat, kembali ke sesinya.
+  const [sourceSessionId, setSourceSessionId] = useState<number | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isNotFound, setIsNotFound] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -174,6 +159,12 @@ export default function BugEditor({
         setDrafts([newDraft(formFromDraft(draft))]);
         setActiveIndex(0);
         setDraftAttachments(draft.attachments_count);
+      } else if (sessionEntryId) {
+        const draft = await fetchSessionEntryBugDraft(sessionEntryId);
+        setDrafts([newDraft(formFromDraft(draft))]);
+        setActiveIndex(0);
+        setDraftAttachments(draft.attachments_count);
+        setSourceSessionId(draft.session_id ?? null);
       }
       setIsNotFound(false);
     } catch (error: unknown) {
@@ -182,7 +173,7 @@ export default function BugEditor({
     } finally {
       setIsLoading(false);
     }
-  }, [numericProjectId, bugId, runCaseId]);
+  }, [numericProjectId, bugId, runCaseId, sessionEntryId]);
 
   useEffect(() => {
     if (isSignedIn) load();
@@ -265,7 +256,12 @@ export default function BugEditor({
               ...payload,
               copy_attachments: draft.copyAttachments && draftAttachments > 0,
             })
-          : await createBug(numericProjectId, payload);
+          : sessionEntryId
+            ? await createBugFromSessionEntry(sessionEntryId, {
+                ...payload,
+                copy_attachments: draft.copyAttachments && draftAttachments > 0,
+              })
+            : await createBug(numericProjectId, payload);
         created.push(createdBug);
         for (const file of draft.files) {
           setUploadProgress(`${messages.uploadingAttachments} (${uploaded + 1}/${totalFiles})`);
@@ -304,7 +300,14 @@ export default function BugEditor({
     if (failedUploads.length > 0) {
       addToast({ title: messages.attachmentsFailed, color: 'warning', description: failedUploads.join(', ') });
     }
-    if (created.length === 1) {
+    if (sourceSessionId) {
+      addToast({
+        title: 'Success',
+        color: 'success',
+        description: `${created.length} ${messages.bugsCreated}: ${created.map((item) => `#${item.number}`).join(', ')}`,
+      });
+      router.replace(`/projects/${projectId}/sessions/${sourceSessionId}`, { locale });
+    } else if (created.length === 1) {
       addToast({ title: 'Success', color: 'success', description: messages.created });
       router.replace(`/projects/${projectId}/bugs/${created[0].id}`, { locale });
     } else {
@@ -433,6 +436,7 @@ export default function BugEditor({
       </div>
 
       {runCaseId && <Alert className="mb-4" color="primary" variant="faded" title={messages.fromRunCase} />}
+      {sessionEntryId && <Alert className="mb-4" color="primary" variant="faded" title={messages.fromSessionEntry} />}
 
       {isCreate && (
         <div className="mb-4 space-y-1">
@@ -536,7 +540,7 @@ export default function BugEditor({
             />
           </div>
 
-          {isCreate && runCaseId && draftAttachments > 0 && (
+          {isCreate && (runCaseId || sessionEntryId) && draftAttachments > 0 && (
             <Checkbox
               size="sm"
               isSelected={activeDraft.copyAttachments}
@@ -544,7 +548,7 @@ export default function BugEditor({
                 updateDraft(activeIndex, (draft) => ({ ...draft, copyAttachments: selected }))
               }
             >
-              {messages.copyAttachments} ({draftAttachments})
+              {sessionEntryId ? messages.copyEntryAttachments : messages.copyAttachments} ({draftAttachments})
             </Checkbox>
           )}
 
@@ -716,7 +720,7 @@ export default function BugEditor({
                 <>
                   <Divider />
                   <dl className="grid grid-cols-[auto,1fr] gap-x-3 gap-y-2 text-sm">
-                    {(bug.test_case || bug.run_case) && (
+                    {(bug.test_case || bug.run_case || bug.session_entry) && (
                       <>
                         <dt className="text-default-500">{messages.source}</dt>
                         <dd className="space-y-1 min-w-0">
@@ -734,6 +738,24 @@ export default function BugEditor({
                                   className={NextUiLinkClasses}
                                 >
                                   {bug.test_case.title}
+                                </Link>
+                              )}
+                            </div>
+                          )}
+                          {bug.session_entry && (
+                            <div className="truncate">
+                              {messages.exploratorySession}:{' '}
+                              {bug.session_entry.session.is_deleted ? (
+                                <span>
+                                  {bug.session_entry.session.title} {messages.deleted}
+                                </span>
+                              ) : (
+                                <Link
+                                  href={`/projects/${projectId}/sessions/${bug.session_entry.session.id}`}
+                                  locale={locale}
+                                  className={NextUiLinkClasses}
+                                >
+                                  {bug.session_entry.session.title}
                                 </Link>
                               )}
                             </div>

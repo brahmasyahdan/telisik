@@ -1,10 +1,11 @@
-export type NavKey = 'home' | 'cases' | 'runs' | 'bugs' | 'members' | 'settings';
+export type NavKey = 'home' | 'cases' | 'runs' | 'sessions' | 'bugs' | 'members' | 'settings';
 
 /** Segmen URL tiap menu project (`/projects/{id}/{segmen}`). */
 export const NAV_PATHS: Record<NavKey, string> = {
   home: 'home',
   cases: 'folders',
   runs: 'runs',
+  sessions: 'sessions',
   bugs: 'bugs',
   members: 'members',
   settings: 'settings',

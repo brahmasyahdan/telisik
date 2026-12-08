@@ -75,3 +75,13 @@ it('hides email of other users', function () {
         ->assertJsonMissingPath('data.email')
         ->assertJsonPath('data.name', $other->name);
 });
+
+it('limits api requests per user with the configured rate', function () {
+    config(['telisik.api_rate_limit' => 3]);
+    actingAsUser();
+
+    for ($i = 0; $i < 3; $i++) {
+        $this->getJson('/api/v1/me/project-roles')->assertOk()->assertHeader('X-RateLimit-Limit', '3');
+    }
+    $this->getJson('/api/v1/me/project-roles')->assertTooManyRequests();
+});

@@ -15,6 +15,8 @@ use App\Http\Controllers\Api\V1\Projects\ProjectController;
 use App\Http\Controllers\Api\V1\Projects\ProjectMemberController;
 use App\Http\Controllers\Api\V1\Projects\TagController;
 use App\Http\Controllers\Api\V1\Public\PublicBugController;
+use App\Http\Controllers\Api\V1\Sessions\ExploratorySessionController;
+use App\Http\Controllers\Api\V1\Sessions\SessionEntryController;
 use App\Http\Controllers\Api\V1\TestCases\BulkTestCaseController;
 use App\Http\Controllers\Api\V1\TestCases\CaseTemplateController;
 use App\Http\Controllers\Api\V1\TestCases\CustomFieldController;
@@ -171,6 +173,26 @@ Route::prefix('v1')->name('v1.')->group(function () {
         Route::post('bugs/{bug}/jira', [ExternalIssueLinkController::class, 'store'])->name('bugs.jira.store');
         Route::post('external-links/{link}/retry', [ExternalIssueLinkController::class, 'retry'])->name('external-links.retry');
         Route::delete('external-links/{link}', [ExternalIssueLinkController::class, 'destroy'])->name('external-links.destroy');
+
+        // M9 — Exploratory session
+        Route::get('projects/{project}/sessions', [ExploratorySessionController::class, 'index'])->name('projects.sessions.index');
+        Route::post('projects/{project}/sessions', [ExploratorySessionController::class, 'store'])->name('projects.sessions.store');
+        Route::get('sessions/{session}', [ExploratorySessionController::class, 'show'])->name('sessions.show');
+        Route::patch('sessions/{session}', [ExploratorySessionController::class, 'update'])->name('sessions.update');
+        Route::delete('sessions/{session}', [ExploratorySessionController::class, 'destroy'])->name('sessions.destroy');
+        Route::post('sessions/{session}/start', [ExploratorySessionController::class, 'start'])->name('sessions.start');
+        Route::post('sessions/{session}/pause', [ExploratorySessionController::class, 'pause'])->name('sessions.pause');
+        Route::post('sessions/{session}/complete', [ExploratorySessionController::class, 'complete'])->name('sessions.complete');
+        Route::put('sessions/{session}/testers', [ExploratorySessionController::class, 'testers'])->name('sessions.testers');
+        Route::get('sessions/{session}/summary', [ExploratorySessionController::class, 'summary'])->name('sessions.summary');
+        Route::get('sessions/{session}/entries', [SessionEntryController::class, 'index'])->name('sessions.entries.index');
+        Route::post('sessions/{session}/entries', [SessionEntryController::class, 'store'])->name('sessions.entries.store');
+        Route::patch('session-entries/{entry}', [SessionEntryController::class, 'update'])->name('session-entries.update');
+        Route::delete('session-entries/{entry}', [SessionEntryController::class, 'destroy'])->name('session-entries.destroy');
+        Route::post('session-entries/{entry}/test-case', [SessionEntryController::class, 'storeTestCase'])->name('session-entries.test-case');
+        Route::post('session-entries/{entry}/attachments', [AttachmentController::class, 'storeForSessionEntry'])->name('session-entries.attachments.store');
+        Route::get('session-entries/{entry}/bugs/draft', [BugController::class, 'draftFromSessionEntry'])->name('session-entries.bugs.draft');
+        Route::post('session-entries/{entry}/bugs', [BugController::class, 'storeFromSessionEntry'])->name('session-entries.bugs.store');
 
         Route::middleware('can:admin')->prefix('admin')->name('admin.')->group(function () {
             Route::get('users', [AdminUserController::class, 'index'])->name('users.index');

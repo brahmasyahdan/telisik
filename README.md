@@ -3,9 +3,10 @@
 Telisik adalah Test Case Management System (TCMS) self-hosted untuk mengelola test case, test run,
 bug, dan sesi exploratory testing, dengan integrasi Jira Cloud.
 
-> **Status:** M8 selesai (auth, project & anggota, folder, test case, template/custom field,
+> **Status:** M9 selesai (auth, project & anggota, folder, test case, template/custom field,
 > lampiran, komentar, import/export CSV, test run & eksekusi, dashboard project, manajemen bug,
-> integrasi Jira Cloud, halaman bug publik, tampilan responsif, data demo, test E2E). Lihat
+> integrasi Jira Cloud, halaman bug publik, tampilan responsif, data demo, test E2E, sesi
+> exploratory testing). Lihat
 > [docs/ANALISIS.md](docs/ANALISIS.md) untuk rancangan lengkap dan daftar milestone.
 
 ## Struktur repository
@@ -123,9 +124,10 @@ make seed       # tambah data demo ke database yang sudah dimigrasi
 make fresh      # atau: kosongkan database lalu isi data demo (semua data lama HILANG)
 ```
 
-Seeder membuat project **Toko Daring** (slug `toko-daring`) berisi 5 folder, 20 test case (2 di
-antaranya berparameter), 2 test run dengan hasil eksekusi, dan 10 bug (5 tampil di halaman bug
-publik http://localhost:3000/id/public/toko-daring/bugs). Akun demo, semuanya ber-password `password`:
+Seeder membuat project **Toko Daring** (slug `toko-daring`) berisi 5 folder, 21 test case (2 di
+antaranya berparameter), 2 test run dengan hasil eksekusi, 11 bug (5 tampil di halaman bug
+publik http://localhost:3000/id/public/toko-daring/bugs), dan 3 sesi exploratory (selesai, dijeda,
+direncanakan). Akun demo, semuanya ber-password `password`:
 
 | Email | Peran |
 |-------|-------|
@@ -192,6 +194,7 @@ Salin dari `backend/.env.example` (`make setup` melakukannya otomatis).
 | `ATTACHMENTS_MAX_KB` | `51200` | Ukuran maksimum satu lampiran (KB); gambar, video `mp4`/`webm`/`mov`, PDF, log, arsip, dll. |
 | `SANCTUM_TOKEN_EXPIRATION` | `10080` | Masa berlaku token login (menit) |
 | `TELISIK_ALLOW_REGISTRATION` | `true` | Registrasi mandiri |
+| `TELISIK_API_RATE_LIMIT` | `120` | Batas request API per menit per user (per IP bila belum login) |
 | `TELISIK_JIRA_ALLOWED_HOSTS` | `*.atlassian.net,*.jira.com` | Host base URL Jira yang diizinkan (`*` = semua host https) |
 | `TELISIK_TRACKER_TIMEOUT` | `20` | Timeout request ke Jira (detik) |
 | `TELISIK_TRACKER_POLL_MINUTES` | `10` | Interval polling status issue Jira (menit) |
@@ -226,6 +229,24 @@ Manager dapat mengaktifkan **Pengaturan project → Halaman bug publik**. Bug ya
 halaman bug publik" lalu terlihat tanpa login di `http://localhost:3000/id/public/<slug-project>/bugs`.
 Yang ditampilkan hanya nomor, judul, ringkasan publik, severity, status, environment, dan tanggal.
 Halaman ini tidak diindeks mesin pencari kecuali opsi noindex dimatikan.
+
+### Sesi exploratory testing
+
+Menu **Sesi Eksplorasi** di setiap project dipakai untuk pengujian tanpa skenario baku:
+
+- Sesi berisi judul, charter (misi), area yang diuji, timebox, tester, dan tag; statusnya
+  Direncanakan → Berlangsung → Selesai. Pembuat sesi otomatis menjadi tester.
+- Timer bisa dimulai, dijeda, dilanjutkan, dan diselesaikan. Waktu jeda tidak dihitung, dan sesi
+  yang sudah selesai bisa dibuka kembali.
+- Catatan (note, observasi, pertanyaan, bug) otomatis diberi posisi timer (mis. `12:05`) dan bisa
+  diberi screenshot, rekaman layar, atau log. Screenshot juga bisa ditempel dengan Ctrl+V.
+- **Jadikan bug** membuka form bug yang sudah terisi dari catatan, termasuk lampirannya. Satu catatan
+  boleh menghasilkan beberapa bug. **Jadikan test case** (Developer+) membuat test case di folder yang
+  dipilih.
+- Panel ringkasan menampilkan jumlah catatan per jenis, bug dan test case yang dibuat, serta jumlah
+  catatan per tester.
+- Beberapa tester bisa bekerja di sesi yang sama. Catatan tester lain muncul otomatis lewat polling
+  setiap 5 detik (tanpa WebSocket).
 
 ### Frontend (`frontend/.env.local`)
 
@@ -270,6 +291,7 @@ Catatan modifikasi:
 | 2026-12-07 | Editor run menampilkan panel "Test case terhapus di run ini" (`DeletedRunCases`) untuk run case yang test case-nya sudah dihapus: status terakhir, tautan ke detail/riwayat, serta tombol keluarkan/masukkan lagi yang disimpan lewat Perbarui. |
 | 2026-12-07 | Form Bug baru: lampiran (screenshot, rekaman layar, log) bisa dipilih, diseret, atau ditempel (Ctrl+V) sebelum bug dibuat, dengan pratinjau gambar/video (`PendingAttachments`); satu laporan bisa berisi beberapa bug (tab Bug 1, Bug 2, …, konteks test case/modul/environment disalin dari bug pertama) yang dibuat sekaligus. |
 | 2026-12-08 | Pemulihan `ChunkLoadError` (`ChunkErrorRecovery`, `utils/chunkReload.ts`, `error.tsx`): bila tab lama meminta chunk yang sudah tidak ada (mis. `next dev` di-restart lalu animasi HeroUI dimuat lazy), halaman dimuat ulang sekali secara otomatis (maks. sekali per 30 detik). |
+| 2026-12-08 | Menu **Sesi Eksplorasi** (M9): daftar sesi (tabel/kartu), ruang kerja sesi dengan timer, catatan bertimestamp beserta lampiran, filter jenis catatan, ringkasan, dan konversi catatan menjadi bug (`/bugs/new?sessionEntryId=`) atau test case. Form bug menampilkan sesi asal temuan. `flattenFolders` dipindah ke `utils/folderOptions.ts`. |
 
 ### Referensi fitur
 

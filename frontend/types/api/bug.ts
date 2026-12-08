@@ -41,6 +41,14 @@ export type ApiBug = {
   /** Semua run case yang gagal karena bug ini; `is_origin` = tempat bug dibuat. */
   linked_run_cases?: ApiBugLinkedRunCase[];
   exploratory_session_entry_id: number | null;
+  /** Catatan sesi exploratory asal bug (detail bug) */
+  session_entry?: {
+    id: number;
+    type: 'note' | 'observation' | 'question' | 'bug';
+    offset_seconds: number;
+    is_deleted: boolean;
+    session: { id: number; title: string; is_deleted: boolean };
+  } | null;
   attachments?: ApiAttachment[];
   attachments_count?: number;
   comments_count?: number;
@@ -101,7 +109,11 @@ export type ApiBugDraft = Required<
     | 'folder_id'
     | 'test_case_id'
   >
-> & { attachments_count: number };
+> & {
+  attachments_count: number;
+  /** Hanya pada draft dari catatan sesi exploratory */
+  session_id?: number;
+};
 
 export type ApiBugSummary = {
   total: number;

@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Bug;
+use App\Models\ExploratorySession;
 use App\Models\Project;
 use App\Models\TestCase;
 use App\Models\TestRun;
@@ -13,14 +14,14 @@ it('seeds a complete demo project', function () {
     $this->seed(DatabaseSeeder::class);
 
     $project = Project::sole();
-    expect(TestCase::count())->toBe(20)
+    expect(TestCase::count())->toBe(21)
         ->and(TestCase::where('is_parameterized', true)->count())->toBe(2)
         ->and(TestRun::count())->toBe(2)
-        ->and(Bug::count())->toBe(10)
+        ->and(Bug::count())->toBe(11)
         ->and(Bug::where('is_public', true)->whereNotNull('public_summary')->count())->toBe(5)
         ->and($project->public_bugs_enabled)->toBeTrue()
         ->and($project->members()->count())->toBe(3)
-        ->and(Bug::pluck('number')->sort()->values()->all())->toBe(range(1, 10));
+        ->and(Bug::pluck('number')->sort()->values()->all())->toBe(range(1, 11));
 
     $admin = User::where('email', 'admin@telisik.test')->sole();
     expect($admin->is_admin)->toBeTrue()
@@ -30,10 +31,16 @@ it('seeds a complete demo project', function () {
     expect(Bug::whereNotNull('test_run_case_id')->count())->toBe(5)
         ->and(Bug::has('runCases', '>=', 2)->count())->toBe(1);
 
+    // sesi exploratory: selesai (temuan jadi bug & test case), dijeda, direncanakan
+    expect(ExploratorySession::pluck('status')->map->value->sort()->values()->all())->toBe(['completed', 'in_progress', 'planned'])
+        ->and(Bug::whereNotNull('exploratory_session_entry_id')->count())->toBe(1)
+        ->and(ExploratorySession::where('status', 'completed')->sole()->entries()->whereNotNull('converted_test_case_id')->count())->toBe(1);
+
     // data demo terbaca lewat API seperti di aplikasi
     actingAsUser($admin);
     $this->getJson("/api/v1/projects/{$project->id}/dashboard")->assertOk();
     $this->getJson("/api/v1/public/projects/{$project->slug}/bugs")->assertOk()->assertJsonCount(5, 'data');
+    $this->getJson("/api/v1/projects/{$project->id}/sessions")->assertOk()->assertJsonCount(3, 'data');
 });
 
 it('skips demo data in production', function () {

@@ -12,6 +12,11 @@ return [
     */
     'allow_registration' => (bool) env('TELISIK_ALLOW_REGISTRATION', true),
 
+    /*
+    | Batas request API per menit untuk satu user (atau satu IP bila belum login).
+    */
+    'api_rate_limit' => max(1, (int) env('TELISIK_API_RATE_LIMIT', 120)),
+
     'locales' => ['id', 'en'],
 
     'attachments' => [

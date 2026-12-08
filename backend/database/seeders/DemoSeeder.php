@@ -6,12 +6,17 @@ use App\Enums\BugSeverity;
 use App\Enums\BugStatus;
 use App\Enums\ProjectRole;
 use App\Enums\RunCaseStatus;
+use App\Enums\SessionEntryType;
+use App\Enums\SessionStatus;
+use App\Models\ExploratorySession;
+use App\Models\ExploratorySessionEntry;
 use App\Models\Folder;
 use App\Models\Project;
 use App\Models\TestCase;
 use App\Models\TestRun;
 use App\Models\User;
 use App\Services\BugService;
+use App\Services\ExploratorySessionService;
 use App\Services\TestCaseService;
 use App\Services\TestRunService;
 use Illuminate\Database\Seeder;
@@ -23,7 +28,7 @@ use Illuminate\Support\Facades\Hash;
  * Login: admin@telisik.test / password (Admin + Manager). Anggota lain:
  * developer@telisik.test, reporter@telisik.test (password sama).
  *
- * Exploratory session dan report tersimpan ditambahkan saat fiturnya dibuat (M9/M10).
+ * Report tersimpan ditambahkan saat fiturnya dibuat (M10).
  */
 class DemoSeeder extends Seeder
 {
@@ -33,6 +38,7 @@ class DemoSeeder extends Seeder
         private readonly TestCaseService $cases,
         private readonly TestRunService $runs,
         private readonly BugService $bugs,
+        private readonly ExploratorySessionService $sessions,
     ) {}
 
     public function run(): void
@@ -61,6 +67,7 @@ class DemoSeeder extends Seeder
         $cases = $this->seedCases($project, $admin, $tags->all());
         [$sprint, $regression] = $this->seedRuns($project, $admin, $developer, $reporter, $cases);
         $this->seedBugs($project, $admin, $developer, $reporter, $sprint, $regression);
+        $this->seedSessions($project, $developer, $reporter, $tags->all());
     }
 
     /**
@@ -310,5 +317,82 @@ class DemoSeeder extends Seeder
                 'assignee_id' => $assignee?->id,
             ], $admin);
         }
+    }
+
+    /**
+     * Tiga sesi exploratory: selesai (dengan temuan yang sudah dijadikan bug dan test case),
+     * sedang dijeda, dan direncanakan.
+     *
+     * @param  array<string, int>  $tags
+     */
+    private function seedSessions(Project $project, User $developer, User $reporter, array $tags): void
+    {
+        $entry = function (ExploratorySession $session, User $author, SessionEntryType $type, int $offset, string $body) {
+            $entry = new ExploratorySessionEntry(['type' => $type, 'body' => $body]);
+            $entry->exploratory_session_id = $session->id;
+            $entry->author_id = $author->id;
+            $entry->offset_seconds = $offset;
+            $entry->save();
+
+            return $entry;
+        };
+
+        // 1) Selesai: 52 menit dari timebox 60 menit, dua tester.
+        $checkout = $this->sessions->create($project, [
+            'title' => 'Checkout: voucher dan ongkir',
+            'charter' => 'Jelajahi checkout dengan voucher diskon dan berbagai alamat pengiriman untuk menemukan salah hitung total belanja.',
+            'areas' => 'Keranjang, voucher, ongkos kirim',
+            'timebox_minutes' => 60,
+            'tester_ids' => [$developer->id],
+            'tag_ids' => [$tags['regresi']],
+        ], $reporter);
+        $startedAt = now()->subDays(2)->setTime(10, 0);
+        $checkout->forceFill([
+            'status' => SessionStatus::Completed,
+            'started_at' => $startedAt,
+            'completed_at' => $startedAt->copy()->addMinutes(55),
+            'elapsed_seconds' => 52 * 60,
+        ])->save();
+
+        $entry($checkout, $reporter, SessionEntryType::Note, 120, 'Mulai dari keranjang berisi 3 produk, satu di antaranya produk promo.');
+        $entry($checkout, $reporter, SessionEntryType::Observation, 540, 'Voucher DISKON10 langsung dipotong tanpa menekan tombol Terapkan.');
+        $bugEntry = $entry($checkout, $reporter, SessionEntryType::Bug, 1260,
+            "Total belanja tidak kembali normal setelah voucher dihapus\nHapus voucher di keranjang: total masih terpotong 10% sampai halaman dimuat ulang.");
+        $entry($checkout, $developer, SessionEntryType::Question, 1800, 'Apakah voucher boleh digabung dengan gratis ongkir? Belum ada di spesifikasi.');
+        $caseEntry = $entry($checkout, $developer, SessionEntryType::Observation, 2400,
+            "Estimasi tiba tidak ikut berubah saat alamat pengiriman diganti\nOngkir sudah dihitung ulang, tetapi estimasi tiba masih memakai alamat lama.");
+        $entry($checkout, $reporter, SessionEntryType::Note, 3000, 'Area pembayaran belum sempat dijelajahi; lanjutkan di sesi berikutnya.');
+
+        $this->bugs->createFromSessionEntry($bugEntry, [
+            'severity' => BugSeverity::Major->value,
+            'assignee_id' => $developer->id,
+        ], $reporter);
+        $shipping = $project->folders()->where('name', 'Pengiriman')->firstOrFail();
+        $this->sessions->convertToTestCase($caseEntry, ['folder_id' => $shipping->id, 'priority' => 'medium'], $developer);
+
+        // 2) Sedang berlangsung tetapi dijeda di menit ke-18.
+        $mobile = $this->sessions->create($project, [
+            'title' => 'Pembayaran di ponsel layar kecil',
+            'charter' => 'Jelajahi alur pembayaran di layar 360px untuk menemukan elemen yang tertutup atau sulit disentuh.',
+            'areas' => 'Pembayaran, keyboard virtual',
+            'timebox_minutes' => 45,
+            'tag_ids' => [$tags['mobile'], $tags['pembayaran']],
+        ], $reporter);
+        $mobile->forceFill([
+            'status' => SessionStatus::InProgress,
+            'started_at' => now()->subHour(),
+            'elapsed_seconds' => 18 * 60,
+        ])->save();
+        $entry($mobile, $reporter, SessionEntryType::Note, 60, 'Memakai emulator 360x780, mode gelap.');
+        $entry($mobile, $reporter, SessionEntryType::Observation, 600, 'Tombol Bayar tertutup keyboard saat mengisi kode OTP.');
+        $entry($mobile, $reporter, SessionEntryType::Question, 900, 'Apakah virtual account perlu bisa disalin dengan satu ketukan?');
+
+        // 3) Direncanakan.
+        $this->sessions->create($project, [
+            'title' => 'Pencarian produk dengan kata kunci tidak biasa',
+            'charter' => 'Jelajahi pencarian katalog dengan salah ketik, emoji, dan kata kunci sangat panjang.',
+            'areas' => 'Katalog, pencarian',
+            'timebox_minutes' => 30,
+        ], $developer);
     }
 }

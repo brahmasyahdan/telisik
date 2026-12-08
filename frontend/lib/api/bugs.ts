@@ -71,3 +71,18 @@ export async function createBugsForFailures(runId: number, runCaseIds?: number[]
     runCaseIds ? { run_case_ids: runCaseIds } : {}
   );
 }
+
+/** Isian awal form bug dari catatan sesi exploratory (belum disimpan). */
+export async function fetchSessionEntryBugDraft(entryId: number) {
+  const res = await api.get<ApiResource<ApiBugDraft>>(`session-entries/${entryId}/bugs/draft`);
+  return res.data;
+}
+
+/** Buat bug dari catatan sesi; lampiran catatan ikut disalin kecuali `copy_attachments: false`. */
+export async function createBugFromSessionEntry(
+  entryId: number,
+  payload: ApiBugInput & { copy_attachments?: boolean }
+) {
+  const res = await api.post<ApiResource<ApiBug>>(`session-entries/${entryId}/bugs`, payload);
+  return res.data;
+}

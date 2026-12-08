@@ -40,4 +40,9 @@ return [
         'origin_link' => 'Bug dibuat dari run case ini; tautan asal tidak dapat dilepas.',
         'not_failed' => 'Hanya run case berstatus Failed yang dapat dibuatkan bug.',
     ],
+    'sessions' => [
+        'not_in_progress' => 'Catatan hanya bisa ditulis saat sesi sedang berlangsung. Mulai sesi terlebih dahulu.',
+        'already_converted' => 'Catatan ini sudah dijadikan test case.',
+        'found_in' => 'Ditemukan pada sesi eksplorasi ":session" (menit :time).',
+    ],
 ];

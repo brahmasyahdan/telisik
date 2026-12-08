@@ -131,6 +131,11 @@ class Project extends Model
         return $this->hasMany(Bug::class);
     }
 
+    public function exploratorySessions(): HasMany
+    {
+        return $this->hasMany(ExploratorySession::class);
+    }
+
     /** Pengaturan project yang dikenal beserta nilai bawaannya (disimpan di kolom JSON `settings`). */
     public const SETTING_DEFAULTS = [
         'auto_create_bugs_on_fail' => false,

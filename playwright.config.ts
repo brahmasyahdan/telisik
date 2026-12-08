@@ -72,6 +72,9 @@ export default defineConfig({
         DB_DATABASE: database,
         FRONTEND_URL: webUrl,
         PHP_CLI_SERVER_WORKERS: '4',
+        // Semua skenario memakai satu akun admin secara berurutan; batas bawaan 120/menit
+        // bisa habis di tengah suite dan membuat halaman berikutnya menerima 429.
+        TELISIK_API_RATE_LIMIT: '1000',
       },
       reuseExistingServer: !process.env.CI,
       timeout: 120_000,

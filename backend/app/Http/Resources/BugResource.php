@@ -65,6 +65,17 @@ class BugResource extends JsonResource
                 ],
             ])->values()),
             'exploratory_session_entry_id' => $this->exploratory_session_entry_id,
+            'session_entry' => $this->whenLoaded('sessionEntry', fn () => $this->sessionEntry ? [
+                'id' => $this->sessionEntry->id,
+                'type' => $this->sessionEntry->type,
+                'offset_seconds' => $this->sessionEntry->offset_seconds,
+                'is_deleted' => $this->sessionEntry->trashed(),
+                'session' => [
+                    'id' => $this->sessionEntry->session->id,
+                    'title' => $this->sessionEntry->session->title,
+                    'is_deleted' => $this->sessionEntry->session->trashed(),
+                ],
+            ] : null),
             'attachments' => AttachmentResource::collection($this->whenLoaded('attachments')),
             'attachments_count' => $this->whenCounted('attachments'),
             'comments_count' => $this->whenCounted('comments'),

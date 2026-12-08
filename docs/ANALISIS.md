@@ -440,6 +440,9 @@ PUT              /sessions/{session}/testers
 GET|POST         /sessions/{session}/entries      (?since= untuk polling)
 PATCH|DELETE     /session-entries/{entry}
 POST             /session-entries/{entry}/test-case
+POST             /session-entries/{entry}/attachments
+GET              /session-entries/{entry}/bugs/draft
+POST             /session-entries/{entry}/bugs   (copy_attachments, semua field opsional)
 GET              /sessions/{session}/summary
 ```
 ### M10: Laporan

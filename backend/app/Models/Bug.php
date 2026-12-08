@@ -147,6 +147,12 @@ class Bug extends Model implements BelongsToProject
         return $this->belongsTo(TestRunCase::class, 'test_run_case_id');
     }
 
+    /** Catatan sesi exploratory tempat bug ini ditemukan. */
+    public function sessionEntry(): BelongsTo
+    {
+        return $this->belongsTo(ExploratorySessionEntry::class, 'exploratory_session_entry_id')->withTrashed();
+    }
+
     /** Semua run case yang gagal karena bug ini (termasuk asalnya). */
     public function runCases(): BelongsToMany
     {

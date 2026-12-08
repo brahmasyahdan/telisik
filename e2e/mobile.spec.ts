@@ -40,3 +40,16 @@ test('halaman bug publik nyaman dibaca di layar 360px', async ({ page }) => {
   await expect(page.getByText('Public bug list')).toBeVisible();
   await expectNoHorizontalOverflow(page);
 });
+
+test('sesi exploratory nyaman dipakai di layar 360px', async ({ page }) => {
+  await page.goto('/en/projects/1/sessions');
+  const sessions = page.getByRole('list', { name: 'Exploratory Sessions' });
+  await expect(sessions.getByRole('listitem').first()).toBeVisible();
+  await expectNoHorizontalOverflow(page);
+
+  await sessions.getByRole('link', { name: 'Checkout: voucher dan ongkir' }).click();
+  await page.waitForURL(/\/projects\/\d+\/sessions\/\d+$/);
+  await expect(page.getByRole('timer')).toHaveText('52:00');
+  await expect(page.getByRole('region', { name: 'Summary' }).getByText('Bugs created (1)')).toBeVisible();
+  await expectNoHorizontalOverflow(page);
+});

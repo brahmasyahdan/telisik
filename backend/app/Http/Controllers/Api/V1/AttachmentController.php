@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\AttachmentResource;
 use App\Models\Attachment;
 use App\Models\Bug;
+use App\Models\ExploratorySessionEntry;
 use App\Models\TestCase;
 use App\Models\TestRunCase;
 use App\Services\AttachmentService;
@@ -75,6 +76,22 @@ class AttachmentController extends Controller
     }
 
     /**
+     * Unggah lampiran catatan sesi exploratory (Reporter+), mis. screenshot atau rekaman layar.
+     *
+     * @bodyParam files file[] required File lampiran.
+     */
+    public function storeForSessionEntry(Request $request, ExploratorySessionEntry $entry): JsonResponse
+    {
+        $this->authorizeProject('report', $entry);
+
+        $response = $this->storeFiles($request, $entry);
+        // catatan dianggap berubah agar polling tester lain ikut memuat lampirannya
+        $entry->touch();
+
+        return $response;
+    }
+
+    /**
      * Minta ulang signed URL lampiran (URL lama kedaluwarsa setelah 30 menit).
      *
      * @response {"url": "https://api.example/api/v1/files/1?expires=...&signature=...", "preview_url": null, "expires_in": 1800}
@@ -106,6 +123,9 @@ class AttachmentController extends Controller
         }
 
         $this->attachments->delete($attachment);
+        if ($attachment->attachable instanceof ExploratorySessionEntry) {
+            $attachment->attachable->touch();
+        }
 
         return response()->noContent();
     }
