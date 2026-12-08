@@ -269,6 +269,7 @@ Catatan modifikasi:
 | 2026-12-07 | `RichTextEditor` tidak lagi memancarkan perubahan saat editor dibuat (`setEditable(..., false)` dan hanya transaksi yang mengubah dokumen yang dilaporkan), sehingga tombol Perbarui di editor test case/run tidak bertanda "belum disimpan" setelah dimuat atau disimpan. |
 | 2026-12-07 | Editor run menampilkan panel "Test case terhapus di run ini" (`DeletedRunCases`) untuk run case yang test case-nya sudah dihapus: status terakhir, tautan ke detail/riwayat, serta tombol keluarkan/masukkan lagi yang disimpan lewat Perbarui. |
 | 2026-12-07 | Form Bug baru: lampiran (screenshot, rekaman layar, log) bisa dipilih, diseret, atau ditempel (Ctrl+V) sebelum bug dibuat, dengan pratinjau gambar/video (`PendingAttachments`); satu laporan bisa berisi beberapa bug (tab Bug 1, Bug 2, …, konteks test case/modul/environment disalin dari bug pertama) yang dibuat sekaligus. |
+| 2026-12-08 | Pemulihan `ChunkLoadError` (`ChunkErrorRecovery`, `utils/chunkReload.ts`, `error.tsx`): bila tab lama meminta chunk yang sudah tidak ada (mis. `next dev` di-restart lalu animasi HeroUI dimuat lazy), halaman dimuat ulang sekali secara otomatis (maks. sekali per 30 detik). |
 
 ### Referensi fitur
 

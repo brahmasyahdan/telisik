@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation';
 import { ThemeProvider as NextThemesProvider, ThemeProviderProps } from 'next-themes';
 import TokenProvider from '@/utils/TokenProvider';
 import NavigationProgress from '@/components/NavigationProgress';
+import ChunkErrorRecovery from '@/components/ChunkErrorRecovery';
 import { startNavigationProgress } from '@/utils/navigationProgress';
 import { TokenProps } from '@/types/user';
 
@@ -29,6 +30,7 @@ export function Providers({ children, themeProps, tokenProps }: ProvidersProps) 
       <NextThemesProvider {...themeProps}>
         <ToastProvider />
         <NavigationProgress />
+        <ChunkErrorRecovery />
         <TokenProvider {...tokenProps}>{children}</TokenProvider>
       </NextThemesProvider>
     </HeroUIProvider>
