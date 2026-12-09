@@ -243,7 +243,7 @@ erDiagram
 | `exploratory_session_entries` ✝ | id, exploratory_session_id, author_id, type (`note\|observation\|question\|bug`), body text, offset_seconds int, converted_test_case_id?, **search_vector** (relasi bug lewat `bugs.exploratory_session_entry_id`) |
 | `test_case_datasets` | id, test_case_id (unique), columns jsonb (`["username","password"]`) |
 | `test_case_dataset_rows` | id, test_case_dataset_id, position, values jsonb (`{"username":"budi"}`) |
-| `saved_reports` | id, project_id?, owner_id, name, metric, chart_type, filters jsonb (project, run, periode, tag), options jsonb, is_shared bool |
+| `saved_reports` ✝ | id, project_id, owner_id?, name, description?, metric, chart_type (`bar\|horizontal_bar\|line\|area\|table`), filters jsonb (periode/from/to, interval, run_ids, tag_ids), is_shared bool |
 | `ai_settings` | id, project_id? (null = global), is_enabled, provider (`openai\|anthropic\|gemini\|ollama`), model, api_key (encrypted)?, base_url?, max_tokens_per_request, monthly_token_budget?, unique(project_id) NULLS NOT DISTINCT |
 | `ai_requests` | id, project_id?, user_id, feature (`generate_cases\|auto_tag\|refine_script`), provider, model, status (`queued\|running\|succeeded\|failed`), input jsonb, output jsonb? (draft untuk direview), prompt_tokens, completion_tokens, error?, finished_at? |
 | `automation_imports` | id, project_id, test_run_id?, format (`junit`), source_token_id? → personal_access_tokens, status (`queued\|processed\|failed`), stats jsonb (matched/created/unmatched), error?, attachment (file XML via `attachments`) |
@@ -447,14 +447,16 @@ GET              /sessions/{session}/summary
 ```
 ### M10: Laporan
 ```
-GET              /projects/{project}/reports/execution?from&to&run&tag&interval=day|week
+Filter bersama: ?period=7d|30d|90d|365d|all|custom&from&to&interval=day|week&run_ids[]&tag_ids[]&tz=
+GET              /projects/{project}/reports/execution
 GET              /projects/{project}/reports/testers
 GET              /projects/{project}/reports/bugs
-GET              /runs/{run}/forecast
+GET              /projects/{project}/reports/dataset?metric=   (pratinjau pembuat laporan)
+GET              /runs/{run}/forecast?tz=
 GET|POST         /projects/{project}/saved-reports
 GET|PATCH|DELETE /saved-reports/{report}
-GET              /saved-reports/{report}/run
-GET              /saved-reports/{report}/export?format=csv|pdf
+GET              /saved-reports/{report}/run?tz=
+GET              /saved-reports/{report}/export?format=csv|pdf&locale=id|en&tz=
 ```
 ### M11: Berparameter, pencarian, JUnit
 ```

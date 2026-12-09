@@ -3,10 +3,10 @@
 Telisik adalah Test Case Management System (TCMS) self-hosted untuk mengelola test case, test run,
 bug, dan sesi exploratory testing, dengan integrasi Jira Cloud.
 
-> **Status:** M9 selesai (auth, project & anggota, folder, test case, template/custom field,
+> **Status:** M10 selesai (auth, project & anggota, folder, test case, template/custom field,
 > lampiran, komentar, import/export CSV, test run & eksekusi, dashboard project, manajemen bug,
 > integrasi Jira Cloud, halaman bug publik, tampilan responsif, data demo, test E2E, sesi
-> exploratory testing). Lihat
+> exploratory testing, laporan & analitik). Lihat
 > [docs/ANALISIS.md](docs/ANALISIS.md) untuk rancangan lengkap dan daftar milestone.
 
 ## Struktur repository
@@ -126,8 +126,10 @@ make fresh      # atau: kosongkan database lalu isi data demo (semua data lama H
 
 Seeder membuat project **Toko Daring** (slug `toko-daring`) berisi 5 folder, 21 test case (2 di
 antaranya berparameter), 2 test run dengan hasil eksekusi, 11 bug (5 tampil di halaman bug
-publik http://localhost:3000/id/public/toko-daring/bugs), dan 3 sesi exploratory (selesai, dijeda,
-direncanakan). Akun demo, semuanya ber-password `password`:
+publik http://localhost:3000/id/public/toko-daring/bugs), 3 sesi exploratory (selesai, dijeda,
+direncanakan), dan 1 laporan tersimpan ("Tren eksekusi 30 hari", dibagikan ke anggota project).
+Eksekusi dan bug demo disebar ke beberapa minggu terakhir agar grafik tren dan waktu penyelesaian
+bug di menu Laporan berisi data. Akun demo, semuanya ber-password `password`:
 
 | Email | Peran |
 |-------|-------|
@@ -248,6 +250,30 @@ Menu **Sesi Eksplorasi** di setiap project dipakai untuk pengujian tanpa skenari
 - Beberapa tester bisa bekerja di sesi yang sama. Catatan tester lain muncul otomatis lewat polling
   setiap 5 detik (tanpa WebSocket).
 
+### Laporan
+
+Menu **Laporan** di setiap project berisi tiga tab dan daftar laporan tersimpan:
+
+- **Eksekusi**: jumlah eksekusi, pass rate, tren harian/mingguan, distribusi status, dan progres
+  per test run. Satu eksekusi adalah satu hasil yang dicatat, jadi eksekusi ulang ikut dihitung.
+  Pass rate = lulus ÷ dieksekusi.
+- **Tester**: jumlah eksekusi dan rata-rata durasi per tester.
+- **Bug**: bug per severity, status, dan folder/modul, tren bug dibuat vs selesai, serta rata-rata
+  waktu sampai bug diselesaikan. Yang dihitung adalah bug yang dibuat dalam periode, dengan status
+  terkininya.
+- Filter: periode (7/30/90/365 hari, semua, atau rentang sendiri maks. 3 tahun), interval
+  (otomatis: harian sampai 45 hari, lalu mingguan), test run, dan tag test case. Tanggal dikelompokkan
+  menurut zona waktu browser.
+- **Laporan tersimpan**: pilih metrik, filter, dan jenis grafik (batang, batang horizontal, garis,
+  area, tabel), lalu simpan. Laporan pribadi hanya terlihat oleh pembuatnya; laporan yang dibagikan
+  terlihat oleh semua anggota project dan hanya bisa diubah pembuatnya atau Manager. Periode relatif
+  (mis. 30 hari) dihitung ulang setiap kali laporan dibuka.
+- Export **CSV** (UTF-8, angka mentah) dan **PDF** (tabel dan grafik batang sederhana) dari halaman
+  laporan tersimpan, dalam bahasa UI yang sedang dipakai.
+- **Perkiraan selesai** di editor test run: kecepatan eksekusi rata-rata sejak eksekusi pertama
+  dipakai untuk memperkirakan tanggal selesai, lalu dibandingkan dengan due date run (sesuai jadwal,
+  berisiko, atau lewat jatuh tempo).
+
 ### Frontend (`frontend/.env.local`)
 
 Salin dari `frontend/.env.example` (`make setup` melakukannya otomatis).
@@ -292,6 +318,7 @@ Catatan modifikasi:
 | 2026-12-07 | Form Bug baru: lampiran (screenshot, rekaman layar, log) bisa dipilih, diseret, atau ditempel (Ctrl+V) sebelum bug dibuat, dengan pratinjau gambar/video (`PendingAttachments`); satu laporan bisa berisi beberapa bug (tab Bug 1, Bug 2, …, konteks test case/modul/environment disalin dari bug pertama) yang dibuat sekaligus. |
 | 2026-12-08 | Pemulihan `ChunkLoadError` (`ChunkErrorRecovery`, `utils/chunkReload.ts`, `error.tsx`): bila tab lama meminta chunk yang sudah tidak ada (mis. `next dev` di-restart lalu animasi HeroUI dimuat lazy), halaman dimuat ulang sekali secara otomatis (maks. sekali per 30 detik). |
 | 2026-12-08 | Menu **Sesi Eksplorasi** (M9): daftar sesi (tabel/kartu), ruang kerja sesi dengan timer, catatan bertimestamp beserta lampiran, filter jenis catatan, ringkasan, dan konversi catatan menjadi bug (`/bugs/new?sessionEntryId=`) atau test case. Form bug menampilkan sesi asal temuan. `flattenFolders` dipindah ke `utils/folderOptions.ts`. |
+| 2026-12-09 | Menu **Laporan** (M10): tab Eksekusi/Tester/Bug dengan kartu KPI, grafik ApexCharts (palet status/severity yang lolos uji buta warna, mode gelap, tampilan tabel), filter periode/interval/run/tag, pembuat laporan dengan pratinjau langsung, halaman laporan tersimpan dengan export CSV/PDF, serta panel perkiraan selesai (`RunForecast`) di editor test run. `pickRecord` ditambahkan di `utils/messages.ts`. |
 
 ### Referensi fitur
 

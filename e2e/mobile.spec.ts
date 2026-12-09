@@ -53,3 +53,14 @@ test('sesi exploratory nyaman dipakai di layar 360px', async ({ page }) => {
   await expect(page.getByRole('region', { name: 'Summary' }).getByText('Bugs created (1)')).toBeVisible();
   await expectNoHorizontalOverflow(page);
 });
+
+test('laporan nyaman dibaca di layar 360px', async ({ page }) => {
+  await page.goto('/en/projects/1/reports');
+  await expect(page.getByTestId('kpi-executions')).toContainText(/\d+/);
+  await expect(page.getByRole('region', { name: 'Execution trend' }).getByRole('img', { name: 'Execution trend' })).toBeVisible();
+  await expectNoHorizontalOverflow(page);
+
+  await page.goto('/en/projects/1/reports/saved/1');
+  await expect(page.getByRole('heading', { name: 'Tren eksekusi 30 hari' })).toBeVisible();
+  await expectNoHorizontalOverflow(page);
+});

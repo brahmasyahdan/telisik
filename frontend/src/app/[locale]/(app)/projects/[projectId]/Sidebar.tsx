@@ -9,6 +9,7 @@ import {
   FlaskConical,
   Bug,
   Compass,
+  ChartLine,
   UserRound,
   Settings,
   Menu,
@@ -56,6 +57,7 @@ export default function Sidebar({ messages, locale }: Props) {
     { key: 'runs', text: messages.testRuns, icon: <FlaskConical strokeWidth={ICON_STROKE_WIDTH} size={ICON_SIZE} /> },
     { key: 'sessions', text: messages.sessions, icon: <Compass strokeWidth={ICON_STROKE_WIDTH} size={ICON_SIZE} /> },
     { key: 'bugs', text: messages.bugs, icon: <Bug strokeWidth={ICON_STROKE_WIDTH} size={ICON_SIZE} /> },
+    { key: 'reports', text: messages.reports, icon: <ChartLine strokeWidth={ICON_STROKE_WIDTH} size={ICON_SIZE} /> },
     { key: 'members', text: messages.members, icon: <UserRound strokeWidth={ICON_STROKE_WIDTH} size={ICON_SIZE} /> },
     { key: 'settings', text: messages.settings, icon: <Settings strokeWidth={ICON_STROKE_WIDTH} size={ICON_SIZE} /> },
   ];

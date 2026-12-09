@@ -136,6 +136,14 @@ class Project extends Model
         return $this->hasMany(ExploratorySession::class);
     }
 
+    /**
+     * @return HasMany<SavedReport, $this>
+     */
+    public function savedReports(): HasMany
+    {
+        return $this->hasMany(SavedReport::class);
+    }
+
     /** Pengaturan project yang dikenal beserta nilai bawaannya (disimpan di kolom JSON `settings`). */
     public const SETTING_DEFAULTS = [
         'auto_create_bugs_on_fail' => false,

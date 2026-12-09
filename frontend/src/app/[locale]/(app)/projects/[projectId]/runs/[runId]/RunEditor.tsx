@@ -38,6 +38,7 @@ import {
 import { useTheme } from 'next-themes';
 import { NodeApi, Tree } from 'react-arborist';
 import RunProgressChart from './RunPregressDonutChart';
+import RunForecast, { type RunForecastMessages } from './RunForecast';
 import TestCaseSelector from './TestCaseSelector';
 import DeletedRunCases from './DeletedRunCases';
 import AssigneePicker from './AssigneePicker';
@@ -112,6 +113,7 @@ type Props = {
   testRunCaseStatusMessages: TestRunCaseStatusMessages;
   priorityMessages: PriorityMessages;
   linkMessages: BugLinkMessages;
+  forecastMessages: RunForecastMessages;
   locale: string;
 };
 
@@ -123,6 +125,7 @@ export default function RunEditor({
   testRunCaseStatusMessages,
   priorityMessages,
   linkMessages,
+  forecastMessages,
   locale,
 }: Props) {
   const tokenContext = useContext(TokenContext);
@@ -518,6 +521,14 @@ export default function RunEditor({
                 {messages.executed}: {run.progress.executed}/{run.progress.total}
                 {run.progress.pass_rate !== null && ` · ${messages.passRate}: ${run.progress.pass_rate}%`}
               </p>
+            )}
+            {run && (
+              <RunForecast
+                runId={numericRunId}
+                refreshKey={`${run.progress.executed}/${run.progress.total}/${run.due_date ?? ''}`}
+                locale={locale}
+                messages={forecastMessages}
+              />
             )}
           </div>
           <div className="flex-grow min-w-0">

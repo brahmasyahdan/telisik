@@ -1,9 +1,10 @@
 import { useTranslations } from 'next-intl';
 import RunEditor from './RunEditor';
+import type { RunForecastMessages } from './RunForecast';
 import ResizablePanes from '@/components/ResizablePane';
 import { RunMessages } from '@/types/run';
 import { BUG_LINK_MESSAGE_KEYS } from '@/types/bugLink';
-import { pickMessages } from '@/utils/messages';
+import { pickMessages, pickRecord } from '@/utils/messages';
 import { PriorityMessages } from '@/types/priority';
 import { RunStatusMessages, TestRunCaseStatusMessages } from '@/types/status';
 
@@ -67,6 +68,26 @@ export default function RunLayout({
     executed: t('executed'),
   };
 
+  const rpt = useTranslations('Reports');
+  const forecastMessages: RunForecastMessages = {
+    forecast: rpt('forecast'),
+    forecastHint: rpt('forecast_hint'),
+    velocity: rpt('velocity'),
+    casesPerDay: rpt('cases_per_day'),
+    remaining: rpt('remaining'),
+    estimatedCompletion: rpt('estimated_completion'),
+    dueDate: rpt('due_date'),
+    states: pickRecord(useTranslations('ForecastState'), [
+      'empty',
+      'not_started',
+      'completed',
+      'no_due_date',
+      'overdue',
+      'at_risk',
+      'on_track',
+    ] as const),
+  };
+
   const rst = useTranslations('RunStatus');
   const runStatusMessages: RunStatusMessages = {
     new: rst('new'),
@@ -108,6 +129,7 @@ export default function RunLayout({
           testRunCaseStatusMessages={testRunCaseStatusMessages}
           priorityMessages={priorityMessages}
           linkMessages={pickMessages(useTranslations('BugLinks'), BUG_LINK_MESSAGE_KEYS)}
+          forecastMessages={forecastMessages}
           locale={locale}
         />
       }

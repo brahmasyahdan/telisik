@@ -15,6 +15,8 @@ use App\Http\Controllers\Api\V1\Projects\ProjectController;
 use App\Http\Controllers\Api\V1\Projects\ProjectMemberController;
 use App\Http\Controllers\Api\V1\Projects\TagController;
 use App\Http\Controllers\Api\V1\Public\PublicBugController;
+use App\Http\Controllers\Api\V1\Reports\ReportController;
+use App\Http\Controllers\Api\V1\Reports\SavedReportController;
 use App\Http\Controllers\Api\V1\Sessions\ExploratorySessionController;
 use App\Http\Controllers\Api\V1\Sessions\SessionEntryController;
 use App\Http\Controllers\Api\V1\TestCases\BulkTestCaseController;
@@ -193,6 +195,20 @@ Route::prefix('v1')->name('v1.')->group(function () {
         Route::post('session-entries/{entry}/attachments', [AttachmentController::class, 'storeForSessionEntry'])->name('session-entries.attachments.store');
         Route::get('session-entries/{entry}/bugs/draft', [BugController::class, 'draftFromSessionEntry'])->name('session-entries.bugs.draft');
         Route::post('session-entries/{entry}/bugs', [BugController::class, 'storeFromSessionEntry'])->name('session-entries.bugs.store');
+
+        // M10 — Laporan
+        Route::get('projects/{project}/reports/execution', [ReportController::class, 'execution'])->name('projects.reports.execution');
+        Route::get('projects/{project}/reports/testers', [ReportController::class, 'testers'])->name('projects.reports.testers');
+        Route::get('projects/{project}/reports/bugs', [ReportController::class, 'bugs'])->name('projects.reports.bugs');
+        Route::get('projects/{project}/reports/dataset', [ReportController::class, 'dataset'])->name('projects.reports.dataset');
+        Route::get('runs/{run}/forecast', [ReportController::class, 'forecast'])->name('runs.forecast');
+        Route::get('projects/{project}/saved-reports', [SavedReportController::class, 'index'])->name('projects.saved-reports.index');
+        Route::post('projects/{project}/saved-reports', [SavedReportController::class, 'store'])->name('projects.saved-reports.store');
+        Route::get('saved-reports/{report}', [SavedReportController::class, 'show'])->name('saved-reports.show');
+        Route::patch('saved-reports/{report}', [SavedReportController::class, 'update'])->name('saved-reports.update');
+        Route::delete('saved-reports/{report}', [SavedReportController::class, 'destroy'])->name('saved-reports.destroy');
+        Route::get('saved-reports/{report}/run', [SavedReportController::class, 'run'])->name('saved-reports.run');
+        Route::get('saved-reports/{report}/export', [SavedReportController::class, 'export'])->name('saved-reports.export');
 
         Route::middleware('can:admin')->prefix('admin')->name('admin.')->group(function () {
             Route::get('users', [AdminUserController::class, 'index'])->name('users.index');

@@ -14,6 +14,7 @@ use App\Models\Folder;
 use App\Models\IssueTrackerConnection;
 use App\Models\Project;
 use App\Models\ProjectMember;
+use App\Models\SavedReport;
 use App\Models\Tag;
 use App\Models\TestCase;
 use App\Models\TestRun;
@@ -63,6 +64,7 @@ class AppServiceProvider extends ServiceProvider
             'external_issue_link' => ExternalIssueLink::class,
             'exploratory_session' => ExploratorySession::class,
             'exploratory_session_entry' => ExploratorySessionEntry::class,
+            'saved_report' => SavedReport::class,
         ]);
 
         RateLimiter::for('api', function (Request $request) {

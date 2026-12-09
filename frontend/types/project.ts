@@ -36,6 +36,7 @@ export type ProjectMessages = {
   testRuns: string;
   bugs: string;
   sessions: string;
+  reports: string;
   members: string;
   settings: string;
   menu: string;

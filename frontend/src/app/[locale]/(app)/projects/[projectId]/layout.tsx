@@ -17,6 +17,7 @@ export default function SidebarLayout({
     testRuns: t('test_runs'),
     bugs: t('bugs'),
     sessions: t('sessions'),
+    reports: t('reports'),
     members: t('members'),
     settings: t('settings'),
     menu: t('menu'),

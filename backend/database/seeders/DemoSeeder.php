@@ -5,6 +5,8 @@ namespace Database\Seeders;
 use App\Enums\BugSeverity;
 use App\Enums\BugStatus;
 use App\Enums\ProjectRole;
+use App\Enums\ReportChartType;
+use App\Enums\ReportMetric;
 use App\Enums\RunCaseStatus;
 use App\Enums\SessionEntryType;
 use App\Enums\SessionStatus;
@@ -12,6 +14,7 @@ use App\Models\ExploratorySession;
 use App\Models\ExploratorySessionEntry;
 use App\Models\Folder;
 use App\Models\Project;
+use App\Models\SavedReport;
 use App\Models\TestCase;
 use App\Models\TestRun;
 use App\Models\User;
@@ -20,6 +23,8 @@ use App\Services\ExploratorySessionService;
 use App\Services\TestCaseService;
 use App\Services\TestRunService;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 
 /**
@@ -28,7 +33,7 @@ use Illuminate\Support\Facades\Hash;
  * Login: admin@telisik.test / password (Admin + Manager). Anggota lain:
  * developer@telisik.test, reporter@telisik.test (password sama).
  *
- * Report tersimpan ditambahkan saat fiturnya dibuat (M10).
+ * Riwayat eksekusi dan bug disebar ke beberapa minggu terakhir supaya laporan (M10) berisi tren.
  */
 class DemoSeeder extends Seeder
 {
@@ -68,6 +73,8 @@ class DemoSeeder extends Seeder
         [$sprint, $regression] = $this->seedRuns($project, $admin, $developer, $reporter, $cases);
         $this->seedBugs($project, $admin, $developer, $reporter, $sprint, $regression);
         $this->seedSessions($project, $developer, $reporter, $tags->all());
+        $this->spreadHistory($sprint, $regression);
+        $this->seedReport($project, $admin);
     }
 
     /**
@@ -237,7 +244,7 @@ class DemoSeeder extends Seeder
                 'voucher' => '<p>Diskon tidak diterapkan untuk produk promo.</p>',
                 default => null,
             };
-            $record($regression, $key, $status, $key === 'search' ? $developer : $reporter, $note, random_int(20, 240));
+            $record($regression, $key, $status, $key === 'search' ? $developer : $reporter, $note, 20 + crc32($key) % 220);
         }
 
         return [$sprint, $regression];
@@ -394,5 +401,86 @@ class DemoSeeder extends Seeder
             'areas' => 'Katalog, pencarian',
             'timebox_minutes' => 30,
         ], $developer);
+    }
+
+    /**
+     * Sebar waktu eksekusi dan bug ke beberapa minggu terakhir (deterministik): regresi 24–17 hari
+     * lalu, sprint 4–1 hari lalu, bug dibuat sejam setelah case gagal, dan bug resolved beberapa
+     * hari kemudian.
+     */
+    private function spreadHistory(TestRun $sprint, TestRun $regression): void
+    {
+        $today = Carbon::today();
+        $spread = function (TestRun $run, int $firstDay, int $days) use ($today) {
+            $results = DB::table('test_run_results as r')
+                ->join('test_run_cases as rc', 'rc.id', '=', 'r.test_run_case_id')
+                ->where('rc.test_run_id', $run->id)
+                ->orderBy('r.id')
+                ->get(['r.id', 'r.test_run_case_id']);
+            $count = max(1, $results->count());
+            $times = [];
+            foreach ($results as $i => $result) {
+                $at = $today->copy()->subDays($firstDay - intdiv($i * $days, $count))->setTime(2 + $i % 6, ($i * 17) % 60);
+                $times[] = $at;
+                DB::table('test_run_results')->where('id', $result->id)->update(['executed_at' => $at, 'created_at' => $at, 'updated_at' => $at]);
+                DB::table('test_run_cases')->where('id', $result->test_run_case_id)->update(['last_executed_at' => $at, 'updated_at' => $at]);
+            }
+            $first = min($times);
+            $last = max($times);
+            DB::table('test_runs')->where('id', $run->id)->update([
+                'created_at' => $first->copy()->subDay(),
+                'started_at' => $first,
+                'completed_at' => $run->status->value === 'done' ? $last : null,
+                'updated_at' => $last,
+            ]);
+        };
+        $spread($regression, 24, 8);
+        $spread($sprint, 4, 4);
+
+        // Bug dari run case: dibuat sejam setelah eksekusi yang gagal.
+        $bugs = DB::table('bugs')->whereIn('project_id', [$sprint->project_id])->orderBy('number')->get();
+        $manualDays = [14, 10, 7, 3, 2];
+        $manualIndex = 0;
+        foreach ($bugs as $bug) {
+            if ($bug->test_run_case_id) {
+                $executedAt = DB::table('test_run_cases')->where('id', $bug->test_run_case_id)->value('last_executed_at');
+                $created = Carbon::parse($executedAt)->addHour();
+            } elseif ($bug->exploratory_session_entry_id) {
+                continue;
+            } else {
+                $created = $today->copy()->subDays($manualDays[$manualIndex++ % count($manualDays)])->setTime(3, 30);
+            }
+            $resolvedAfterHours = match ($bug->severity) {
+                'critical' => 30,
+                'major' => 50,
+                'minor' => 72,
+                default => 52,
+            };
+            $resolved = $bug->resolved_at ? $created->copy()->addHours($resolvedAfterHours) : null;
+            DB::table('bugs')->where('id', $bug->id)->update([
+                'created_at' => $created,
+                'resolved_at' => $resolved,
+                'closed_at' => $bug->closed_at ? $resolved?->copy()->addDay() : null,
+                'updated_at' => $bug->closed_at ? $resolved?->copy()->addDay() : ($resolved ?? $created),
+            ]);
+        }
+    }
+
+    /**
+     * Satu report tersimpan yang dibagikan ke anggota project.
+     */
+    private function seedReport(Project $project, User $admin): void
+    {
+        $report = new SavedReport([
+            'name' => 'Tren eksekusi 30 hari',
+            'description' => 'Jumlah eksekusi per hari menurut status, untuk rapat QA mingguan.',
+            'metric' => ReportMetric::ExecutionTrend,
+            'chart_type' => ReportChartType::Bar,
+            'filters' => ['period' => '30d', 'interval' => 'day'],
+            'is_shared' => true,
+        ]);
+        $report->project_id = $project->id;
+        $report->owner_id = $admin->id;
+        $report->save();
     }
 }

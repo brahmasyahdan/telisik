@@ -3,8 +3,10 @@
 use App\Models\Bug;
 use App\Models\ExploratorySession;
 use App\Models\Project;
+use App\Models\SavedReport;
 use App\Models\TestCase;
 use App\Models\TestRun;
+use App\Models\TestRunResult;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
 use Database\Seeders\DemoSeeder;
@@ -36,11 +38,23 @@ it('seeds a complete demo project', function () {
         ->and(Bug::whereNotNull('exploratory_session_entry_id')->count())->toBe(1)
         ->and(ExploratorySession::where('status', 'completed')->sole()->entries()->whereNotNull('converted_test_case_id')->count())->toBe(1);
 
+    // riwayat tersebar ke beberapa minggu terakhir supaya laporan berisi tren; satu report tersimpan
+    expect(TestRunResult::min('executed_at'))->toBeLessThan(now()->subDays(20)->toDateTimeString())
+        ->and(Bug::whereNotNull('resolved_at')->whereColumn('resolved_at', '>', 'created_at')->count())->toBe(3)
+        ->and(SavedReport::where('is_shared', true)->sole()->metric->value)->toBe('execution_trend');
+
     // data demo terbaca lewat API seperti di aplikasi
     actingAsUser($admin);
     $this->getJson("/api/v1/projects/{$project->id}/dashboard")->assertOk();
     $this->getJson("/api/v1/public/projects/{$project->slug}/bugs")->assertOk()->assertJsonCount(5, 'data');
     $this->getJson("/api/v1/projects/{$project->id}/sessions")->assertOk()->assertJsonCount(3, 'data');
+    $this->getJson("/api/v1/projects/{$project->id}/reports/execution?period=30d")->assertOk()
+        ->assertJsonPath('summary.executions', 26)
+        ->assertJsonCount(2, 'runs.rows');
+    $this->getJson("/api/v1/projects/{$project->id}/reports/bugs?period=30d")->assertOk()
+        ->assertJsonPath('summary.resolved', 3);
+    $report = SavedReport::sole();
+    $this->getJson("/api/v1/saved-reports/{$report->id}/run")->assertOk()->assertJsonCount(30, 'data.categories');
 });
 
 it('skips demo data in production', function () {

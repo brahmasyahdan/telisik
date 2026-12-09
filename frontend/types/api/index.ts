@@ -7,3 +7,4 @@ export * from './bug';
 export * from './session';
 export * from './integration';
 export * from './public';
+export * from './report';

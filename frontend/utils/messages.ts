@@ -17,3 +17,14 @@ export function toCamelCase(key: string): string {
 export function pickMessages<const K extends readonly string[]>(t: (key: string) => string, keys: K): MessagesOf<K> {
   return Object.fromEntries(keys.map((key) => [toCamelCase(key), t(key)])) as MessagesOf<K>;
 }
+
+/**
+ * Seperti pickMessages, tetapi kunci dipertahankan apa adanya (untuk peta nilai enum API,
+ * mis. `in_progress` → label).
+ */
+export function pickRecord<const K extends readonly string[]>(
+  t: (key: string) => string,
+  keys: K
+): Record<K[number], string> {
+  return Object.fromEntries(keys.map((key) => [key, t(key)])) as Record<K[number], string>;
+}
